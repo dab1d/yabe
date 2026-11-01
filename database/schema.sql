@@ -2,7 +2,10 @@ DROP SCHEMA IF EXISTS lbaw26162 CASCADE;
 CREATE SCHEMA lbaw26162;
 SET search_path TO lbaw26162;
 
+<<<<<<< HEAD
 -- Domains
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE DOMAIN Today AS DATE DEFAULT CURRENT_DATE;
 CREATE DOMAIN Now AS TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 CREATE DOMAIN Instant AS TIMESTAMP;
@@ -14,7 +17,10 @@ CREATE TYPE AuctionStatus AS ENUM ('active', 'ended', 'draft', 'stopped');
 CREATE TYPE ItemCondition AS ENUM ('new', 'used', 'refurbished');
 CREATE TYPE NotificationType AS ENUM ('newBid', 'auctionEnding', 'auctionEnded', 'auctionStopped', 'auctionWon', 'followedDeleted');
 
+<<<<<<< HEAD
 -- Users
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE users (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL,
@@ -44,7 +50,10 @@ CREATE TABLE password_reset_token (
     id_user INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE
 );
 
+<<<<<<< HEAD
 -- Catalog
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE category (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
@@ -84,7 +93,10 @@ CREATE TABLE image (
     id_item INTEGER NOT NULL REFERENCES item (id) ON DELETE CASCADE
 );
 
+<<<<<<< HEAD
 -- Bidding
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE bid (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     amount MoneyValue NOT NULL CHECK (amount > 0),
@@ -112,7 +124,10 @@ CREATE TABLE follow_auction (
     PRIMARY KEY (id_user, id_auction)
 );
 
+<<<<<<< HEAD
 -- Reports and reviews
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE report (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     reason TEXT NOT NULL,
@@ -132,7 +147,10 @@ CREATE TABLE review (
     PRIMARY KEY (id_author, id_auction)
 );
 
+<<<<<<< HEAD
 -- Notifications
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE notification (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     message TEXT NOT NULL,
@@ -154,7 +172,10 @@ CREATE TABLE auction_notification (
     id_auction INTEGER NOT NULL REFERENCES auction (id)
 );
 
+<<<<<<< HEAD
 -- Transactions
+=======
+>>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE transactions (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     amount MoneyValue NOT NULL CHECK (amount > 0),

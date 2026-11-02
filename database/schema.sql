@@ -209,18 +209,31 @@ CREATE TRIGGER auction_search_update
     FOR EACH ROW
     EXECUTE FUNCTION auction_search_update();
 
--- Refresh the vector of the auction when its item is created or renamed.
+-- Refresh the vector of the auction when its item is created, renamed or deleted.
 CREATE OR REPLACE FUNCTION item_search_update() RETURNS TRIGGER AS $$
+DECLARE
+    v_auction_id INTEGER;
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        v_auction_id := OLD.id_auction;
+    ELSE
+        v_auction_id := NEW.id_auction;
+    END IF;
+
     UPDATE auction
     SET tsvectors = auction_tsvector(id, title, description)
-    WHERE id = NEW.id_auction;
-    RETURN NEW;
+    WHERE id = v_auction_id;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    ELSE
+        RETURN NEW;
+    END IF;
 END $$
 LANGUAGE plpgsql;
 
 CREATE TRIGGER item_search_update
-    AFTER INSERT OR UPDATE OF name ON item
+    AFTER INSERT OR UPDATE OF name OR DELETE ON item
     FOR EACH ROW
     EXECUTE FUNCTION item_search_update();
 

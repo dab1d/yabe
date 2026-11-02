@@ -501,3 +501,74 @@ CREATE CONSTRAINT TRIGGER withdrawal_generalization AFTER INSERT ON withdrawal
 CREATE CONSTRAINT TRIGGER deposit_generalization AFTER INSERT ON deposit
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
     EXECUTE FUNCTION check_generalization('id_transaction', 'payment.id_transaction', 'withdrawal.id_transaction', 'deposit.id_transaction');
+
+-- FINANCIAL TRIGGERS (BR07)
+-- Process deposits, withdrawals, and payments to update the user's credit balance.
+CREATE OR REPLACE FUNCTION process_financial_transaction() RETURNS TRIGGER AS $$
+DECLARE
+    v_amount NUMERIC(12,2);
+    v_user INTEGER;
+    v_balance NUMERIC(12,2);
+BEGIN
+    SELECT amount, id_user INTO v_amount, v_user 
+    FROM transactions WHERE id = NEW.id_transaction;
+    
+    SELECT credit_balance INTO v_balance 
+    FROM authenticated_user WHERE id_user = v_user;
+
+    IF TG_TABLE_NAME = 'withdrawal' OR TG_TABLE_NAME = 'payment' THEN
+        IF v_balance < v_amount THEN
+            RAISE EXCEPTION 'Insufficient funds to complete the transaction (BR07).';
+        END IF;
+        UPDATE authenticated_user 
+        SET credit_balance = credit_balance - v_amount 
+        WHERE id_user = v_user;
+    ELSIF TG_TABLE_NAME = 'deposit' THEN
+        UPDATE authenticated_user 
+        SET credit_balance = credit_balance + v_amount 
+        WHERE id_user = v_user;
+    END IF;
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER process_withdrawal_trigger
+    AFTER INSERT ON withdrawal
+    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
+
+CREATE TRIGGER process_payment_trigger
+    AFTER INSERT ON payment
+    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
+
+CREATE TRIGGER process_deposit_trigger
+    AFTER INSERT ON deposit
+    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
+
+-- NOTIFICATION TRIGGERS
+-- Automatically notify the auction owner when a new bid is placed.
+CREATE OR REPLACE FUNCTION notify_new_bid() RETURNS TRIGGER AS $$
+DECLARE
+    v_owner INTEGER;
+    v_notif_id INTEGER;
+BEGIN
+    SELECT id_owner INTO v_owner FROM auction WHERE id = NEW.id_auction;
+    
+    IF v_owner = NEW.id_bidder THEN
+        RETURN NEW;
+    END IF;
+
+    INSERT INTO notification (message, creation_date, is_read, type, id_user)
+    VALUES ('A new bid has been placed on your auction.', CURRENT_TIMESTAMP, FALSE, 'newBid', v_owner)
+    RETURNING id INTO v_notif_id;
+    
+    INSERT INTO bid_notification (id_notification, id_bid)
+    VALUES (v_notif_id, NEW.id);
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_notify_new_bid
+    AFTER INSERT ON bid
+    FOR EACH ROW EXECUTE FUNCTION notify_new_bid();

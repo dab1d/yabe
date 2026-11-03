@@ -4,9 +4,11 @@
 -- because the generalization constraint triggers are deferred to COMMIT.
 -----------------------------------------
 
+SET search_path TO lbaw26162;
+
 BEGIN;
 
-INSERT INTO users (id, name, email, password_hash, google_id, profile_picture, is_blocked, created_at) VALUES
+INSERT INTO users (id, name, email, password_hash, google_id, profile_picture, is_blocked, created_at) OVERRIDING SYSTEM VALUE VALUES
 (1, 'Marta Ferreira', 'marta.ferreira@auctions.example', '$2y$10$Zr1qJ0mQ2yF8pL3wX9aK0eUo5nT7cVb1dHs4GxYk6RjWzNf2LmPqa', NULL, NULL, FALSE, CURRENT_DATE - 300),
 (2, 'Rui Almeida', 'rui.almeida@auctions.example', '$2y$10$Hq7sB2xN5vC9tD1eF4gJ6uYl8oPz3WaK0mRnTb5XcVdEiLhGjQwSy', NULL, NULL, FALSE, CURRENT_DATE - 280),
 (3, 'Ana Costa', 'ana.costa@example.com', '$2y$10$Bn4vC8xZ1aS5dF7gH9jK2uLq3wErTy6UiOp0MlNbVcXzAsDfGhJkm', NULL, 'uploads/profile/ana.jpg', FALSE, CURRENT_DATE - 200),
@@ -21,15 +23,15 @@ INSERT INTO authenticated_user (id_user, credit_balance) VALUES
 
 INSERT INTO admin (id_user) VALUES (1), (2);
 
-INSERT INTO password_reset_token (id, token_hash, expires_at, used_at, id_user) VALUES
+INSERT INTO password_reset_token (id, token_hash, expires_at, used_at, id_user) OVERRIDING SYSTEM VALUE VALUES
 (1, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', CURRENT_TIMESTAMP + INTERVAL '1 hour', NULL, 4),
 (2, '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days' + INTERVAL '10 minutes', 6);
 
-INSERT INTO category (id, name) VALUES
+INSERT INTO category (id, name) OVERRIDING SYSTEM VALUE VALUES
 (1, 'Jewelry & Watches'), (2, 'Furniture'), (3, 'Electronics'), (4, 'Sports & Outdoors'),
 (5, 'Music'), (6, 'Clothing'), (7, 'Home & Kitchen'), (8, 'Collectibles');
 
-INSERT INTO auction (id, title, description, start_date, end_date, start_price, min_increment, reserve_price, buy_now_price, status, id_owner) VALUES
+INSERT INTO auction (id, title, description, start_date, end_date, start_price, min_increment, reserve_price, buy_now_price, status, id_owner) OVERRIDING SYSTEM VALUE VALUES
 (1, 'Vintage Omega Seamaster Watch', 'Automatic 1970s dress watch, recently serviced, original bracelet.', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP + INTERVAL '3 days', 150, 10, 300, 600, 'active', 3),
 (2, 'Antique Oak Writing Desk', 'Solid oak desk from the 1930s with three drawers and brass handles.', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '5 days', 120, 10, NULL, NULL, 'active', 3),
 (3, 'Canon AE-1 Film Camera', '35mm SLR with 50mm lens, light seals replaced, fully tested.', CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP + INTERVAL '2 days', 60, 5, NULL, 150, 'active', 4),
@@ -43,7 +45,7 @@ INSERT INTO auction (id, title, description, start_date, end_date, start_price, 
 (11, 'Semi-automatic Espresso Machine', 'Italian espresso machine with steam wand, descaled and working.', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '3 days', 50, 5, NULL, 200, 'active', 8),
 (12, 'Ceramic Vase Set', 'Three hand-painted ceramic vases in graduated sizes.', CURRENT_TIMESTAMP - INTERVAL '20 days', CURRENT_TIMESTAMP - INTERVAL '5 days', 30, 5, NULL, NULL, 'ended', 8);
 
-INSERT INTO item (id, name, description, condition, id_auction, id_category) VALUES
+INSERT INTO item (id, name, description, condition, id_auction, id_category) OVERRIDING SYSTEM VALUE VALUES
 (1, 'Omega Seamaster', 'Stainless steel case, 35 mm, automatic movement.', 'used', 1, 1),
 (2, 'Oak writing desk', 'Three drawers, minor scratches on the top.', 'used', 2, 2),
 (3, 'Canon AE-1 camera', 'Body and 50mm f/1.8 lens, strap included.', 'refurbished', 3, 3),
@@ -57,7 +59,7 @@ INSERT INTO item (id, name, description, condition, id_auction, id_category) VAL
 (11, 'Espresso machine', 'Two portafilters and a tamper.', 'refurbished', 11, 7),
 (12, 'Ceramic vases', 'Set of three.', 'new', 12, 7);
 
-INSERT INTO image (id, path, id_item) VALUES
+INSERT INTO image (id, path, id_item) OVERRIDING SYSTEM VALUE VALUES
 (1, 'uploads/items/omega_1.jpg', 1), (2, 'uploads/items/omega_2.jpg', 1),
 (3, 'uploads/items/desk_1.jpg', 2),
 (4, 'uploads/items/canon_1.jpg', 3), (5, 'uploads/items/canon_2.jpg', 3),
@@ -73,7 +75,7 @@ INSERT INTO image (id, path, id_item) VALUES
 
 -- Bids are inserted in increasing amount order for each auction so that they
 -- respect the minimum increment enforced by TRIGGER03.
-INSERT INTO bid (id, amount, bid_date, id_auction, id_bidder) VALUES
+INSERT INTO bid (id, amount, bid_date, id_auction, id_bidder) OVERRIDING SYSTEM VALUE VALUES
 (1, 160, CURRENT_TIMESTAMP - INTERVAL '40 hours', 1, 4),
 (2, 180, CURRENT_TIMESTAMP - INTERVAL '30 hours', 1, 5),
 (3, 200, CURRENT_TIMESTAMP - INTERVAL '20 hours', 1, 6),
@@ -94,7 +96,7 @@ INSERT INTO bid (id, amount, bid_date, id_auction, id_bidder) VALUES
 UPDATE auction SET status = 'ended', end_date = CURRENT_TIMESTAMP - INTERVAL '1 day', id_winning_bid = 12 WHERE id = 7;
 UPDATE auction SET status = 'ended', end_date = CURRENT_TIMESTAMP - INTERVAL '1 day', id_winning_bid = 14 WHERE id = 8;
 
-INSERT INTO auto_bid (id, max_amount, is_active, created_at, id_user, id_auction) VALUES
+INSERT INTO auto_bid (id, max_amount, is_active, created_at, id_user, id_auction) OVERRIDING SYSTEM VALUE VALUES
 (1, 300, TRUE, CURRENT_DATE - 1, 5, 1),
 (2, 150, FALSE, CURRENT_DATE, 8, 3),
 (3, 450, TRUE, CURRENT_DATE - 1, 3, 5);
@@ -102,7 +104,7 @@ INSERT INTO auto_bid (id, max_amount, is_active, created_at, id_user, id_auction
 INSERT INTO follow_auction (id_user, id_auction) VALUES
 (4, 2), (5, 1), (6, 1), (3, 11), (7, 4), (8, 6), (5, 3);
 
-INSERT INTO report (id, reason, report_date, status, id_author, id_auction, id_admin) VALUES
+INSERT INTO report (id, reason, report_date, status, id_author, id_auction, id_admin) OVERRIDING SYSTEM VALUE VALUES
 (1, 'The description does not match the photos.', CURRENT_DATE - 3, 'resolved', 4, 2, 1),
 (2, 'Suspected counterfeit item.', CURRENT_DATE - 1, 'pending', 8, 6, NULL),
 (3, 'Duplicate of another listing.', CURRENT_DATE - 6, 'dismissed', 7, 11, 2);
@@ -113,22 +115,27 @@ INSERT INTO review (id_author, id_auction, rating, comment, review_date) VALUES
 (5, 8, 3, 'Jacket was fine but smaller than expected.', CURRENT_DATE),
 (3, 8, 4, NULL, CURRENT_DATE);
 
-INSERT INTO notification (id, message, creation_date, is_read, snoozed_until, type, id_user) VALUES
-(1, 'New bid of 160.00 on your auction.', CURRENT_TIMESTAMP - INTERVAL '40 hours', TRUE, NULL, 'newBid', 3),
-(2, 'New bid of 220.00 on your auction.', CURRENT_TIMESTAMP - INTERVAL '5 hours', FALSE, NULL, 'newBid', 3),
-(3, 'You won the auction Yamaha Acoustic Guitar.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL, 'auctionWon', 7),
-(4, 'Your auction Yamaha Acoustic Guitar has ended.', CURRENT_TIMESTAMP - INTERVAL '1 day', TRUE, NULL, 'auctionEnded', 6),
-(5, 'You won the auction Leather Jacket Size M.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL, 'auctionWon', 5),
-(6, 'Your auction Leather Jacket Size M has ended.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL, 'auctionEnded', 6),
-(7, 'An auction you follow is ending soon.', CURRENT_TIMESTAMP, FALSE, CURRENT_TIMESTAMP + INTERVAL '1 day', 'auctionEnding', 4),
-(8, 'Your auction Vinyl Record Collection was stopped by an administrator.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL, 'auctionStopped', 7);
+WITH notification_data (message, creation_date, is_read, snoozed_until, type, id_user, id_auction) AS (
+    VALUES
+    ('You won the auction Yamaha Acoustic Guitar.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL::TIMESTAMP, 'auctionWon'::NotificationType, 7, 7),
+    ('Your auction Yamaha Acoustic Guitar has ended.', CURRENT_TIMESTAMP - INTERVAL '1 day', TRUE, NULL::TIMESTAMP, 'auctionEnded'::NotificationType, 6, 7),
+    ('You won the auction Leather Jacket Size M.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL::TIMESTAMP, 'auctionWon'::NotificationType, 5, 8),
+    ('Your auction Leather Jacket Size M has ended.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL::TIMESTAMP, 'auctionEnded'::NotificationType, 6, 8),
+    ('An auction you follow is ending soon.', CURRENT_TIMESTAMP, FALSE, CURRENT_TIMESTAMP + INTERVAL '1 day', 'auctionEnding'::NotificationType, 4, 1),
+    ('Your auction Vinyl Record Collection was stopped by an administrator.', CURRENT_TIMESTAMP - INTERVAL '1 day', FALSE, NULL::TIMESTAMP, 'auctionStopped'::NotificationType, 7, 10)
+),
+inserted_notifications AS (
+    INSERT INTO notification (message, creation_date, is_read, snoozed_until, type, id_user)
+    SELECT message, creation_date, is_read, snoozed_until, type, id_user
+    FROM notification_data
+    RETURNING id, message
+)
+INSERT INTO auction_notification (id_notification, id_auction)
+SELECT inserted_notifications.id, notification_data.id_auction
+FROM inserted_notifications
+JOIN notification_data USING (message);
 
-INSERT INTO bid_notification (id_notification, id_bid) VALUES (1, 1), (2, 4);
-
-INSERT INTO auction_notification (id_notification, id_auction) VALUES
-(3, 7), (4, 7), (5, 8), (6, 8), (7, 1), (8, 10);
-
-INSERT INTO transactions (id, amount, transaction_date, id_user) VALUES
+INSERT INTO transactions (id, amount, transaction_date, id_user) OVERRIDING SYSTEM VALUE VALUES
 (1, 700.00, CURRENT_DATE - 30, 3),
 (2, 1000.00, CURRENT_DATE - 28, 4),
 (3, 800.00, CURRENT_DATE - 25, 5),

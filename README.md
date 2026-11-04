@@ -1,93 +1,706 @@
-# lbaw26162
+# LBAW's framework
+
+## Introduction
+
+This README describes how to set up the development environment for LBAW.
+It uses **Laravel 12** as the application framework.
+
+These instructions address the development with a local environment (with PHP installed) and Docker containers for PostgreSQL and pgAdmin.
+
+For a detailed explanation of how the provided Laravel template (**Thingy!**) was built from scratch, see [Making of Template Laravel](MAKING_OF.md).
+
+- [LBAW's framework](#lbaws-framework)
+  - [Introduction](#introduction)
+  - [Installing the software dependencies](#installing-the-software-dependencies)
+  - [Setting up the development repository](#setting-up-the-development-repository)
+  - [Installing local PHP dependencies](#installing-local-php-dependencies)
+  - [Working with PostgreSQL](#working-with-postgresql)
+  - [Developing the project](#developing-the-project)
+  - [Laravel code structure](#laravel-code-structure)
+    - [1) Routes](#1-routes)
+    - [2) Controllers](#2-controllers)
+    - [3) Database and Models](#3-database-and-models)
+      - [Disabling timestamps](#disabling-timestamps)
+      - [Defining relationships](#defining-relationships)
+    - [4) Policies](#4-policies)
+      - [Using the policy in a controller](#using-the-policy-in-a-controller)
+    - [5) Views](#5-views)
+      - [Template inheritance](#template-inheritance)
+      - [Organizing templates](#organizing-templates)
+    - [6) CSS](#6-css)
+    - [7) JavaScript](#7-javascript)
+    - [8) Configuration](#8-configuration)
+      - [Environment files in this project](#environment-files-in-this-project)
+      - [Updating configuration](#updating-configuration)
+      - [Application key](#application-key)
+  - [Publishing your image](#publishing-your-image)
+    - [Configure environment for production](#configure-environment-for-production)
+    - [Publishing steps](#publishing-steps)
+  - [Testing your image locally](#testing-your-image-locally)
+    - [Inspecting the container](#inspecting-the-container)
+    - [Stopping the container](#stopping-the-container)
+  - [Automated Tests](#automated-tests)
+    - [Running tests](#running-tests)
+    - [Example feature test](#example-feature-test)
 
 
+## Installing the software dependencies
 
-## Getting started
+To prepare your computer for development, you need to install:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+* [PHP](https://www.php.net/downloads) version 8.3 or higher
+* [Composer](https://getcomposer.org/) version 2.2 or higher
+* [Docker Desktop](https://docs.docker.com/desktop/)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Follow the detailed installation guide for your operating system [Installation Guide](INSTALL.md).
 
-## Add your files
+> **Note on Composer installation (FEUP lab machines)**
+>
+> On FEUP classroom computers, **Composer is not installed globally**, and **administrator privileges (`sudo`) are not available**.  
+> This is **not a problem** — Composer can be used **locally within your project folder**, without requiring installation system-wide.  
+> In that case, you can run Composer with: `php composer.phar install`
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Once you've completed the installation, return here to continue with the repository setup.
 
+**Quick check**: After installation, verify that everything is working:
+
+```bash
+php -v        # Should show PHP 8.3 or newer
+composer -V   # Should show Composer 2.2 or newer
+docker -v     # Should show Docker version
 ```
-cd existing_repo
-git remote add origin https://gitlab.up.pt/lbaw/lbaw2627/lbaw26162.git
-git branch -M main
-git push -uf origin main
+
+
+
+## Setting up the development repository
+
+**Important**: Only one group member should perform these steps.
+
+Throughout this guide, replace the placeholders as follows:
+
+* `lbawYYYY` — the course edition's group on GitLab (for the current academic year)
+* `lbawYYXX` — your group's identifier, which is also your repository name, database username, and schema name
+
+First, ensure you have both repositories in the same folder:
+
+* Your group's repository
+* The demo repository (template-laravel)
+
+Follow these steps to set up your development environment:
+
+```bash
+# Clone your group repository (replace lbawYYYY and lbawYYXX, see above)
+git clone https://gitlab.up.pt/lbaw/lbawYYYY/lbawYYXX.git
+
+# Clone the LBAW project skeleton
+git clone https://gitlab.up.pt/lbaw/template-laravel.git
+
+# Remove the Git folder from the demo folder
+rm -rf template-laravel/.git
+
+# Preserve the existing README.md
+mv template-laravel/README.md template-laravel/README_lbaw.md
+
+# Go to your repository
+cd lbawYYXX
+
+# Switch to main branch
+git checkout main
+
+# Copy all demo files
+cp -r ../template-laravel/. .
+
+# Add the new files to your repository
+git add .
+git commit -m "Base Laravel structure"
+git push origin main
 ```
 
-## Integrate with your tools
+After these steps:
 
-* [Set up project integrations](https://gitlab.up.pt/lbaw/lbaw2627/lbaw26162/-/settings/integrations)
+1. You'll have the project skeleton on your local machine
+2. You can remove the `template-laravel` directory
 
-## Collaborate with your team
+For team collaboration:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. Only one group member should perform the above steps and push changes
+2. Other group members should then clone the updated repository:
 
-## Test and Deploy
+```bash
+git clone https://gitlab.up.pt/lbaw/lbawYYYY/lbawYYXX.git
+```
 
-Use the built-in continuous integration in GitLab.
+3. Each group member must create their own `.env` file:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```bash
+cp .env.thingy .env
+```
 
-***
+The `.env` file contains configuration settings and is not tracked by Git (see [.gitignore](.gitignore)).
 
-# Editing this README
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Installing local PHP dependencies
 
-## Suggestions for a good README
+After setting up your repository, install all local dependencies required for development:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+composer install
+```
 
-## Name
-Choose a self-explaining name for your project.
+If the installation fails:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+1. Check your Composer version (should be 2.2 or above): `composer --version`
+2. If you see errors about missing PHP extensions, ensure they are enabled in your [php.ini file](https://www.php.net/manual/en/configuration.file.php)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Then generate your own application key (see [Application key](#application-key)):
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+php artisan key:generate
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**Note**: Always use `composer install` to install the project's dependencies. The repository includes a `composer.lock` file to ensure that all team members use the same dependency versions. Do not run `composer update` unless you explicitly intend to update the project's dependencies.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Working with PostgreSQL
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+The _Docker Compose_ file provided sets up **PostgreSQL** and **pgAdmin4** as local Docker containers.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Start the containers from your project root:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```bash
+docker compose up -d
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Stop the containers when needed:
 
-## License
-For open source projects, say how it is licensed.
+```bash
+docker compose down
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Open your browser and navigate to `http://localhost:4321` to access pgAdmin4.
+
+Depending on your installation setup, you might need to use the IP address from the virtual machine providing docker instead of `localhost`.
+
+On first use, add a local database connection with these settings:
+
+```ini
+hostname: postgres
+username: postgres
+password: password
+```
+
+Use `postgres` as hostname (not `localhost`) because _Docker Compose_ creates an internal DNS entry for container communication.
+
+
+## Developing the project
+
+You're all set up to start developing the project.
+The provided skeleton includes a basic to-do list application -- **Thingy!**, which you'll modify to implement your project.
+
+Start the development server from your project root:
+
+```bash
+# Seed database from the SQL file
+# Required: first run and after database script changes
+php artisan db:seed
+
+# Start the development server
+php artisan serve
+```
+
+Access the application at `http://localhost:8000`
+
+* Username: admin@example.com
+* Password: 1234
+
+These credentials are created when seeding the database.
+
+To stop the server: Press `Ctrl-C`
+
+
+## Laravel code structure
+
+Before you start, familiarize yourself with [Laravel's documentation](https://laravel.com/docs/12.x).
+
+A typical web request in Laravel involves several components. Here are the key concepts.
+
+
+### 1) Routes
+
+Laravel processes web pages through its [routing](https://laravel.com/docs/12.x/routing) mechanism.
+Routes are defined in `routes/web.php`. Example:
+
+```php
+Route::get('cards/{card}', [CardController::class, 'show'])->name('cards.show');
+```
+
+This route:
+
+* Handles GET requests to `cards/{card}`
+* Uses **route model binding**: Laravel automatically looks up the Card model instance that matches the {card} placeholder (by primary key id)
+* Assigns the route a name: `cards.show` — useful when generating URLs in Blade with route('cards.show', $card)
+* Calls the `show` method of `CardController`, passing in the resolved Card model
+
+
+### 2) Controllers
+
+[Controllers](https://laravel.com/docs/12.x/controllers) group related request handling logic into a single class.
+Controllers are normally defined in the `app/Http/Controllers` folder.
+
+```php
+class CardController extends Controller
+{
+    /**
+     * Display the details of a specific card.
+     */
+    public function show(Card $card): View
+    {
+        // Ensure the current user is authorized to view this card.
+        Gate::authorize('view', $card);  
+
+        // Eager load the card's items, ordered by id.
+        $card->load('items');
+
+        // Render the 'pages.card' view with the card and its items.
+        return view('pages.card', [
+            'card' => $card
+        ]);
+    }
+```
+
+This particular controller contains a `show` method that:
+
+* Uses **route model binding**: the `$card` parameter is automatically resolved by Laravel from the route.
+* Checks if the authenticated user is authorized to view the card using the `CardPolicy`.
+* Eager loads the related items so they are available in the view (avoiding [N+1 queries](https://laravel-news.com/laravel-n1-query-problems)).
+* Returns the Blade view `pages.card` with the card and its related data.
+
+
+### 3) Database and Models
+
+To access the database, we use [Eloquent](https://laravel.com/docs/12.x/eloquent), Laravel’s ORM (Object-Relational Mapper).
+
+**Important**: In LBAW projects **we do not use Laravel migrations** to create tables.
+Instead, the schema is defined in raw SQL (see `database/thingy-seed.sql`), and we use Eloquent **only for querying and relationships**.
+
+Here is an example of Eloquent's query building syntax:
+
+```php
+$card = Card::findOrFail($id);
+```
+
+This line tells Eloquent to fetch a card from the database with a certain `id` (the primary key of the table).
+The result will be an object of the class `Card` defined in `app/Models/Card.php`.
+
+
+#### Disabling timestamps
+
+By default, Eloquent expects every table to have `created_at` and `updated_at` timestamp columns.
+Since the provided schema does not use them, you must explicitly disable timestamps in each model:
+
+```php
+class Card extends Model
+{
+    public $timestamps = false;
+}
+```
+
+This prevents Laravel from trying to insert or update non-existent timestamp columns.
+
+
+#### Defining relationships
+
+Eloquent models also describe how tables relate to each other.
+
+For example, the Card model defines:
+
+```php
+/**
+ * Get the user that owns the card
+ */
+public function user(): BelongsTo
+{
+    return $this->belongsTo(User::class);
+}
+
+/**
+ * Get the items for the card
+ */
+public function items(): HasMany
+{
+    return $this->hasMany(Item::class)->orderBy('id');
+}
+```
+
+This tells Eloquent:
+
+* A `Card` belongs to a single User (`user_id` foreign key).
+* A `Card` has many `Items`, ordered by their `id`.
+
+With these relationships defined, you can load related data easily:
+
+```php
+$card = Card::with('items')->findOrFail($id);
+```
+
+
+### 4) Policies
+
+[Policies](https://laravel.com/docs/12.x/authorization#writing-policies) define which actions a user is authorized to perform on a given resource (e.g., a card or an item).
+They are stored in the `app/Policies` folder and are typically created with:
+
+```bash
+php artisan make:policy CardPolicy --model=Card
+```
+
+This generates a class `CardPolicy` where you can define methods such as `view`, `create`, `update`, or `delete`.
+
+
+For example, in the `CardPolicy.php` file we defined a `view` method that only allows a certain user to view a card if that user is the card owner:
+
+```php
+/**
+ * Determine if the given card can be viewed by the user.
+ */
+public function view(User $user, Card $card): bool
+{
+    // Only the card owner can view it
+    return $user->id === $card->user_id;
+}
+```
+
+In this example:
+
+* `$user` is the authenticated user (automatically passed by Laravel).
+* `$card` is the `Card` model instance retrieved from the database.
+* `user_id` is the foreign key column in the `cards` table that links the card to its owner.
+
+
+#### Using the policy in a controller
+
+Inside a controller you can enforce this policy with the `Gate` facade:
+
+```php
+use Illuminate\Support\Facades\Gate;
+
+Gate::authorize('view', $card);
+```
+
+This throws a **403 Forbidden** error if the user is not authorized.
+
+Notice that you don’t need to pass the current user — Laravel handles that automatically.
+
+If you follow the expected naming convention (`CardPolicy` for the `Card` model, `ItemPolicy` for the `Item` model, etc.), Laravel will [auto-discover the policies](https://laravel.com/docs/12.x/authorization#policy-auto-discovery).
+
+If you don’t follow the convention, you will need to manually register the policies ([see the documentation](https://laravel.com/docs/12.x/authorization#registering-policies)).
+
+
+### 5) Views
+
+A controller only needs to return HTML code for it to be sent to the browser.
+In Laravel, we typically use [Blade](https://laravel.com/docs/12.x/blade), Laravel’s templating engine, to simplify and organize views.
+
+Example of returning a view from a controller:
+
+```php
+return view('pages.card', ['card' => $card]);
+```
+
+In this example:
+
+* `pages.card` refers to a Blade template at `resources/views/pages/card.blade.php`
+* The second parameter (`['card' => $card]`) is an **array of data** passed into the view. Inside the Blade file, this data is available as the variable `$card`.
+
+
+#### Template inheritance
+
+Blade supports template inheritance. For example:
+
+```php
+@extends('layouts.app')
+```
+
+This tells Laravel that the template extends a **base layout**, usually found at `resources/views/layouts/app.blade.php`.
+
+In that base layout, sections from child templates are inserted using directives like:
+
+```php
+@yield('content')
+```
+
+Any child view that defines a `@section('content') ... @endsection` block will have its content inserted into this spot.
+
+
+#### Organizing templates
+
+To keep templates manageable, we use different folders:
+
+* `layouts/` -- Base templates (e.g., `app.blade.php`)
+* `pages/` -- Full-page templates (e.g., `card.blade.php`, `cards.blade.php`)
+* `partials/` -- Reusable snippets of HTML (e.g., `card.blade.php` for one card, `item.blade.php` for one item)
+
+This organization keeps code **DRY** (Don’t Repeat Yourself) and encourages reuse of common UI pieces.
+
+
+### 6) CSS
+
+Laravel does not enforce a specific way to manage CSS.
+In this template, the simplest approach is used: plain CSS files placed under the `public/css` directory.
+
+* The main stylesheet is `public/css/app.css`.
+* You can add additional CSS files (e.g., `cards.css`, `auth.css`) if you want to organize styles by feature.
+
+All CSS files in `public/` are publicly accessible, so you can reference them from your layout file:
+
+```html
+<link href="{{ asset('css/app.css') }}" rel="stylesheet">
+```
+
+For advanced projects, you might explore tools like [Vite](https://laravel.com/docs/12.x/vite) for asset bundling, but that is not required here.
+
+
+### 7) JavaScript
+
+Similarly, JavaScript files are placed in the `public/js` directory.
+The main script for this project is `public/js/app.js`.
+
+This file contains all the logic needed for interacting with the **Thingy!** application (creating/deleting cards and items dynamically using Ajax).
+
+Scripts are included in the layout file, typically with:
+
+```html
+<script src="{{ asset('js/app.js') }}" defer></script>
+```
+
+Using the defer attribute ensures the script runs after the DOM is loaded.
+
+You can split logic into multiple files if needed (`cards.js`, `auth.js`, etc.), but in this template everything lives in `app.js` for simplicity.
+
+
+
+### 8) Configuration
+
+Laravel applications rely on **environment variables** for configuration.
+These variables are read when the Laravel process starts and are usually defined in one of two places:
+
+* The **system environment** (variables exported before Laravel runs)
+* The `.env` file in the project root (most common during development)
+
+The `.env` file overrides the current environment and is where you should configure things like database credentials (prefixed with `DB_`).
+
+#### Environment files in this project
+
+Laravel reads configuration from **environment files**:
+
+- `.env`  
+  Used for **local development**.  
+  Typically points to your **local PostgreSQL** (the Docker `postgres` service).
+
+- `.env.production`  
+  Used for the **production environment**.  
+  This file is **copied into the Docker image** and must point to the **remote database** (`db.fe.up.pt`).
+
+**Important**: In production, your database schema must be named after your group's username (e.g., `lbawYYXX`), and `DB_SCHEMA` in `.env.production` must match it.
+Note that the provided SQL script (`database/thingy-seed.sql`) **drops and recreates** the schema it targets, so running it again erases all existing data in that schema.
+
+Note that Laravel allows you to run the application using a specific environment file.  
+For example, to run the application locally using `.env.production`, you can use:
+
+```bash
+php artisan serve --env=production --port=8001
+```
+
+This command:
+
+* Tells Laravel to load `.env.production` instead of `.env`
+* Starts the dev server on **port 8001**, so you can keep the local environment (default `php artisan serve` on port 8000) in parallel if needed
+
+
+#### Updating configuration
+
+Laravel can cache configuration, routes, and views for performance.
+If you change environment variables, config files, or routes and the changes don't take effect, clear all caches:
+
+```bash
+php artisan optimize:clear
+```
+
+This ensures your changes take effect without restarting the development server.
+
+
+#### Application key
+
+The `APP_KEY` variable is a secret that Laravel uses to encrypt session cookies and sign URLs.
+The environment files in the template share a **public** key, so you must generate your own:
+
+```bash
+php artisan key:generate                   # updates .env
+php artisan key:generate --env=production  # updates .env.production
+```
+
+**Important**: All group members must use the same production key, and it should not change after deployment (changing it logs out all users).
+
+
+## Publishing your image
+
+To deploy your project, you must create a **Docker image** using the [Dockerfile](Dockerfile) in your repository.
+This image contains your Laravel application and all its dependencies, and will be published to **GitLab’s Container Registry** for deployment and evaluation.
+
+You need to have Docker installed and properly configured to build and publish images.
+
+**Note**: The provided script builds **multi-platform images** (for both AMD64 and ARM64).
+
+You should **keep your git main branch functional** and regularly deploy your code as a Docker image.
+This image will be used to test and evaluate your project.
+
+
+### Configure environment for production
+
+Before building your Docker image, configure your `.env.production` file with your group's `db.fe.up.pt` credentials:
+
+```ini
+DB_CONNECTION=pgsql
+DB_HOST=db.fe.up.pt
+DB_PORT=5432
+DB_SCHEMA=lbawYYXX
+DB_DATABASE=lbawYYXX
+DB_USERNAME=lbawYYXX
+DB_PASSWORD=password
+```
+
+**Important**: `.env.production` will be copied inside the Docker image — it must be correct for your container to connect to the database.
+
+**Note**: `.env.production` is listed in [.gitignore](.gitignore), so it is **not committed** to your group repository (this keeps the database password out of Git).
+Any group member who clones the repository and wants to build the image must get a copy from a teammate, so that the group shares the same credentials and [application key](#application-key).
+
+
+### Publishing steps
+
+1. Login to GitLab's Container Registry (requires FEUP VPN/network):
+
+```bash
+docker login gitlab.up.pt:5050
+# Username is upXXXXX@up.pt
+```
+
+2. Edit `upload_image.sh` and set your group’s image name:
+
+```ini
+IMAGE_NAME=gitlab.up.pt:5050/lbaw/lbawYYYY/lbawYYXX # Replace with your group's image name
+```
+
+3. Build and upload from the project's root:
+
+```bash
+./upload_image.sh
+```
+
+Only **one image per group** should exist. Any member can update it after logging in.
+
+
+## Testing your image locally
+
+After publishing, you can run your image locally to test it:
+
+```bash
+docker run -d --name lbawYYXX -p 8001:80 gitlab.up.pt:5050/lbaw/lbawYYYY/lbawYYXX
+```
+
+This command:
+
+* Starts a container named `lbawYYXX` from your published image
+* Runs it in the background (`-d`)
+* Maps **port 8001** on your machine to **port 80** inside the container
+* Makes the app available at: `http://localhost:8001`
+
+
+### Inspecting the container
+
+While running your container, you can use another terminal to run a shell inside the container:
+
+```bash
+docker exec -it lbawYYXX bash
+```
+
+Inside the container you may, for example, see the content of the web server logs:
+
+```bash
+# Follow error logs
+root@2804d54698c0:/# tail -f /var/log/nginx/error.log
+
+# Follow access logs
+root@2804d54698c0:/# tail -f /var/log/nginx/access.log
+```
+
+
+### Stopping the container
+
+To stop and remove the container:
+
+```bash
+docker stop lbawYYXX
+docker rm lbawYYXX
+```
+
+
+## Automated Tests
+
+The template is configured to run automated tests using [Laravel’s built-in PHPUnit framework](https://laravel.com/docs/12.x/testing).
+
+Tests run against a dedicated schema (`thingy_test`) using the same raw SQL seed file (`database/thingy-seed.sql`) as development.
+
+### Running tests
+
+Run all tests with:
+
+```bash
+php artisan test
+```
+
+This will:
+
+* Load configuration from `.env.testing`
+* Seed the `thingy_test` schema once at the start (using `DatabaseSeeder`)
+* Run all test classes under `tests/`
+
+
+### Example feature test
+
+The template includes a feature test for cards in `tests/Feature/CardTest.php`:
+
+```php
+public function test_guest_is_redirected_when_accessing_cards(): void
+{
+    $response = $this->get('/cards');
+
+    $response->assertStatus(302);        // guest is redirected
+    $response->assertRedirect('/login'); // to login page
+}
+```
+
+```php
+public function test_authenticated_user_can_create_card(): void
+{
+    $user = User::firstOrFail(); // seeded demo user
+
+    $response = $this->actingAs($user)->postJson('/api/cards', [
+        'name' => 'My First Test Card',
+    ]);
+
+    $response->assertStatus(200);
+    $this->assertDatabaseHas('cards', [
+        'name' => 'My First Test Card',
+        'user_id' => $user->id,
+    ]);
+}
+```
+
+Notes:
+
+* Tests use an **isolated schema** (`thingy_test`) so they don’t interfere with your development data.
+* Add new tests under `tests/Feature/` for HTTP endpoints, or `tests/Unit/` for isolated class logic.
+
+
+---
+-- LBAW

@@ -8,7 +8,7 @@ It is intended as a guide for students to understand how the provided Laravel Te
 
 Before starting, ensure you have the following installed:
 
-- [PHP](https://www.php.net/) (version 8.3 or higher recommended)  
+- [PHP](https://www.php.net/) (version 8.3 or higher required)  
 - [Composer](https://getcomposer.org/) (version 2.2 or higher recommended)
 
 We recommend Ubuntu 24.04 (or newer). On macOS you can use [Homebrew](https://brew.sh/), and on Windows we suggest [WSL with Ubuntu](https://learn.microsoft.com/en-us/windows/wsl/install).
@@ -26,6 +26,37 @@ composer create-project laravel/laravel template-laravel
 ```
 
 This creates a new Laravel project in a folder called `template-laravel`.
+
+
+### Configure Composer dependencies
+
+To ensure consistent dependency versions across development environments using different PHP versions, update `composer.json`:
+
+- Set the minimum PHP version to `^8.3`.
+- Set `config.platform.php` to `8.3.0`, so Composer resolves dependencies against the minimum supported PHP version.
+
+```json
+"require": {
+    "php": "^8.3"
+},
+"config": {
+    "platform": {
+        "php": "8.3.0"
+    }
+}
+```
+
+Preserve the other existing entries in `require` and `config`.
+
+Then update the dependencies:
+
+```bash
+composer update
+```
+
+Commit both `composer.json` and `composer.lock` to ensure that all developers install the same dependency versions using `composer install`.
+
+**Note:** The resulting dependencies should be verified against all supported PHP versions (8.3, 8.4, and 8.5), since targeting PHP 8.3 does not automatically guarantee compatibility with newer PHP versions.
 
 
 ## 2. Setup PostgreSQL and pgAdmin with Docker
@@ -63,6 +94,8 @@ The application includes an SQL file (`thingy-seed.sql`) with schema and seed da
 ```
 
 This ensures Laravel uses the schema defined in `.env`, or defaults to `public`.
+
+Since LBAW uses PostgreSQL exclusively, we also removed the unused MySQL and MariaDB connection configurations from config/database.php. This simplifies the configuration and avoids PHP 8.5 deprecation warnings caused by the legacy PDO::MYSQL_ATTR_SSL_CA constant.
 
 3. Update your `.env` file:
 
@@ -341,24 +374,23 @@ The SQL script reads `current_setting('app.schema', true)` and falls back to thi
 ```php
 public function run(): void
 {
-    // Get schema name from environment (e.g., .env or .env.testing)
-    $schema = env('DB_SCHEMA');
+    // Get the schema name from the database configuration (set by DB_SCHEMA).
+    // Use config() instead of env(): env() returns null when the config is cached.
+    $schema = config('database.connections.pgsql.search_path');
 
     // Load the raw SQL file
     $path = base_path('database/thingy-seed.sql');
     $sql = file_get_contents($path);
 
-    // If DB_SCHEMA is set, expose it to the SQL script
+    // Expose the schema name to the SQL script
     // (the script reads it via current_setting('app.schema', true))
-    if ($schema !== null) {
-        DB::statement("SELECT set_config('app.schema', ?, false)", [$schema]);
-    }
+    DB::statement("SELECT set_config('app.schema', ?, false)", [$schema]);
 
     // Run the SQL script
     DB::unprepared($sql);
 
     // Show a message in the Artisan console
-    $this->command?->info('Database seeded using schema: ' . ($schema ?? 'thingy (default)'));
+    $this->command?->info('Database seeded using schema: ' . $schema);
 }
 ```
 

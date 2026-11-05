@@ -3,7 +3,7 @@
 # LBAW Laravel Image Build & Upload Script
 #
 # Purpose:
-#   - Installs PHP dependencies (via Composer + Artisan)
+#   - Installs PHP dependencies (via Composer) and clears Laravel caches
 #   - Builds a multi-architecture Docker image (amd64 + arm64)
 #   - Pushes the image to GitLab’s Container Registry
 #
@@ -26,9 +26,9 @@ IMAGE_NAME=gitlab.up.pt:5050/lbaw/lbawYYYY/lbawYYXX
 
 # Ensure that dependencies are available
 composer install
-php artisan config:clear
-php artisan clear-compiled
-php artisan optimize
+
+# Clear Laravel caches (the container rebuilds them on startup)
+php artisan optimize:clear
 
 # Build & push image
 docker buildx build \

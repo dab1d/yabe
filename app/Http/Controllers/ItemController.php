@@ -19,12 +19,17 @@ class ItemController extends Controller
         // Using make() (instead of create()) builds the object in memory
         // without saving it yet, so we can authorize before persisting.
         $item = $card->items()->make([
-            'description' => $request->input('description'),
             'done' => false,
         ]);
 
         // Ensure the current user is authorized to create this specific item.
         Gate::authorize('create', $item);
+
+        // Validate the request data (returns a 422 error response if invalid).
+        $validated = $request->validate([
+            'description' => 'required|string|max:255',
+        ]);
+        $item->description = $validated['description'];
 
         // Persist the item and return it as JSON for the frontend.
         $item->save();
@@ -40,9 +45,14 @@ class ItemController extends Controller
         // Ensure the current user is authorized to update this item.
         Gate::authorize('update', $item);
 
+        // Validate the request data (returns a 422 error response if invalid).
+        $request->validate([
+            'done' => 'required|boolean',
+        ]);
+
         // Apply the requested state change.
         // We only update the "done" flag here, based on the request payload.
-        $item->done = $request->input('done');
+        $item->done = $request->boolean('done');
 
         // Persist changes and return the updated item as JSON for the frontend.
         $item->save();

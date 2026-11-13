@@ -8,8 +8,8 @@
         <title>@yield('title', config('app.name', 'Laravel'))</title>
 
         <!-- Styles -->
-        <link rel="stylesheet" href="{{ asset('css/milligram.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+        {{-- Tailwind: gerado com `npm run build` para public/build (nunca npm run dev na imagem) --}}
+        @vite('resources/css/app.css')
         @stack('styles')
 
         <!-- Scripts -->
@@ -18,8 +18,8 @@
     </head>
     <body>
         <main>
-            <header>
-                <h1><a href="{{ route('cards.index') }}">Thingy!</a></h1>
+            <header class="flex items-center justify-between px-6 py-4 text-sm">
+                <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
 
                 @auth
                     <a class="button" href="{{ url('/logout') }}"> Logout </a> <span>{{ Auth::user()->name }}</span>

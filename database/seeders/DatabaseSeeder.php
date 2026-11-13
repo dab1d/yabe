@@ -20,11 +20,9 @@ class DatabaseSeeder extends Seeder
         $path = base_path('database/thingy-seed.sql');
         $sql = file_get_contents($path);
 
-        // If DB_SCHEMA is set, expose it to the SQL script
+        // Expose the schema name to the SQL script
         // (the script reads it via current_setting('app.schema', true))
-        if ($schema !== null) {
-            DB::statement("SELECT set_config('app.schema', ?, false)", [$schema]);
-        }
+        DB::statement("SELECT set_config('app.schema', ?, false)", [$schema]);
 
         // Run the SQL script
         DB::unprepared($sql);

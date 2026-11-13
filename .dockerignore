@@ -6,6 +6,8 @@
 node_modules
 npm-debug.log
 yarn-error.log
+# Left by `npm run dev`; inside the image it makes Laravel load CSS from a dev server that does not exist
+public/hot
 
 # Composer dependencies (installed in container)
 vendor

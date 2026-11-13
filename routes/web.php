@@ -10,7 +10,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\LogoutController;
 
 // Home
-Route::redirect('/', '/login');
+Route::view('/', 'pages.home') -> name('home');
 
 // Cards (authentication required)
 Route::middleware('auth')->controller(CardController::class)->group(function () {

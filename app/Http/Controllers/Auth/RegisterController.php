@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\RedirectResponse;
 
 use Illuminate\View\View;
 
@@ -31,33 +31,25 @@ class RegisterController extends Controller
      * - Creates a new user with a hashed password.
      * - Logs the user in automatically after registration.
      * - Regenerates the session to prevent fixation attacks.
-     * - Redirects the user to the cards page with a success message.
      */
-    public function register(Request $request)
+    public function register(Request $request): RedirectResponse
     {
-        // Validate registration input.
-        $request->validate([
-            'name' => 'required|string|max:250',
-            'email' => 'required|email|max:250|unique:users',
-            'password' => 'required|min:8|confirmed'
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:250'],
+            'email' => ['required', 'string', 'email', 'max:250', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:4', 'confirmed'],
         ]);
 
-        // Create the new user.
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password)
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
         ]);
 
-        // Attempt login for the newly registered user.
-        $credentials = $request->only('email', 'password');
-        Auth::attempt($credentials);
-
-        // Regenerate session for security (protection against session fixation).
+        Auth::login($user);
         $request->session()->regenerate();
 
-        // Redirect to cards page with a success message.
         return redirect()->route('cards.index')
-            ->withSuccess('You have successfully registered & logged in!');
+            ->with('success', 'Your account was created successfully.');
     }
 }

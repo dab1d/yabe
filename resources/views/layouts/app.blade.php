@@ -21,6 +21,17 @@
             <header class="flex items-center justify-between px-6 py-4 text-sm">
                 <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
 
+                {{-- shortcut: só nomes, sem links; cada colega troca o seu <span> por <a> quando fizer a feature --}}
+                <nav class="flex gap-6">
+                    <span>Auctions</span>      {{-- US35 --}}
+                    <span>Search</span>        {{-- US37 --}}
+                    <span>Sell</span>          {{-- US39 --}}
+                    <span>My auctions</span>   {{-- US40 --}}
+                    <span>Profile</span>       {{-- US08 --}}
+                    <span>Sign in</span>       {{-- US02 --}}
+                    <span>Sign up</span>       {{-- US01 --}}
+                </nav>
+
                 @auth
                     <a class="button" href="{{ url('/logout') }}"> Logout </a> <span>{{ Auth::user()->name }}</span>
                 @endauth

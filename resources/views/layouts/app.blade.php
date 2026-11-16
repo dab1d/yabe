@@ -33,11 +33,21 @@
                 </nav>
 
                 @auth
-                    <a class="button" href="{{ url('/logout') }}"> Logout </a> <span>{{ Auth::user()->name }}</span>
+                    {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit">Logout</button>
+                    </form>
+                    <span>{{ Auth::user()->name }}</span>
                 @endauth
             </header>
 
             <section id="content">
+                {{-- Flash message set on redirect (e.g., ->withSuccess('...')) --}}
+                @if (session('success'))
+                    <p class="success" role="status">{{ session('success') }}</p>
+                @endif
+
                 @yield('content')
             </section>
         </main>

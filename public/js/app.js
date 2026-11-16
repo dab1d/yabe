@@ -45,6 +45,7 @@ async function sendAjaxRequest(method, url, data, handler) {
       headers: {
         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
         'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json', // get JSON errors (e.g., 422) instead of redirects
       },
       body: data ? encodeForAjax(data) : null,
     });
@@ -72,7 +73,7 @@ function sendItemUpdateRequest() {
   const id = item.dataset.id;
   const checked = this.checked;
 
-  sendAjaxRequest('PATCH', `/api/items/${id}`, { done: checked }, itemUpdatedHandler);
+  sendAjaxRequest('PATCH', `/api/items/${id}`, { done: checked ? 1 : 0 }, itemUpdatedHandler);
 }
   
 
@@ -124,7 +125,7 @@ function sendCreateCardRequest(event) {
  */
 function itemUpdatedHandler(item) {
   const checkbox = document.querySelector(`li.item[data-id="${item.id}"] input[type=checkbox]`);
-  if (checkbox) checkbox.checked = item.done === "true";
+  if (checkbox) checkbox.checked = item.done;
 }
   
 /**
@@ -184,7 +185,7 @@ function createCard(card) {
   article.dataset.id = card.id;
   article.innerHTML = `
     <header>
-      <h2><a href="cards/${card.id}">${card.name}</a></h2>
+      <h2><a href="cards/${card.id}"></a></h2>
       <a href="#" class="delete">&#10761;</a>
     </header>
     <ul></ul>
@@ -192,6 +193,9 @@ function createCard(card) {
       <input name="description" type="text">
     </form>
   `;
+
+  // Insert user-provided text with textContent (not innerHTML) to prevent XSS
+  article.querySelector('h2 a').textContent = card.name;
 
   // Attach event listeners to its internal form and delete link
   article.querySelector('form.new_item')
@@ -213,10 +217,13 @@ function createItem(item) {
   li.innerHTML = `
     <label>
       <input type="checkbox" ${item.done ? 'checked' : ''}>
-      <span>${item.description}</span>
+      <span></span>
       <a href="#" class="delete">&#10761;</a>
     </label>
   `;
+
+  // Insert user-provided text with textContent (not innerHTML) to prevent XSS
+  li.querySelector('span').textContent = item.description;
 
   // Attach event listeners to the checkbox and delete link
   li.querySelector('input').addEventListener('change', sendItemUpdateRequest);

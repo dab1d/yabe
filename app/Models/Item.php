@@ -21,6 +21,19 @@ class Item extends Model
     protected $fillable = ['description', 'done'];
 
     /**
+     * The attributes that should be cast to a specific type.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            // Ensures "done" is always a boolean, including in JSON responses.
+            'done' => 'boolean',
+        ];
+    }
+
+    /**
      * Get the card that this item belongs to.
      *
      * Defines an inverse one-to-many relationship:

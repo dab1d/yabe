@@ -40,8 +40,10 @@ class CardController extends Controller
         // The current user is authorized to list cards.
 
         // Retrieve all cards that belong to the user, ordered by id.
+        // Eager load their items to avoid one extra query per card (N+1 problem).
         $cards = Auth::user()
             ->cards()
+            ->with('items')
             ->orderBy('id')
             ->get();
 
@@ -59,9 +61,14 @@ class CardController extends Controller
         // Ensure the current user is authorized to create a card.
         Gate::authorize('create', Card::class);
 
+        // Validate the request data (returns a 422 error response if invalid).
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
+
         // Create and populate a new card instance.
         $card = new Card();
-        $card->name = $request->input('name');
+        $card->name = $validated['name'];
         $card->user_id = Auth::id();
 
         // Persist the card and return it as JSON.

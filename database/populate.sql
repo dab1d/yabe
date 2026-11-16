@@ -18,13 +18,6 @@ INSERT INTO users (id, name, email, password_hash, google_id, profile_picture, i
 (7, 'Eva Rodrigues', 'eva.rodrigues@example.com', '$2y$10$Mn5bV3cX1zL9kJ7hG5fD3sA1pO9iU7yT5rEwQ3zXcVbNmLkJhGfDs', NULL, NULL, FALSE, CURRENT_DATE - 90),
 (8, 'Filipe Lopes', 'filipe.lopes@example.com', NULL, 'google-oauth-10482937561', 'uploads/profile/filipe.jpg', FALSE, CURRENT_DATE - 60);
 
-<<<<<<< HEAD
-INSERT INTO authenticated_user (id_user, credit_balance) VALUES
-(3, 500.00), (4, 1000.00), (5, 800.00), (6, 600.00), (7, 400.00), (8, 400.00);
-
-INSERT INTO admin (id_user) VALUES (1), (2);
-
-=======
 INSERT INTO authenticated_user (id_user) VALUES (3), (4), (5), (6), (7), (8);
 
 INSERT INTO admin (id_user) VALUES (1), (2);
@@ -39,7 +32,6 @@ INSERT INTO transactions (id, amount, transaction_date, id_user) OVERRIDING SYST
 
 INSERT INTO deposit (id_transaction) VALUES (1), (2), (3), (4), (5), (6);
 
->>>>>>> f9294b3 (fix: update schema and populate code)
 INSERT INTO password_reset_token (id, token_hash, expires_at, used_at, id_user) OVERRIDING SYSTEM VALUE VALUES
 (1, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', CURRENT_TIMESTAMP + INTERVAL '1 hour', NULL, 4),
 (2, '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08', CURRENT_TIMESTAMP - INTERVAL '2 days', CURRENT_TIMESTAMP - INTERVAL '2 days' + INTERVAL '10 minutes', 6);
@@ -153,21 +145,6 @@ FROM inserted_notifications
 JOIN notification_data USING (message);
 
 INSERT INTO transactions (id, amount, transaction_date, id_user) OVERRIDING SYSTEM VALUE VALUES
-<<<<<<< HEAD
-(1, 700.00, CURRENT_DATE - 30, 3),
-(2, 1000.00, CURRENT_DATE - 28, 4),
-(3, 800.00, CURRENT_DATE - 25, 5),
-(4, 600.00, CURRENT_DATE - 20, 6),
-(5, 500.00, CURRENT_DATE - 15, 7),
-(6, 400.00, CURRENT_DATE - 10, 8),
-(7, 100.00, CURRENT_DATE - 1, 7),
-(8, 200.00, CURRENT_DATE - 5, 3);
-
-INSERT INTO deposit (id_transaction) VALUES (1), (2), (3), (4), (5), (6);
-INSERT INTO payment (id_transaction, id_auction) VALUES (7, 7);
-INSERT INTO withdrawal (id_transaction) VALUES (8);
-
-=======
 (7, 100.00, CURRENT_DATE - 1, 7),
 (8, 200.00, CURRENT_DATE - 5, 3);
 
@@ -175,7 +152,6 @@ INSERT INTO payment (id_transaction, id_auction) VALUES (7, 7);
 INSERT INTO withdrawal (id_transaction) VALUES (8);
 
 
->>>>>>> f9294b3 (fix: update schema and populate code)
 -- Identity columns were given explicit values; move the sequences past them.
 SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users));
 SELECT setval(pg_get_serial_sequence('password_reset_token', 'id'), (SELECT MAX(id) FROM password_reset_token));
@@ -189,8 +165,4 @@ SELECT setval(pg_get_serial_sequence('report', 'id'), (SELECT MAX(id) FROM repor
 SELECT setval(pg_get_serial_sequence('notification', 'id'), (SELECT MAX(id) FROM notification));
 SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT MAX(id) FROM transactions));
 
-<<<<<<< HEAD
 COMMIT;
-=======
-COMMIT;
->>>>>>> f9294b3 (fix: update schema and populate code)

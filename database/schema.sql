@@ -2,10 +2,7 @@ DROP SCHEMA IF EXISTS lbaw26162 CASCADE;
 CREATE SCHEMA lbaw26162;
 SET search_path TO lbaw26162;
 
-<<<<<<< HEAD
 -- Domains
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE DOMAIN Today AS DATE DEFAULT CURRENT_DATE;
 CREATE DOMAIN Now AS TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 CREATE DOMAIN Instant AS TIMESTAMP;
@@ -17,10 +14,7 @@ CREATE TYPE AuctionStatus AS ENUM ('active', 'ended', 'draft', 'stopped');
 CREATE TYPE ItemCondition AS ENUM ('new', 'used', 'refurbished');
 CREATE TYPE NotificationType AS ENUM ('newBid', 'auctionEnding', 'auctionEnded', 'auctionStopped', 'auctionWon', 'followedDeleted');
 
-<<<<<<< HEAD
 -- Users
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE users (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL,
@@ -50,10 +44,7 @@ CREATE TABLE password_reset_token (
     id_user INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE
 );
 
-<<<<<<< HEAD
 -- Catalog
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE category (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
@@ -93,10 +84,7 @@ CREATE TABLE image (
     id_item INTEGER NOT NULL REFERENCES item (id) ON DELETE CASCADE
 );
 
-<<<<<<< HEAD
 -- Bidding
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE bid (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     amount MoneyValue NOT NULL CHECK (amount > 0),
@@ -124,10 +112,7 @@ CREATE TABLE follow_auction (
     PRIMARY KEY (id_user, id_auction)
 );
 
-<<<<<<< HEAD
 -- Reports and reviews
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE report (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     reason TEXT NOT NULL,
@@ -147,10 +132,7 @@ CREATE TABLE review (
     PRIMARY KEY (id_author, id_auction)
 );
 
-<<<<<<< HEAD
 -- Notifications
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE notification (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     message TEXT NOT NULL,
@@ -172,10 +154,7 @@ CREATE TABLE auction_notification (
     id_auction INTEGER REFERENCES auction (id) ON DELETE SET NULL
 );
 
-<<<<<<< HEAD
 -- Transactions
-=======
->>>>>>> 4552849 (chore: add db schema)
 CREATE TABLE transactions (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     amount MoneyValue NOT NULL CHECK (amount > 0),
@@ -202,16 +181,11 @@ CREATE INDEX auction_status_end_idx ON auction USING btree (status, end_date);
 
 CREATE INDEX notification_user_idx ON notification USING btree (id_user, creation_date DESC);
 
-<<<<<<< HEAD
 -- Column that stores the computed ts_vector of each auction.
 ALTER TABLE auction ADD COLUMN tsvectors TSVECTOR;
 
 -- Builds the weighted document of an auction:
 -- title (A), description (B) and the name of its item (C).
-=======
-ALTER TABLE auction ADD COLUMN tsvectors TSVECTOR;
-
->>>>>>> f9294b3 (fix: update schema and populate code)
 CREATE OR REPLACE FUNCTION auction_tsvector(a_id INTEGER, a_title TEXT, a_description TEXT)
 RETURNS TSVECTOR AS $$
 BEGIN
@@ -235,10 +209,7 @@ CREATE TRIGGER auction_search_update
     FOR EACH ROW
     EXECUTE FUNCTION auction_search_update();
 
-<<<<<<< HEAD
 -- Refresh the vector of the auction when its item is created, renamed or deleted.
-=======
->>>>>>> f9294b3 (fix: update schema and populate code)
 CREATE OR REPLACE FUNCTION item_search_update() RETURNS TRIGGER AS $$
 DECLARE
     v_auction_id INTEGER;
@@ -261,10 +232,7 @@ BEGIN
 END $$
 LANGUAGE plpgsql;
 
-<<<<<<< HEAD
-=======
 DROP TRIGGER IF EXISTS item_search_update ON item;
->>>>>>> f9294b3 (fix: update schema and populate code)
 CREATE TRIGGER item_search_update
     AFTER INSERT OR UPDATE OF name OR DELETE ON item
     FOR EACH ROW
@@ -274,11 +242,7 @@ CREATE INDEX auction_search_idx ON auction USING GIN (tsvectors);
 
 -- BR01: nobody can bid (or configure an auto bid) on their own auction.
 -- The column holding the bidder is passed as trigger argument.
-<<<<<<< HEAD
-CREATE OR REPLACE FUNCTION forbid_owner_bidding() RETURNS TRIGGER AS $$
-=======
 CREATE OR REPLACE FUNCTION a_forbid_owner_bidding() RETURNS TRIGGER AS $$
->>>>>>> f9294b3 (fix: update schema and populate code)
 DECLARE
     bidder INTEGER;
 BEGIN
@@ -290,17 +254,6 @@ BEGIN
 END $$
 LANGUAGE plpgsql;
 
-<<<<<<< HEAD
-CREATE TRIGGER forbid_owner_bid
-    BEFORE INSERT OR UPDATE ON bid
-    FOR EACH ROW
-    EXECUTE FUNCTION forbid_owner_bidding('id_bidder');
-
-CREATE TRIGGER forbid_owner_auto_bid
-    BEFORE INSERT OR UPDATE ON auto_bid
-    FOR EACH ROW
-    EXECUTE FUNCTION forbid_owner_bidding('id_user');
-=======
 CREATE TRIGGER a_forbid_owner_bid
     BEFORE INSERT OR UPDATE ON bid
     FOR EACH ROW
@@ -310,7 +263,6 @@ CREATE TRIGGER a_forbid_owner_auto_bid
     BEFORE INSERT OR UPDATE ON auto_bid
     FOR EACH ROW
     EXECUTE FUNCTION a_forbid_owner_bidding('id_user');
->>>>>>> f9294b3 (fix: update schema and populate code)
 
 -- BR02 and BR03: no self-reviews; only bidders of ended auctions can review.
 CREATE OR REPLACE FUNCTION check_review() RETURNS TRIGGER AS $$
@@ -339,11 +291,7 @@ CREATE TRIGGER check_review
 
 -- BR04 and BR07: a bid must target an open auction, respect the minimum
 -- increment and be covered by the bidder's credit balance.
-<<<<<<< HEAD
-CREATE OR REPLACE FUNCTION check_bid() RETURNS TRIGGER AS $$
-=======
 CREATE OR REPLACE FUNCTION b_check_bid() RETURNS TRIGGER AS $$
->>>>>>> f9294b3 (fix: update schema and populate code)
 DECLARE
     v_auction auction%ROWTYPE;
     v_highest NUMERIC(12,2);
@@ -374,16 +322,6 @@ BEGIN
 END $$
 LANGUAGE plpgsql;
 
-<<<<<<< HEAD
-CREATE TRIGGER check_bid
-    BEFORE INSERT ON bid
-    FOR EACH ROW
-    EXECUTE FUNCTION check_bid();
-
--- BR05: the winning bid belongs to the auction, the auction has ended and
--- the reserve price (if any) was reached.
-CREATE OR REPLACE FUNCTION check_winning_bid() RETURNS TRIGGER AS $$
-=======
 CREATE TRIGGER b_check_bid
     BEFORE INSERT ON bid
     FOR EACH ROW
@@ -392,7 +330,6 @@ CREATE TRIGGER b_check_bid
 -- BR05: the winning bid belongs to the auction, the auction has ended and
 -- the reserve price (if any) was reached.
 CREATE OR REPLACE FUNCTION a_check_winning_bid() RETURNS TRIGGER AS $$
->>>>>>> f9294b3 (fix: update schema and populate code)
 DECLARE
     v_amount NUMERIC(12,2);
 BEGIN
@@ -412,17 +349,10 @@ BEGIN
 END $$
 LANGUAGE plpgsql;
 
-<<<<<<< HEAD
-CREATE TRIGGER check_winning_bid
-    BEFORE INSERT OR UPDATE ON auction
-    FOR EACH ROW
-    EXECUTE FUNCTION check_winning_bid();
-=======
 CREATE TRIGGER a_check_winning_bid
     BEFORE INSERT OR UPDATE ON auction
     FOR EACH ROW
     EXECUTE FUNCTION a_check_winning_bid();
->>>>>>> f9294b3 (fix: update schema and populate code)
 
 -- BR06: an auction with bids cannot be deleted, edited or switched to draft.
 -- end_date, status 'ended'/'stopped' and id_winning_bid stay writable because
@@ -457,19 +387,6 @@ CREATE TRIGGER restrict_auction_change
     FOR EACH ROW
     EXECUTE FUNCTION restrict_auction_change();
 
-<<<<<<< HEAD
--- BR08: a bid placed in the last 5 minutes extends the auction by 5 minutes.
-CREATE OR REPLACE FUNCTION extend_auction() RETURNS TRIGGER AS $$
-BEGIN
-    UPDATE auction
-    SET end_date = end_date + INTERVAL '5 minutes',
-        extension_count = extension_count + 1
-    WHERE id = NEW.id_auction
-      AND end_date - CURRENT_TIMESTAMP <= INTERVAL '5 minutes';
-    RETURN NULL;
-END $$
-LANGUAGE plpgsql;
-=======
 -- BR08: a bid placed within the final 5% of the auction's current duration
 -- (end_date - start_date), while the auction is active and has not ended,
 -- extends end_date by 5, 4, 3, then 2 minutes for every later extension.
@@ -486,7 +403,6 @@ BEGIN
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
->>>>>>> f9294b3 (fix: update schema and populate code)
 
 CREATE TRIGGER extend_auction
     AFTER INSERT ON bid
@@ -591,7 +507,6 @@ CREATE CONSTRAINT TRIGGER withdrawal_generalization AFTER INSERT ON withdrawal
 CREATE CONSTRAINT TRIGGER deposit_generalization AFTER INSERT ON deposit
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
     EXECUTE FUNCTION check_generalization('id_transaction', 'payment.id_transaction', 'withdrawal.id_transaction', 'deposit.id_transaction');
-<<<<<<< HEAD
 
 -- FINANCIAL TRIGGERS (BR07)
 -- Process deposits, withdrawals, and payments to update the user's credit balance.
@@ -663,5 +578,3 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trigger_notify_new_bid
     AFTER INSERT ON bid
     FOR EACH ROW EXECUTE FUNCTION notify_new_bid();
-=======
->>>>>>> f9294b3 (fix: update schema and populate code)

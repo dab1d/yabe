@@ -22,7 +22,7 @@
 set -euo pipefail
 
 # Replace with your group's image name
-IMAGE_NAME=gitlab.up.pt:5050/lbaw/lbaw2026/lbaw26162
+IMAGE_NAME=gitlab.up.pt:5050/lbaw/lbaw2627/lbaw26162
 
 # Ensure that dependencies are available
 composer install

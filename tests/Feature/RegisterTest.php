@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -11,13 +12,21 @@ class RegisterTest extends TestCase
 {
     public function test_guest_can_view_registration_form(): void
     {
+        $this->assertGuest();
+
         $this->get(route('register'))
             ->assertOk()
-            ->assertViewIs('auth.register');
+            ->assertViewIs('auth.register')
+            ->assertSee('name="name"', false)
+            ->assertSee('name="email"', false)
+            ->assertSee('name="password"', false)
+            ->assertSee('name="password_confirmation"', false);
     }
 
     public function test_guest_can_register_and_is_logged_in(): void
     {
+        $this->assertGuest();
+
         $email = Str::uuid() . '@example.test';
         $password = 'strong-password';
 
@@ -36,18 +45,20 @@ class RegisterTest extends TestCase
         ]);
 
         $user = User::where('email', $email)->firstOrFail();
-        $this->assertNotSame($password, $user->password);
-        $this->assertTrue(Hash::check($password, $user->password));
+        $this->assertDatabaseHas('authenticated_user', [
+            'id_user' => $user->id,
+        ]);
+        $this->assertNotSame($password, $user->password_hash);
+        $this->assertTrue(Hash::check($password, $user->password_hash));
     }
 
-    public function test_registration_rejects_an_existing_email(): void
+    public function test_registration_rejects_an_existing_email_without_creating_records(): void
     {
         $email = Str::uuid() . '@example.test';
-        User::create([
-            'name' => 'Existing User',
-            'email' => $email,
-            'password' => 'strong-password',
-        ]);
+        $this->createAuthenticatedUser($email);
+
+        $userCount = DB::table('users')->count();
+        $authenticatedUserCount = DB::table('authenticated_user')->count();
 
         $this->post(route('register'), [
             'name' => 'Another User',
@@ -58,21 +69,42 @@ class RegisterTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
+        $this->assertSame($userCount, DB::table('users')->count());
+        $this->assertSame($authenticatedUserCount, DB::table('authenticated_user')->count());
     }
 
-    public function test_registration_requires_matching_password_confirmation(): void
+    public function test_invalid_registration_data_returns_errors_without_creating_records(): void
     {
-        $email = Str::uuid() . '@example.test';
+        $userCount = DB::table('users')->count();
+        $authenticatedUserCount = DB::table('authenticated_user')->count();
 
         $this->post(route('register'), [
-            'name' => 'Dario Amaral',
-            'email' => $email,
-            'password' => 'strong-password',
+            'name' => '',
+            'email' => 'not-an-email',
+            'password' => 'short',
             'password_confirmation' => 'different-password',
         ])
-            ->assertSessionHasErrors('password');
+            ->assertSessionHasErrors(['name', 'email', 'password']);
 
-        $this->assertDatabaseMissing('users', ['email' => $email]);
         $this->assertGuest();
+        $this->assertSame($userCount, DB::table('users')->count());
+        $this->assertSame($authenticatedUserCount, DB::table('authenticated_user')->count());
+    }
+
+    private function createAuthenticatedUser(string $email): User
+    {
+        return DB::transaction(function () use ($email): User {
+            $user = User::create([
+                'name' => 'Existing User',
+                'email' => $email,
+                'password_hash' => 'strong-password',
+            ]);
+
+            DB::table('authenticated_user')->insert([
+                'id_user' => $user->id,
+            ]);
+
+            return $user;
+        });
     }
 }

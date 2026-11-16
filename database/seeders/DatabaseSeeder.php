@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,17 +13,24 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Get the schema name from the database configuration (set by DB_SCHEMA).
         $schema = config('database.connections.pgsql.search_path');
+        if (! is_string($schema) || ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $schema)) {
+            throw new RuntimeException('DB_SCHEMA must be a valid PostgreSQL schema name.');
+        }
 
+        $connection = DB::connection('pgsql');
+        $connection->selectOne("SELECT set_config('app.schema', ?, false)", [$schema]);
 
         // Load the raw SQL files
         foreach (['schema.sql', 'populate.sql'] as $file) {
             // Expose the schema name to the SQL script
             // (the script reads it via current_setting('app.schema', true))
             $sql = file_get_contents(base_path('database/' . $file));
-            // Run the SQL script
-            DB::unprepared($sql);
+            if ($sql === false) {
+                throw new RuntimeException("Unable to read database/{$file}.");
+            }
+
+            $connection->unprepared($sql);
         }
 
         // Show a message in the Artisan console

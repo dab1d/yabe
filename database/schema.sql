@@ -296,7 +296,7 @@ DECLARE
     v_highest NUMERIC(12,2);
     v_balance NUMERIC(12,2);
 BEGIN
-    SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction;
+    SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction FOR UPDATE;
 
     IF v_auction.status <> 'active' OR CURRENT_TIMESTAMP >= v_auction.end_date THEN
         RAISE EXCEPTION 'Bids can only be placed on active auctions that have not ended.';

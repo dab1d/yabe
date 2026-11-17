@@ -37,7 +37,7 @@ class RegisterTest extends TestCase
             'password_confirmation' => $password,
         ]);
 
-        $response->assertRedirect(route('cards.index'));
+        $response->assertRedirect(route('home'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'name' => 'Dario Amaral',
@@ -62,7 +62,7 @@ class RegisterTest extends TestCase
             'email' => $email,
             'password' => $password,
             'password_confirmation' => $password,
-        ])->assertRedirect(route('cards.index'));
+        ])->assertRedirect(route('home'));
 
         $this->assertAuthenticated();
         auth()->logout();

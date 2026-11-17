@@ -73,7 +73,7 @@ class RegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('cards.index')
+        return redirect()->route('home')
             ->with('success', 'Your account was created successfully.');
     }
 }

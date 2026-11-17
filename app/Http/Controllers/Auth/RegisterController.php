@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\QueryException;
 
 use Illuminate\View\View;
 
@@ -31,33 +33,47 @@ class RegisterController extends Controller
      * - Creates a new user with a hashed password.
      * - Logs the user in automatically after registration.
      * - Regenerates the session to prevent fixation attacks.
-     * - Redirects the user to the cards page with a success message.
      */
-    public function register(Request $request)
+    public function register(Request $request): RedirectResponse
     {
-        // Validate registration input.
-        $request->validate([
-            'name' => 'required|string|max:250',
-            'email' => 'required|email|max:250|unique:users',
-            'password' => 'required|min:8|confirmed'
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email'))),
         ]);
 
-        // Create the new user.
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password)
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:250'],
+            'email' => ['required', 'string', 'email', 'max:250', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:4', 'confirmed'],
         ]);
 
-        // Attempt login for the newly registered user.
-        $credentials = $request->only('email', 'password');
-        Auth::attempt($credentials);
+        try {
+            $user = DB::transaction(function () use ($validated): User {
+                $user = User::create([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'password_hash' => $validated['password'],
+                ]);
 
-        // Regenerate session for security (protection against session fixation).
+                DB::table('authenticated_user')->insert([
+                    'id_user' => $user->id,
+                ]);
+
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23505') {
+                throw $exception;
+            }
+
+            return back()
+                ->withErrors(['email' => 'An account with this email already exists.'])
+                ->withInput($request->except(['password', 'password_confirmation']));
+        }
+
+        Auth::login($user);
         $request->session()->regenerate();
 
-        // Redirect to cards page with a success message.
-        return redirect()->route('cards.index')
-            ->withSuccess('You have successfully registered & logged in!');
+        return redirect()->route('home')
+            ->with('success', 'Your account was created successfully.');
     }
 }

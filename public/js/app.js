@@ -24,6 +24,12 @@ function addEventListeners() {
   if (cardCreator) {
     cardCreator.addEventListener('submit', sendCreateCardRequest);
   }
+
+  document.querySelectorAll('form[data-disable-on-submit]')
+    .forEach(form => form.addEventListener('submit', () => {
+      const submitButton = form.querySelector('button[type=submit]');
+      if (submitButton) submitButton.disabled = true;
+    }));
 }
   
 /**

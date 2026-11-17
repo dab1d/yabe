@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<form method="POST" action="{{ route('register') }}">
+<form method="POST" action="{{ route('register') }}" class="form">
     @csrf
 
     <label for="name">Name</label>
@@ -53,7 +53,7 @@
         autocomplete="new-password"
     >
 
-    <button type="submit">Register</button>
-    <a class="button button-outline" href="{{ route('login') }}">Login</a>
+    <button type="submit" class="btn">Register</button>
+    <a class="text-center text-sm underline" href="{{ route('login') }}">Already have an account? Sign in</a>
 </form>
 @endsection

@@ -19,3 +19,19 @@
         @apply font-serif;
     }
 }
+
+/* Estilo comum a todos os forms: <form class="form"> e <button class="btn"> */
+@layer components {
+    .form {
+        @apply mx-auto mt-12 flex max-w-sm flex-col gap-2 rounded-lg border border-neutral-200 p-6;
+    }
+    .form input:not([type=checkbox]), .form textarea, .form select {
+        @apply rounded border border-neutral-300 px-3 py-2;
+    }
+    .form .error {
+        @apply text-sm text-red-600;
+    }
+    .btn {
+        @apply rounded bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700;
+    }
+}

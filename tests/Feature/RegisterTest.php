@@ -52,17 +52,28 @@ class RegisterTest extends TestCase
         $this->assertTrue(Hash::check($password, $user->password_hash));
     }
 
-    public function test_registration_rejects_an_existing_email_without_creating_records(): void
+    public function test_registration_rejects_an_existing_email_case_insensitively(): void
     {
         $email = Str::uuid() . '@example.test';
-        $this->createAuthenticatedUser($email);
+        $password = 'strong-password';
+
+        $this->post(route('register'), [
+            'name' => 'Existing User',
+            'email' => $email,
+            'password' => $password,
+            'password_confirmation' => $password,
+        ])->assertRedirect(route('cards.index'));
+
+        $this->assertAuthenticated();
+        auth()->logout();
+        $this->assertGuest();
 
         $userCount = DB::table('users')->count();
         $authenticatedUserCount = DB::table('authenticated_user')->count();
 
         $this->post(route('register'), [
             'name' => 'Another User',
-            'email' => $email,
+            'email' => strtoupper($email),
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ])
@@ -81,8 +92,8 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => '',
             'email' => 'not-an-email',
-            'password' => 'short',
-            'password_confirmation' => 'different-password',
+            'password' => 'abc',
+            'password_confirmation' => 'abc',
         ])
             ->assertSessionHasErrors(['name', 'email', 'password']);
 
@@ -91,20 +102,21 @@ class RegisterTest extends TestCase
         $this->assertSame($authenticatedUserCount, DB::table('authenticated_user')->count());
     }
 
-    private function createAuthenticatedUser(string $email): User
+    public function test_registration_rejects_mismatched_password_confirmation_without_creating_records(): void
     {
-        return DB::transaction(function () use ($email): User {
-            $user = User::create([
-                'name' => 'Existing User',
-                'email' => $email,
-                'password_hash' => 'strong-password',
-            ]);
+        $userCount = DB::table('users')->count();
+        $authenticatedUserCount = DB::table('authenticated_user')->count();
 
-            DB::table('authenticated_user')->insert([
-                'id_user' => $user->id,
-            ]);
+        $this->post(route('register'), [
+            'name' => 'Dario Amaral',
+            'email' => Str::uuid() . '@example.test',
+            'password' => 'strong-password',
+            'password_confirmation' => 'different-password',
+        ])
+            ->assertSessionHasErrors('password');
 
-            return $user;
-        });
+        $this->assertGuest();
+        $this->assertSame($userCount, DB::table('users')->count());
+        $this->assertSame($authenticatedUserCount, DB::table('authenticated_user')->count());
     }
 }

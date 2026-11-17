@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -13,9 +14,19 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        $connection = config('database.default');
+        $database = config("database.connections.{$connection}.database");
+
+        if (! app()->environment('testing')
+            || $connection !== 'pgsql'
+            || $database !== 'lbaw26162_test') {
+            throw new RuntimeException(
+                'Tests require the isolated PostgreSQL database lbaw26162_test.'
+            );
+        }
+
         if (! self::$seeded) {
-            // Runs DatabaseSeeder, which loads database/thingy-seed.sql
-            // and uses DB_SCHEMA from .env.testing via set_config('app.schema', ...)
+            // schema.sql drops and recreates lbaw26162 inside the isolated test database.
             $this->seed();
 
             self::$seeded = true;

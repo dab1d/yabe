@@ -1,8 +1,4 @@
------------------------------------------
--- Populate the database
--- Run after the schema script. Everything runs in a single transaction
--- because the generalization constraint triggers are deferred to COMMIT.
------------------------------------------
+-- This file was genereted by ClaudeAI 
 
 SET search_path TO lbaw26162;
 

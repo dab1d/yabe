@@ -26,11 +26,7 @@
 set -euo pipefail
 
 # Replace with your group's image name
-IMAGE_NAME=gitlab.up.pt:5050/lbaw/lbaw2627/lbaw26162
-
-# Build Tailwind CSS to public/build (the image must not run a dev server)
-npm install
-npm run build
+IMAGE_NAME=gitlab.up.pt:5050/lbaw/lbaw2026/lbaw26162
 
 # Build & push image
 docker buildx build \

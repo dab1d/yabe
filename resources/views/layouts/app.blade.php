@@ -8,8 +8,8 @@
         <title>@yield('title', config('app.name', 'Laravel'))</title>
 
         <!-- Styles -->
-        {{-- Tailwind: gerado com `npm run build` para public/build (nunca npm run dev na imagem) --}}
-        @vite('resources/css/app.css')
+        {{-- Tailwind: gerado com `npm run build` (Tailwind CLI) a partir de resources/css/app.css --}}
+        <link rel="stylesheet" href="{{ asset('css/app.css') }}">
         @stack('styles')
 
         <!-- Scripts -->
@@ -20,6 +20,7 @@
         <main>
             <header class="flex items-center justify-between px-6 py-4 text-sm">
                 <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
+                <nav class="flex gap-6">
                     <span>Auctions</span>      {{-- US35 --}}
                     <span>Search</span>        {{-- US37 --}}
                     <span>Sell</span>          {{-- US39 --}}

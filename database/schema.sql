@@ -2,6 +2,7 @@ DROP SCHEMA IF EXISTS lbaw26162 CASCADE;
 CREATE SCHEMA lbaw26162;
 SET search_path TO lbaw26162;
 
+-- Domains
 CREATE DOMAIN Today AS DATE DEFAULT CURRENT_DATE;
 CREATE DOMAIN Now AS TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 CREATE DOMAIN Instant AS TIMESTAMP;
@@ -13,16 +14,16 @@ CREATE TYPE AuctionStatus AS ENUM ('active', 'ended', 'draft', 'stopped');
 CREATE TYPE ItemCondition AS ENUM ('new', 'used', 'refurbished');
 CREATE TYPE NotificationType AS ENUM ('newBid', 'auctionEnding', 'auctionEnded', 'auctionStopped', 'auctionWon', 'followedDeleted');
 
+-- Users
 CREATE TABLE users (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    password_hash TEXT,
+    password_hash TEXT NOT NULL,
     google_id TEXT UNIQUE,
     profile_picture FilePath,
     is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at Today NOT NULL,
-    CHECK (password_hash IS NOT NULL OR google_id IS NOT NULL)
+    created_at Today NOT NULL CHECK (created_at <= CURRENT_DATE)
 );
 
 CREATE TABLE authenticated_user (
@@ -42,6 +43,7 @@ CREATE TABLE password_reset_token (
     id_user INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE
 );
 
+-- Catalog
 CREATE TABLE category (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL UNIQUE
@@ -81,10 +83,11 @@ CREATE TABLE image (
     id_item INTEGER NOT NULL REFERENCES item (id) ON DELETE CASCADE
 );
 
+-- Bidding
 CREATE TABLE bid (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     amount MoneyValue NOT NULL CHECK (amount > 0),
-    bid_date Now NOT NULL,
+    bid_date Now NOT NULL CHECK (bid_date <= CURRENT_TIMESTAMP),
     id_auction INTEGER NOT NULL REFERENCES auction (id),
     id_bidder INTEGER REFERENCES authenticated_user (id_user)
 );
@@ -97,7 +100,7 @@ CREATE TABLE auto_bid (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     max_amount MoneyValue NOT NULL CHECK (max_amount > 0),
     is_active BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at Today NOT NULL,
+    created_at Today NOT NULL CHECK (created_at <= CURRENT_DATE),
     id_user INTEGER NOT NULL REFERENCES authenticated_user (id_user) ON DELETE CASCADE,
     id_auction INTEGER NOT NULL REFERENCES auction (id) ON DELETE CASCADE
 );
@@ -108,10 +111,11 @@ CREATE TABLE follow_auction (
     PRIMARY KEY (id_user, id_auction)
 );
 
+-- Reports and reviews
 CREATE TABLE report (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     reason TEXT NOT NULL,
-    report_date Today NOT NULL,
+    report_date Today NOT NULL CHECK (report_date <= CURRENT_DATE),
     status ReportStatus NOT NULL DEFAULT 'pending',
     id_author INTEGER REFERENCES authenticated_user (id_user),
     id_auction INTEGER NOT NULL REFERENCES auction (id),
@@ -123,14 +127,15 @@ CREATE TABLE review (
     id_auction INTEGER REFERENCES auction (id),
     rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
     comment TEXT,
-    review_date Today NOT NULL,
+    review_date Today NOT NULL CHECK (review_date <= CURRENT_DATE),
     PRIMARY KEY (id_author, id_auction)
 );
 
+-- Notifications
 CREATE TABLE notification (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     message TEXT NOT NULL,
-    creation_date Now NOT NULL,
+    creation_date Now NOT NULL CHECK (creation_date <= CURRENT_TIMESTAMP),
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     snoozed_until Instant,
     type NotificationType NOT NULL,
@@ -148,24 +153,25 @@ CREATE TABLE auction_notification (
     id_auction INTEGER REFERENCES auction (id) ON DELETE SET NULL
 );
 
-CREATE TABLE transactions (
+-- Transactions
+CREATE TABLE transaction (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     amount MoneyValue NOT NULL CHECK (amount > 0),
-    transaction_date Today NOT NULL,
+    transaction_date Today NOT NULL CHECK (transaction_date <= CURRENT_DATE),
     id_user INTEGER NOT NULL REFERENCES authenticated_user (id_user)
 );
 
 CREATE TABLE payment (
-    id_transaction INTEGER PRIMARY KEY REFERENCES transactions (id) ON DELETE CASCADE,
+    id_transaction INTEGER PRIMARY KEY REFERENCES transaction (id) ON DELETE CASCADE,
     id_auction INTEGER NOT NULL UNIQUE REFERENCES auction (id)
 );
 
 CREATE TABLE withdrawal (
-    id_transaction INTEGER PRIMARY KEY REFERENCES transactions (id) ON DELETE CASCADE
+    id_transaction INTEGER PRIMARY KEY REFERENCES transaction (id) ON DELETE CASCADE
 );
 
 CREATE TABLE deposit (
-    id_transaction INTEGER PRIMARY KEY REFERENCES transactions (id) ON DELETE CASCADE
+    id_transaction INTEGER PRIMARY KEY REFERENCES transaction (id) ON DELETE CASCADE
 );
 
 CREATE INDEX bid_auction_amount_idx ON bid USING btree (id_auction, amount DESC);
@@ -174,8 +180,11 @@ CREATE INDEX auction_status_end_idx ON auction USING btree (status, end_date);
 
 CREATE INDEX notification_user_idx ON notification USING btree (id_user, creation_date DESC);
 
+-- Column that stores the computed ts_vector of each auction.
 ALTER TABLE auction ADD COLUMN tsvectors TSVECTOR;
 
+-- Builds the weighted document of an auction:
+-- title (A), description (B) and the name of its item (C).
 CREATE OR REPLACE FUNCTION auction_tsvector(a_id INTEGER, a_title TEXT, a_description TEXT)
 RETURNS TSVECTOR AS $$
 BEGIN
@@ -199,6 +208,7 @@ CREATE TRIGGER auction_search_update
     FOR EACH ROW
     EXECUTE FUNCTION auction_search_update();
 
+-- Refresh the vector of the auction when its item is created, renamed or deleted.
 CREATE OR REPLACE FUNCTION item_search_update() RETURNS TRIGGER AS $$
 DECLARE
     v_auction_id INTEGER;
@@ -286,7 +296,7 @@ DECLARE
     v_highest NUMERIC(12,2);
     v_balance NUMERIC(12,2);
 BEGIN
-    SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction;
+    SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction FOR UPDATE;
 
     IF v_auction.status <> 'active' OR CURRENT_TIMESTAMP >= v_auction.end_date THEN
         RAISE EXCEPTION 'Bids can only be placed on active auctions that have not ended.';
@@ -433,81 +443,6 @@ CREATE TRIGGER check_auto_bid_balance
     FOR EACH ROW
     EXECUTE FUNCTION check_auto_bid_balance();
 
--- ==============================================================================
--- FINANCIAL TRIGGERS (BR07)
--- ==============================================================================
--- Process deposits, withdrawals, and payments to update the user's credit balance.
-CREATE OR REPLACE FUNCTION process_financial_transaction() RETURNS TRIGGER AS $$
-DECLARE
-    v_amount NUMERIC(12,2);
-    v_user INTEGER;
-    v_balance NUMERIC(12,2);
-BEGIN
-    SELECT amount, id_user INTO v_amount, v_user 
-    FROM transactions WHERE id = NEW.id_transaction;
-    
-    SELECT credit_balance INTO v_balance 
-    FROM authenticated_user WHERE id_user = v_user;
-
-    IF TG_TABLE_NAME = 'withdrawal' OR TG_TABLE_NAME = 'payment' THEN
-        IF v_balance < v_amount THEN
-            RAISE EXCEPTION 'Insufficient funds to complete the transaction (BR07).';
-        END IF;
-        UPDATE authenticated_user 
-        SET credit_balance = credit_balance - v_amount 
-        WHERE id_user = v_user;
-    ELSIF TG_TABLE_NAME = 'deposit' THEN
-        UPDATE authenticated_user 
-        SET credit_balance = credit_balance + v_amount 
-        WHERE id_user = v_user;
-    END IF;
-    
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER process_withdrawal_trigger
-    AFTER INSERT ON withdrawal
-    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
-
-CREATE TRIGGER process_payment_trigger
-    AFTER INSERT ON payment
-    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
-
-CREATE TRIGGER process_deposit_trigger
-    AFTER INSERT ON deposit
-    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
-
--- ==============================================================================
--- NOTIFICATION TRIGGERS
--- ==============================================================================
--- Automatically notify the auction owner when a new bid is placed.
-CREATE OR REPLACE FUNCTION notify_new_bid() RETURNS TRIGGER AS $$
-DECLARE
-    v_owner INTEGER;
-    v_notif_id INTEGER;
-BEGIN
-    SELECT id_owner INTO v_owner FROM auction WHERE id = NEW.id_auction;
-    
-    IF v_owner = NEW.id_bidder THEN
-        RETURN NEW;
-    END IF;
-
-    INSERT INTO notification (message, creation_date, is_read, type, id_user)
-    VALUES ('A new bid has been placed on your auction.', CURRENT_TIMESTAMP, FALSE, 'newBid', v_owner)
-    RETURNING id INTO v_notif_id;
-    
-    INSERT INTO bid_notification (id_notification, id_bid)
-    VALUES (v_notif_id, NEW.id);
-    
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trigger_notify_new_bid
-    AFTER INSERT ON bid
-    FOR EACH ROW EXECUTE FUNCTION notify_new_bid();
-
 -- Generalizations {disjoint, complete} (see A5): every supertype row must have
 -- exactly one subtype row. The trigger arguments are the key column of the
 -- table where the trigger is defined, followed by the 'subtype.key_column'
@@ -559,7 +494,7 @@ CREATE CONSTRAINT TRIGGER auction_notification_generalization AFTER INSERT ON au
     EXECUTE FUNCTION check_generalization('id_notification', 'bid_notification.id_notification', 'auction_notification.id_notification');
 
 -- Transaction -> Payment, Withdrawal, Deposit
-CREATE CONSTRAINT TRIGGER transaction_generalization AFTER INSERT ON transactions
+CREATE CONSTRAINT TRIGGER transaction_generalization AFTER INSERT ON transaction
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
     EXECUTE FUNCTION check_generalization('id', 'payment.id_transaction', 'withdrawal.id_transaction', 'deposit.id_transaction');
 CREATE CONSTRAINT TRIGGER payment_generalization AFTER INSERT ON payment
@@ -571,3 +506,74 @@ CREATE CONSTRAINT TRIGGER withdrawal_generalization AFTER INSERT ON withdrawal
 CREATE CONSTRAINT TRIGGER deposit_generalization AFTER INSERT ON deposit
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
     EXECUTE FUNCTION check_generalization('id_transaction', 'payment.id_transaction', 'withdrawal.id_transaction', 'deposit.id_transaction');
+
+-- FINANCIAL TRIGGERS (BR07)
+-- Process deposits, withdrawals, and payments to update the user's credit balance.
+CREATE OR REPLACE FUNCTION process_financial_transaction() RETURNS TRIGGER AS $$
+DECLARE
+    v_amount NUMERIC(12,2);
+    v_user INTEGER;
+    v_balance NUMERIC(12,2);
+BEGIN
+    SELECT amount, id_user INTO v_amount, v_user 
+    FROM transaction WHERE id = NEW.id_transaction;
+    
+    SELECT credit_balance INTO v_balance 
+    FROM authenticated_user WHERE id_user = v_user;
+
+    IF TG_TABLE_NAME = 'withdrawal' OR TG_TABLE_NAME = 'payment' THEN
+        IF v_balance < v_amount THEN
+            RAISE EXCEPTION 'Insufficient funds to complete the transaction (BR07).';
+        END IF;
+        UPDATE authenticated_user 
+        SET credit_balance = credit_balance - v_amount 
+        WHERE id_user = v_user;
+    ELSIF TG_TABLE_NAME = 'deposit' THEN
+        UPDATE authenticated_user 
+        SET credit_balance = credit_balance + v_amount 
+        WHERE id_user = v_user;
+    END IF;
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER process_withdrawal_trigger
+    AFTER INSERT ON withdrawal
+    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
+
+CREATE TRIGGER process_payment_trigger
+    AFTER INSERT ON payment
+    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
+
+CREATE TRIGGER process_deposit_trigger
+    AFTER INSERT ON deposit
+    FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
+
+-- NOTIFICATION TRIGGERS
+-- Automatically notify the auction owner when a new bid is placed.
+CREATE OR REPLACE FUNCTION notify_new_bid() RETURNS TRIGGER AS $$
+DECLARE
+    v_owner INTEGER;
+    v_notif_id INTEGER;
+BEGIN
+    SELECT id_owner INTO v_owner FROM auction WHERE id = NEW.id_auction;
+    
+    IF v_owner = NEW.id_bidder THEN
+        RETURN NEW;
+    END IF;
+
+    INSERT INTO notification (message, creation_date, is_read, type, id_user)
+    VALUES ('A new bid has been placed on your auction.', CURRENT_TIMESTAMP, FALSE, 'newBid', v_owner)
+    RETURNING id INTO v_notif_id;
+    
+    INSERT INTO bid_notification (id_notification, id_bid)
+    VALUES (v_notif_id, NEW.id);
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_notify_new_bid
+    AFTER INSERT ON bid
+    FOR EACH ROW EXECUTE FUNCTION notify_new_bid();

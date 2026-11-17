@@ -20,7 +20,7 @@ class LoginController extends Controller
     public function showLoginForm()
     {
         if (Auth::check()) {
-            return redirect()->route('cards.index');
+            return redirect()->route('home');
         } else {
             return view('auth.login');
         }
@@ -35,6 +35,9 @@ class LoginController extends Controller
      */
     public function authenticate(Request $request): RedirectResponse
     {
+        // Emails are stored in lowercase on sign-up, so compare them the same way.
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+
         // Validate the request data.
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -42,12 +45,12 @@ class LoginController extends Controller
         ]);
  
         // Attempt to authenticate and log in the user.
-        if (Auth::attempt($credentials, $request->filled('remember'))) {
+        if (Auth::attempt($credentials)) {
             // Regenerate the session ID to prevent session fixation attacks.
             $request->session()->regenerate();
  
-            // Redirect the user to their intended destination (default: /cards).
-            return redirect()->intended(route('cards.index'));
+            // Redirect the user to their intended destination (default: home).
+            return redirect()->intended(route('home'));
         }
  
         // Authentication failed: return back with an error message.

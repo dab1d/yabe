@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<form method="POST" action="{{ route('login') }}">
+<form method="POST" action="{{ route('login') }}" class="form">
     @csrf
 
     <label for="email">E-mail</label>
@@ -35,13 +35,8 @@
         </span>
     @enderror
 
-    <label>
-        <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
-        Remember me
-    </label>
-
-    <button type="submit">Login</button>
-    <a class="button button-outline" href="{{ route('register') }}">Register</a>
+    <button type="submit" class="btn">Login</button>
+    <a class="text-center text-sm underline" href="{{ route('register') }}">No account? Sign up</a>
 
     @if (session('status'))
         <p class="success" role="status">{{ session('status') }}</p>

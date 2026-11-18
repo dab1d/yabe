@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ItemController;
 
 use App\Http\Controllers\Auth\LoginController;
@@ -10,7 +11,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\LogoutController;
 
 // Home
-Route::view('/', 'pages.home') -> name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Cards (authentication required)
 Route::middleware('auth')->controller(CardController::class)->group(function () {

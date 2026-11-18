@@ -7,23 +7,17 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class LoginController extends Controller
 {
 
     /**
-     * Show the login form.
-     *
-     * If the user is already authenticated, redirect them
-     * to the cards dashboard instead of showing the form.
+     * Show the login form. Signed-in users never get here (guest middleware).
      */
-    public function showLoginForm()
+    public function showLoginForm(): View
     {
-        if (Auth::check()) {
-            return redirect()->route('home');
-        } else {
-            return view('auth.login');
-        }
+        return view('auth.login');
     }
 
     /**
@@ -36,7 +30,7 @@ class LoginController extends Controller
     public function authenticate(Request $request): RedirectResponse
     {
         // Emails are stored in lowercase on sign-up, so compare them the same way.
-        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        $request->merge(['email' => strtolower((string) $request->input('email'))]);
 
         // Validate the request data.
         $credentials = $request->validate([
@@ -44,8 +38,8 @@ class LoginController extends Controller
             'password' => ['required'],
         ]);
  
-        // Attempt to authenticate and log in the user.
-        if (Auth::attempt($credentials)) {
+        // Attempt to authenticate and log in the user. Blocked users cannot sign in.
+        if (Auth::attempt([...$credentials, 'is_blocked' => false])) {
             // Regenerate the session ID to prevent session fixation attacks.
             $request->session()->regenerate();
  

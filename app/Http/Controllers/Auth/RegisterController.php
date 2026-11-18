@@ -37,7 +37,7 @@ class RegisterController extends Controller
     public function register(Request $request): RedirectResponse
     {
         $request->merge([
-            'email' => strtolower(trim((string) $request->input('email'))),
+            'email' => strtolower((string) $request->input('email')),
         ]);
 
         $validated = $request->validate([

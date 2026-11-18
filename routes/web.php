@@ -38,7 +38,7 @@ Route::controller(LoginController::class)->group(function () {
     Route::post('/login', 'authenticate');
 });
 
-Route::controller(LogoutController::class)->group(function () {
+Route::middleware('auth')->controller(LogoutController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
 });
 

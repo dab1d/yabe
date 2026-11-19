@@ -26,6 +26,9 @@
                     <span>Sell</span>          {{-- US39 --}}
                     <span>My auctions</span>   {{-- US40 --}}
                     <span>Profile</span>       {{-- US08 --}}
+                    @auth
+                        <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
+                    @endauth
                     @guest
                         <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
                         <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\UserController;
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -12,6 +13,9 @@ use App\Http\Controllers\Auth\LogoutController;
 
 // Home
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Profile (US08)
+Route::get('/users/{id}', [UserController::class, 'show'])->whereNumber('id')->name('users.show');
 
 // Cards (authentication required)
 Route::middleware('auth')->controller(CardController::class)->group(function () {

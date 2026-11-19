@@ -35,4 +35,31 @@ class AuctionTest extends TestCase
             ->assertOk()
             ->assertExactJson(['bids' => []]);
     }
+
+    public function test_draft_and_stopped_auctions_are_not_public(): void
+    {
+        foreach ([9, 10] as $auctionId) {
+            $this->get(route('auctions.show', ['auction' => $auctionId]))
+                ->assertNotFound();
+
+            $this->get(route('auctions.bids', ['auction' => $auctionId]))
+                ->assertNotFound();
+        }
+    }
+
+    public function test_ended_auction_remains_public(): void
+    {
+        $this->get(route('auctions.show', ['auction' => 12]))
+            ->assertOk()
+            ->assertSee('Nespresso Vertuo Machine');
+    }
+
+    public function test_deleted_auction_is_not_found(): void
+    {
+        $this->get(route('auctions.show', ['auction' => 999]))
+            ->assertNotFound();
+
+        $this->get(route('auctions.bids', ['auction' => 999]))
+            ->assertNotFound();
+    }
 }

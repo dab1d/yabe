@@ -12,6 +12,8 @@ class AuctionController extends Controller
 {
     public function show(Auction $auction): View
     {
+        $this->ensurePublic($auction);
+
         return view('auctions.show', [
             'auction' => $auction,
             'bids' => $this->bidsFor($auction),
@@ -20,9 +22,16 @@ class AuctionController extends Controller
 
     public function bids(Auction $auction): JsonResponse
     {
+        $this->ensurePublic($auction);
+
         return response()->json([
             'bids' => $this->bidsFor($auction),
         ]);
+    }
+
+    private function ensurePublic(Auction $auction): void
+    {
+        abort_unless(in_array($auction->status, ['active', 'ended'], true), 404);
     }
 
     private function bidsFor(Auction $auction): Collection

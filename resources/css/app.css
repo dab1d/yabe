@@ -32,7 +32,7 @@
         @apply text-sm text-red-600;
     }
     .success {
-        @apply mx-auto mt-4 max-w-sm text-sm text-green-700;
+        @apply mx-auto mt-4 max-w-sm text-center text-sm text-green-700;
     }
     .btn {
         @apply rounded bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700;

@@ -1,5 +1,9 @@
 {{-- Cartão de leilão reutilizável: <x-auction-card title="..." price="..." ends="..." color="bg-..." /> --}}
-@props(['id', 'title', 'price', 'ends', 'color' => 'bg-amber-300'])
+@props(['title', 'price', 'ends', 'id' => 0, 'color' => null])
+@php
+    $palette = ['bg-amber-300', 'bg-sky-300', 'bg-pink-200'];
+    $color ??= $palette[$id % count($palette)];
+@endphp
 
 <a href="{{ route('auctions.show', $id) }}" class="flex flex-col items-center gap-2">
     <article>

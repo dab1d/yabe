@@ -14,9 +14,6 @@ use App\Http\Controllers\Auth\LogoutController;
 // Home
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Profile (US08)
-Route::get('/users/{id}', [UserController::class, 'show'])->whereNumber('id')->name('users.show');
-
 // Cards (authentication required)
 Route::middleware('auth')->controller(CardController::class)->group(function () {
     Route::get('/cards', 'index')->name('cards.index');
@@ -53,3 +50,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->controller(LogoutController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
 });
+
+
+// ViewProfile (US08)
+Route::get('/users/{id}', [UserController::class, 'show'])->whereNumber('id')->name('users.show');

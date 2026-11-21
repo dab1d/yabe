@@ -8,9 +8,11 @@
 
         {{-- Avatar --}}
         @if ($user->profile_picture)
-            <img src="{{ asset($user->profile_picture) }}" alt="{{ $user->name }}" class="profile-avatar">
+            <img src="{{ asset($user->profile_picture) }}" alt="{{ $user->name }}"
+                 class="size-32 rounded-full object-cover">
         @else
-            <div class="profile-avatar-fallback" aria-hidden="true">
+            <div class="size-32 rounded-full bg-gray-200 flex items-center justify-center font-serif text-4xl font-semibold text-gray-500 select-none"
+                 aria-hidden="true">
                 {{ strtoupper(mb_substr($user->name, 0, 1)) }}
             </div>
         @endif
@@ -21,9 +23,9 @@
         {{-- Status badges (BR09: deleted users are anonymised and blocked) --}}
         @if ($user->is_blocked)
             @if ($user->name === 'Deleted user')
-                <span class="profile-badge profile-badge--deleted">Deleted account</span>
+                <span class="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-gray-500">Deleted account</span>
             @else
-                <span class="profile-badge profile-badge--blocked">Blocked</span>
+                <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>
             @endif
         @endif
 
@@ -34,16 +36,16 @@
 
         {{-- Private info (owner only) --}}
         @if ($isOwner)
-            <div class="profile-private">
+            <div class="mt-6 w-full max-w-md border border-gray-200 rounded-lg p-6">
                 <h2 class="text-xl mb-4">Account details</h2>
 
-                <dl class="profile-details">
-                    <dt>Email</dt>
-                    <dd>{{ $user->email }}</dd>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                    <dt class="font-medium text-gray-500">Email</dt>
+                    <dd class="text-gray-900">{{ $user->email }}</dd>
 
                     @if ($user->authenticatedUser)
-                        <dt>Credit balance</dt>
-                        <dd>{{ number_format($user->authenticatedUser->credit_balance, 2) }}€</dd>
+                        <dt class="font-medium text-gray-500">Credit balance</dt>
+                        <dd class="text-gray-900">{{ number_format($user->authenticatedUser->credit_balance, 2) }}€</dd>
                     @endif
                 </dl>
             </div>
@@ -52,7 +54,3 @@
     </div>
 </section>
 @endsection
-
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/profile.css') }}">
-@endpush

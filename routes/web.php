@@ -14,12 +14,17 @@ use Illuminate\Support\Facades\Route;
 // Home
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+// Auctions (public)
+Route::controller(AuctionController::class)->group(function () {
+    Route::get('/auctions/{auction}', 'show')->whereNumber('auction')->name('auctions.show');
+    Route::get('/auctions/{auction}/bids', 'bids')->whereNumber('auction')->name('auctions.bids');
+});
+
 // Cards (authentication required)
 Route::middleware('auth')->controller(CardController::class)->group(function () {
     Route::get('/cards', 'index')->name('cards.index');
     Route::get('/cards/{card}', 'show')->name('cards.show');
 });
-
 
 // API (authentication required)
 Route::middleware('auth')->controller(CardController::class)->group(function () {
@@ -32,7 +37,6 @@ Route::middleware('auth')->controller(ItemController::class)->group(function () 
     Route::patch('/api/items/{item}', 'update');     // update item
     Route::delete('/api/items/{item}', 'destroy');   // delete item
 });
-
 
 // Authentication
 Route::middleware('guest')->group(function () {

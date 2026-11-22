@@ -22,7 +22,7 @@
                 <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
                 <nav class="flex gap-6">
                     <span>Auctions</span>      {{-- US35 --}}
-                    <span>Search</span>        {{-- US37 --}}
+                    <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
                     <span>Sell</span>          {{-- US39 --}}
                     <span>My auctions</span>   {{-- US40 --}}
                     <span>Profile</span>       {{-- US08 --}}

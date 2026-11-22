@@ -27,6 +27,7 @@
     <div class="mt-10 flex flex-wrap justify-center gap-10">
         @forelse ($auctions as $a)
             <x-auction-card
+                :id="$a->id"
                 :title="$a->title"
                 :price="$a->start_price . '€'"
                 :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"

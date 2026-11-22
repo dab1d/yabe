@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Home
@@ -51,4 +52,10 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->controller(LogoutController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
+});
+
+// Profile
+Route::middleware('auth')->controller(UserController::class)->group(function () {
+    Route::get('/users/{user}/edit', 'edit')->name('users.edit');
+    Route::put('/users/{user}', 'update')->name('users.update');
 });

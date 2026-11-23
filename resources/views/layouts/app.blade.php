@@ -23,7 +23,7 @@
                 <nav class="flex gap-6">
                     <span>Auctions</span>      {{-- US35 --}}
                     <span>Search</span>        {{-- US37 --}}
-                    <span>Sell</span>          {{-- US39 --}}
+                    <a href="{{ route ('auctions.create') }}"> Create Auction </a>
                     <span>My auctions</span>   {{-- US40 --}}
                     <span>Profile</span>       {{-- US08 --}}
                     @guest

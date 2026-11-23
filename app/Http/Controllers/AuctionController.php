@@ -74,19 +74,7 @@ class AuctionController extends Controller
 
     public function destroy(Auction $auction) : RedirectResponse
     {
-        abort_unless((int) $auction->id_owner === (int) Auth::id(), 403);
-
-        try {
-            DB::transaction(function () use ($auction) {
-                $auction->delete();
-            });
-        } catch (QueryException $e) {
-            if (str_contains($e->getMessage(), 'cannot be deleted.')) {
-                return back()->withErrors(['delete' => 'An auction with bids cannot be deleted.']);
-            }
-            throw $e;
-        }
-
+        $auction->delete();
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }
 

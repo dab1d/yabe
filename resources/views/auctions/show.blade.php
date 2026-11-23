@@ -23,6 +23,18 @@
                 <dd class="inline">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</dd>
             </div>
         </dl>
+        @error('delete')
+            <p class="error" role="alert">{{ $message }}</p>
+        @enderror
+        @auth
+            @if ((int) auth()->id() === (int) $auction->id_owner && $bids->isEmpty())
+                <form method="POST" action="{{ route('auctions.destroy', $auction) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit">Delete Auction</button>
+                </form>
+            @endif
+        @endauth
     </article>
 
     <section class="mt-10">

@@ -39,6 +39,13 @@ class UserController extends Controller
             ],
             'profile_picture' => ['nullable', 'string', 'max:2048'],
             'password' => ['nullable', 'string', 'min:4', 'confirmed'],
+            'current_password' => [
+                Rule::requiredIf(
+                    ($request->filled('email') && $request->input('email') !== $user->email)
+                    || $request->filled('password')
+                ),
+                'current_password',
+            ],
         ]);
 
         $user->name = $validated['name'];

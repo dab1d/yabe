@@ -3,12 +3,27 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class UserProfileTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        DB::beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        DB::rollBack();
+
+        parent::tearDown();
+    }
+
     public function test_guest_is_redirected_from_edit_profile(): void
     {
         $user = User::findOrFail(3);
@@ -46,16 +61,14 @@ class UserProfileTest extends TestCase
             ->assertViewIs('pages.edit-profile')
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
-            ->assertSee('name="profile_picture"', false);
+            ->assertSee('name="profile_picture"', false)
+            ->assertSee('name="current_password"', false);
     }
 
     public function test_owner_can_update_profile_and_password(): void
     {
         $user = User::findOrFail(3);
-        $originalName = $user->name;
-        $originalEmail = $user->email;
-        $originalPassword = $user->password_hash;
-        $newEmail = Str::uuid() . '@example.test';
+        $newEmail = Str::uuid().'@example.test';
 
         $this->actingAs($user)
             ->put(route('users.update', $user), [
@@ -64,6 +77,7 @@ class UserProfileTest extends TestCase
                 'profile_picture' => '/images/avatar.png',
                 'password' => 'new-password',
                 'password_confirmation' => 'new-password',
+                'current_password' => '1234',
             ])
             ->assertRedirect(route('users.edit', $user));
 
@@ -72,12 +86,55 @@ class UserProfileTest extends TestCase
         $this->assertSame($newEmail, $user->email);
         $this->assertSame('/images/avatar.png', $user->profile_picture);
         $this->assertTrue(Hash::check('new-password', $user->password_hash));
+    }
 
-        $user->name = $originalName;
-        $user->email = $originalEmail;
-        $user->profile_picture = null;
-        $user->password_hash = $originalPassword;
-        $user->save();
+    public function test_changing_email_requires_the_current_password(): void
+    {
+        $user = User::findOrFail(3);
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('users.edit', $user))
+            ->put(route('users.update', $user), [
+                'name' => $user->name,
+                'email' => 'changed@example.test',
+            ])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+    }
+
+    public function test_changing_email_rejects_an_incorrect_current_password(): void
+    {
+        $user = User::findOrFail(3);
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('users.edit', $user))
+            ->put(route('users.update', $user), [
+                'name' => $user->name,
+                'email' => 'changed@example.test',
+                'current_password' => 'incorrect',
+            ])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+    }
+
+    public function test_profile_can_be_updated_without_changing_email_or_password(): void
+    {
+        $user = User::findOrFail(3);
+
+        $this->actingAs($user)
+            ->put(route('users.update', $user), [
+                'name' => 'Updated Name',
+                'email' => $user->email,
+            ])
+            ->assertRedirect(route('users.edit', $user));
+
+        $this->assertSame('Updated Name', $user->fresh()->name);
     }
 
     public function test_invalid_profile_data_returns_errors_and_changes_nothing(): void
@@ -93,6 +150,7 @@ class UserProfileTest extends TestCase
                 'email' => 'not-an-email',
                 'password' => 'abc',
                 'password_confirmation' => 'different',
+                'current_password' => '1234',
             ])
             ->assertRedirect(route('users.edit', $user))
             ->assertSessionHasErrors(['name', 'email', 'password']);
@@ -100,5 +158,11 @@ class UserProfileTest extends TestCase
         $user->refresh();
         $this->assertSame($originalName, $user->name);
         $this->assertSame($originalEmail, $user->email);
+    }
+
+    public function test_non_numeric_user_ids_return_not_found(): void
+    {
+        $this->get('/users/abc/edit')->assertNotFound();
+        $this->put('/users/abc', [])->assertNotFound();
     }
 }

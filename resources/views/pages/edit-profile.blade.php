@@ -69,6 +69,18 @@
         autocomplete="new-password"
     >
 
+    <label for="current_password">Current Password</label>
+    <input
+        id="current_password"
+        name="current_password"
+        type="password"
+        autocomplete="current-password"
+        @error('current_password') aria-invalid="true" aria-describedby="current_password-error" @enderror
+    >
+    @error('current_password')
+        <span id="current_password-error" class="error" role="alert">{{ $message }}</span>
+    @enderror
+
     <button type="submit" class="btn">Save Changes</button>
 </form>
 @endsection

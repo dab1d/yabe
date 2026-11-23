@@ -11,11 +11,7 @@ class UserController extends Controller
     // Show a user's profile (US08)
     public function show(User $user): View
     {
-        $isOwner = Auth::check() && Auth::id() === $user->id;
-
-        if ($isOwner) {
-            $user->load('authenticatedUser');
-        }
+        $isOwner = Auth::id() === $user->id;
 
         return view('pages.profile', [
             'user' => $user,

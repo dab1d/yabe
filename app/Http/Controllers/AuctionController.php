@@ -34,11 +34,13 @@ class AuctionController extends Controller
         $data = $request->validate([
             'title'            => ['required', 'string', 'max:255'],
             'description'      => ['required', 'string'],
-            'end_date'         => ['required', 'date', 'after:now'],
-            'start_price'      => ['required', 'numeric', 'min:0.01'],
-            'min_increment'    => ['required', 'numeric', 'min:0.01'],
-            'reserve_price'    => ['nullable', 'numeric', 'gte:start_price'],
-            'buy_now_price'    => ['nullable', 'numeric', 'gt:start_price'],
+            // BR.106: the DB sets start_date at insert time, so leave a margin before it
+            'end_date'         => ['required', 'date', 'after:+1 minute'],
+            // decimal/max match MoneyValue = NUMERIC(12,2) in schema.sql
+            'start_price'      => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'min_increment'    => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'reserve_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gte:start_price', 'max:9999999999.99'],
+            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'max:9999999999.99'],
             'item_name'        => ['required', 'string', 'max:255'],
             'item_description' => ['required', 'string'],
             'condition'        => ['required', 'in:new,used,refurbished'],

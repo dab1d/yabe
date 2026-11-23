@@ -4,9 +4,7 @@ use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\CardController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ItemController;
 use Illuminate\Support\Facades\Route;
 
 // Home
@@ -18,22 +16,10 @@ Route::controller(AuctionController::class)->group(function () {
     Route::get('/auctions/{auction}/bids', 'bids')->whereNumber('auction')->name('auctions.bids');
 });
 
-// Cards (authentication required)
-Route::middleware('auth')->controller(CardController::class)->group(function () {
-    Route::get('/cards', 'index')->name('cards.index');
-    Route::get('/cards/{card}', 'show')->name('cards.show');
-});
-
-// API (authentication required)
-Route::middleware('auth')->controller(CardController::class)->group(function () {
-    Route::post('/api/cards', 'store');              // create card
-    Route::delete('/api/cards/{card}', 'destroy');   // delete card
-});
-
-Route::middleware('auth')->controller(ItemController::class)->group(function () {
-    Route::post('/api/cards/{card}/items', 'store'); // add item to card
-    Route::patch('/api/items/{item}', 'update');     // update item
-    Route::delete('/api/items/{item}', 'destroy');   // delete item
+// Auctions (auth required)
+Route::middleware(['auth', 'can:sell'])->controller(AuctionController::class)->group(function () {
+    Route::get('auctions/create', 'create')->name('auctions.create');
+    Route::post('auctions', 'store')->name('auctions.store');
 });
 
 // Authentication

@@ -7,6 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 class Auction extends Model
 {
     protected $table = 'auction';
-
     public $timestamps = false;
+    protected $fillable = [
+        'title',
+        'description',
+        'end_date',
+        'start_price',
+        'min_increment',
+        'reserve_price',
+        'buy_now_price',
+        'id_owner'
+    ];
 }

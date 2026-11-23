@@ -25,7 +25,6 @@
                     <span>Search</span>        {{-- US37 --}}
                     <span>Sell</span>          {{-- US39 --}}
                     <span>My auctions</span>   {{-- US40 --}}
-                    <span>Profile</span>       {{-- US08 --}}
                     @auth
                         <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
                     @endauth

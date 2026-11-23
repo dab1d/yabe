@@ -17,7 +17,6 @@ class AuthenticatedUser extends Model
 
     protected $fillable = [
         'id_user',
-        'credit_balance',
     ];
 
     protected function casts(): array

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class CreateAuctionTest extends TestCase
@@ -73,5 +74,51 @@ class CreateAuctionTest extends TestCase
             ->assertSessionHasErrors(['start_price', 'condition', 'id_category', 'end_date']);
 
         $this->assertSame($before, \DB::table('auction')->count());
+    }
+
+    public function test_admin_cannot_create_auction(): void
+    {
+        $before = \DB::table('auction')->count();
+        $admin = User::findOrFail(1);
+
+        $this->actingAs($admin)->get(route('auctions.create'))->assertForbidden();
+        $this->actingAs($admin)->post(route('auctions.store'), $this->validData())->assertForbidden();
+
+        $this->assertSame($before, \DB::table('auction')->count());
+    }
+
+    public function test_price_out_of_range_or_precision_is_rejected(): void
+    {
+        $before = \DB::table('auction')->count();
+
+        $this->actingAs(User::findOrFail(3))
+            ->from(route('auctions.create'))
+            ->post(route('auctions.store'), $this->validData([
+                'start_price' => '10000000000',  // above NUMERIC(12,2)
+                'min_increment' => '1.005',      // more than 2 decimals
+            ]))
+            ->assertRedirect(route('auctions.create'))
+            ->assertSessionHasErrors(['start_price', 'min_increment']);
+
+        $this->assertSame($before, \DB::table('auction')->count());
+    }
+
+    public function test_end_date_needs_one_minute_margin(): void
+    {
+        Carbon::setTestNow('2026-11-23 15:26:30');
+
+        try {
+            $before = \DB::table('auction')->count();
+
+            $this->actingAs(User::findOrFail(3))
+                ->from(route('auctions.create'))
+                ->post(route('auctions.store'), $this->validData(['end_date' => '2026-11-23T15:27']))
+                ->assertRedirect(route('auctions.create'))
+                ->assertSessionHasErrors('end_date');
+
+            $this->assertSame($before, \DB::table('auction')->count());
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

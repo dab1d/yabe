@@ -17,7 +17,7 @@ Route::controller(AuctionController::class)->group(function () {
 });
 
 // Auctions (auth required)
-Route::middleware('auth')->controller(AuctionController::class)->group(function () {
+Route::middleware(['auth', 'can:sell'])->controller(AuctionController::class)->group(function () {
     Route::get('auctions/create', 'create')->name('auctions.create');
     Route::post('auctions', 'store')->name('auctions.store');
 });

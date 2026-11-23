@@ -24,7 +24,9 @@
                     <span>Auctions</span>      {{-- US35 --}}
                     <span>Search</span>        {{-- US37 --}}
                     @auth
-                        <a href="{{ route('auctions.create') }}">Create Auction</a>
+                        @can('sell')
+                            <a href="{{ route('auctions.create') }}">Create Auction</a>
+                        @endcan
                         <span>My auctions</span>   {{-- US40 --}}
                         <span>Profile</span>       {{-- US08 --}}
                     @endauth

@@ -8,8 +8,7 @@ use Tests\TestCase;
 
 class ProfileTest extends TestCase
 {
-    // --- US08: Guest access (PUB) ---
-
+    // US08: Guest access (PUB)
     public function test_guest_can_view_profile_without_redirect(): void
     {
         $this->assertGuest();
@@ -19,15 +18,6 @@ class ProfileTest extends TestCase
         $this->get(route('users.show', $user->id))
             ->assertOk()
             ->assertViewIs('pages.profile')
-            ->assertSee($user->name);
-    }
-
-    public function test_profile_shows_expected_public_content(): void
-    {
-        $user = User::findOrFail(3);
-
-        $this->get(route('users.show', $user->id))
-            ->assertOk()
             ->assertSee($user->name)
             ->assertSee('Member since');
     }
@@ -41,8 +31,7 @@ class ProfileTest extends TestCase
             ->assertDontSee($hash, false);
     }
 
-    // --- US08: Guest does NOT see private data ---
-
+    // US08: Guest does NOT see private data
     public function test_guest_does_not_see_private_data(): void
     {
         $user = User::findOrFail(3);
@@ -55,8 +44,7 @@ class ProfileTest extends TestCase
             ->assertDontSee('Credit balance');
     }
 
-    // --- US08: Owner sees own private data ---
-
+    // US08: Owner sees own private data
     public function test_owner_sees_own_email_and_credit_balance(): void
     {
         $user = User::findOrFail(3); // authenticated_user with deposits
@@ -69,8 +57,7 @@ class ProfileTest extends TestCase
             ->assertSee('900.00');
     }
 
-    // --- US08: Other authenticated user does NOT see private data ---
-
+    // US08: Other authenticated user does NOT see private data
     public function test_other_user_does_not_see_private_data(): void
     {
         $owner = User::findOrFail(3);
@@ -84,8 +71,7 @@ class ProfileTest extends TestCase
             ->assertDontSee('Credit balance');
     }
 
-    // --- US08: 404 for non-existent user ---
-
+    // US08: 404 for non-existent user
     public function test_nonexistent_user_returns_404(): void
     {
         $this->get('/users/99999')

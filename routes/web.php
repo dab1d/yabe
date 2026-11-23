@@ -54,6 +54,5 @@ Route::middleware('auth')->controller(LogoutController::class)->group(function (
     Route::post('/logout', 'logout')->name('logout');
 });
 
-
 // ViewProfile (US08)
-Route::get('/users/{id}', [UserController::class, 'show'])->whereNumber('id')->name('users.show');
+Route::get('/users/{user}', [UserController::class, 'show'])->whereNumber('user')->name('users.show');

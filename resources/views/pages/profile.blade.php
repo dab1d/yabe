@@ -20,13 +20,9 @@
         {{-- Name --}}
         <h1 class="text-3xl">{{ $user->name }}</h1>
 
-        {{-- Status badges (BR09: deleted users are anonymised and blocked) --}}
+        {{-- Status badge --}}
         @if ($user->is_blocked)
-            @if ($user->name === 'Deleted user')
-                <span class="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-gray-500">Deleted account</span>
-            @else
-                <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>
-            @endif
+            <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>
         @endif
 
         {{-- Member since --}}

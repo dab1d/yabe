@@ -71,6 +71,12 @@ class AuctionController extends Controller
             return redirect()->route('auctions.show', $auction ) -> withSuccess('Auction created!');
     }
 
+    public function destroy(Auction $auction) : RedirectResponse
+    {
+        $auction->delete();
+        return redirect()->route('home')->withSuccess('Auction deleted.');
+    }
+
     public function bids(Auction $auction): JsonResponse
     {
         $this->ensurePublic($auction);

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Auction extends Model
@@ -81,5 +82,23 @@ class Auction extends Model
     public function item(): HasOne
     {
         return $this->hasOne(Item::class, 'id_auction');
+    }
+
+    public function bids(): HasMany
+    {
+        return $this->hasMany(Bid::class, 'id_auction');
+    }
+
+    public function highestBid(): HasOne
+    {
+        return $this->bids()->one()->ofMany('amount', 'max');
+    }
+
+    // BR04: the first bid needs the start price, later ones the highest bid plus the increment
+    public function minimumBid(): float
+    {
+        return $this->highestBid
+            ? $this->highestBid->amount + $this->min_increment
+            : (float) $this->start_price;
     }
 }

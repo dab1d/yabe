@@ -10,47 +10,20 @@
         <h1 class="text-3xl">{{ $auction->title }}</h1>
         <p class="mt-4">{{ $auction->description }}</p>
         <dl class="mt-6 grid gap-2">
-            <div>
-                <dt class="inline font-semibold">Starting price:</dt>
-                <dd class="inline">{{ number_format((float) $auction->start_price, 2) }}€</dd>
-            </div>
-            <div>
-                <dt class="inline font-semibold">Minimum increment:</dt>
-                <dd class="inline">{{ number_format((float) $auction->min_increment, 2) }}€</dd>
-            </div>
+            <x-detail label="Starting price">{{ number_format((float) $auction->start_price, 2) }}€</x-detail>
+            <x-detail label="Minimum increment">{{ number_format((float) $auction->min_increment, 2) }}€</x-detail>
             @if ($auction->reserve_price)
-                <div>
-                    <dt class="inline font-semibold">Reserve price:</dt>
-                    <dd class="inline">{{ number_format((float) $auction->reserve_price, 2) }}€</dd>
-                </div>
+                <x-detail label="Reserve price">{{ number_format((float) $auction->reserve_price, 2) }}€</x-detail>
             @endif
             @if ($auction->buy_now_price)
-                <div>
-                    <dt class="inline font-semibold">Buy now price:</dt>
-                    <dd class="inline">{{ number_format((float) $auction->buy_now_price, 2) }}€</dd>
-                </div>
+                <x-detail label="Buy now price">{{ number_format((float) $auction->buy_now_price, 2) }}€</x-detail>
             @endif
-            <div>
-                <dt class="inline font-semibold">Status:</dt>
-                <dd class="inline">{{ ucfirst($auction->status) }}</dd>
-            </div>
-            <div>
-                <dt class="inline font-semibold">Started:</dt>
-                <dd class="inline">{{ \Carbon\Carbon::parse($auction->start_date)->toDayDateTimeString() }}</dd>
-            </div>
-            <div>
-                <dt class="inline font-semibold">Ends:</dt>
-                <dd class="inline">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</dd>
-            </div>
-            <div>
-                <dt class="inline font-semibold">Time extensions:</dt>
-                <dd class="inline">{{ $auction->extension_count }}</dd>
-            </div>
-            @if ($bids->isNotEmpty())
-                <div>
-                    <dt class="inline font-semibold">Current bid:</dt>
-                    <dd class="inline">{{ number_format((float) $bids->first()->amount, 2) }}€ by {{ $bids->first()->bidder ?? 'Deleted user' }}</dd>
-                </div>
+            <x-detail label="Status">{{ ucfirst($auction->status) }}</x-detail>
+            <x-detail label="Started">{{ \Carbon\Carbon::parse($auction->start_date)->toDayDateTimeString() }}</x-detail>
+            <x-detail label="Ends">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</x-detail>
+            <x-detail label="Time extensions">{{ $auction->extension_count }}</x-detail>
+            @if ($highest = $auction->highestBid)
+                <x-detail label="Current bid">{{ number_format((float) $highest->amount, 2) }}€ by {{ $highest->bidder?->name ?? 'Deleted user' }}</x-detail>
             @endif
         </dl>
 
@@ -59,8 +32,8 @@
                 <h2 class="text-2xl">{{ $auction->item->name }}</h2>
                 <p class="mt-2">{{ $auction->item->description }} ({{ ucfirst($auction->item->condition) }})</p>
                 <div class="mt-4 flex flex-wrap gap-4">
-                    @foreach ($images as $path)
-                        <img src="{{ asset($path) }}" alt="{{ $auction->item->name }}" class="h-40 rounded object-cover">
+                    @foreach ($auction->item->images as $image)
+                        <img src="{{ asset($image->path) }}" alt="{{ $auction->item->name }}" class="h-40 rounded object-cover">
                     @endforeach
                 </div>
             </section>
@@ -73,8 +46,8 @@
             @can('bid', $auction)
                 <form method="POST" action="{{ route('auctions.bid', $auction) }}" class="form mt-6" data-disable-on-submit>
                     @csrf
-                    <x-input name="amount" label="Your bid (€)" type="number" step="0.01" min="{{ $minBid }}" required />
-                    <p>Minimum bid: {{ number_format($minBid, 2) }}€ · Your balance: {{ number_format((float) $balance, 2) }}€</p>
+                    <x-input name="amount" label="Your bid (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" required />
+                    <p>Minimum bid: {{ number_format($auction->minimumBid(), 2) }}€ · Your balance: {{ number_format((float) Auth::user()->authenticatedUser->credit_balance, 2) }}€</p>
                     <button type="submit" class="btn">Place bid</button>
                 </form>
             @endcan
@@ -99,7 +72,6 @@
                         <time datetime="{{ \Carbon\Carbon::parse($bid->bid_date)->toIso8601String() }}">
                             {{ \Carbon\Carbon::parse($bid->bid_date)->toDayDateTimeString() }}
                         </time>
-                        <span>{{ $bid->bidder ?? 'Deleted user' }}</span>
                         <span class="font-semibold">{{ number_format((float) $bid->amount, 2) }}€</span>
                     </li>
                 @endforeach

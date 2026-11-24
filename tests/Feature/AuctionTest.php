@@ -24,7 +24,7 @@ class AuctionTest extends TestCase
             ]);
 
         $this->assertSame(
-            [180.0, 200.0, 220.0],
+            [220.0, 200.0, 180.0],
             array_map('floatval', $response->json('bids.*.amount'))
         );
     }

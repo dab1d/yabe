@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Auction extends Model
 {
@@ -18,4 +19,9 @@ class Auction extends Model
         'buy_now_price',
         'id_owner'
     ];
+
+    public function item(): HasOne
+    {
+        return $this->hasOne(Item::class, 'id_auction');
+    }
 }

@@ -8,27 +8,22 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
+    // R201 — Home page with the public auction listing, keyword search (US37) and search by exact identifier (US13).
     public function index(Request $request): View
     {
-        $validated = $request->validate([
-            'q' => ['nullable', 'string'],
-        ]);
-        $q = $validated['q'] ?? null;
+        // Non-string input (e.g. ?q[]=x) is ignored instead of redirecting, so the page always answers 200.
+        $q = $request->query('q');
+        $q = is_string($q) ? trim($q) : '';
+        $q = $q === '' ? null : mb_substr($q, 0, 255);
 
-        $auctions = Auction::query()
-            ->where('status', 'active')
-            ->when($q !== null, function ($query) use ($q) {
-                $query
-                    ->whereRaw("tsvectors @@ plainto_tsquery('english', ?)", [$q])
-                    ->orderByRaw("ts_rank(tsvectors, plainto_tsquery('english', ?)) DESC", [$q]);
-            }, function ($query) {
-                $query->orderBy('end_date');
-            })
-            ->get();
+        $auctions = $q === null
+            ? Auction::listed()->orderBy('end_date')->orderBy('id')->get()
+            : Auction::listed()->search($q)->get();
 
         return view('pages.home', [
             'auctions' => $auctions,
             'q' => $q,
+            'exactMatch' => $auctions->firstWhere('exact_match'),
         ]);
     }
 }

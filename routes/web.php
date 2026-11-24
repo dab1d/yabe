@@ -4,9 +4,7 @@ use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\CardController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ItemController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,22 +17,16 @@ Route::controller(AuctionController::class)->group(function () {
     Route::get('/auctions/{auction}/bids', 'bids')->whereNumber('auction')->name('auctions.bids');
 });
 
-// Cards (authentication required)
-Route::middleware('auth')->controller(CardController::class)->group(function () {
-    Route::get('/cards', 'index')->name('cards.index');
-    Route::get('/cards/{card}', 'show')->name('cards.show');
+// Auctions (auth required)
+Route::middleware(['auth', 'can:sell'])->controller(AuctionController::class)->group(function () {
+    Route::get('auctions/create', 'create')->name('auctions.create');
+    Route::post('auctions', 'store')->name('auctions.store');
 });
 
-// API (authentication required)
-Route::middleware('auth')->controller(CardController::class)->group(function () {
-    Route::post('/api/cards', 'store');              // create card
-    Route::delete('/api/cards/{card}', 'destroy');   // delete card
-});
-
-Route::middleware('auth')->controller(ItemController::class)->group(function () {
-    Route::post('/api/cards/{card}/items', 'store'); // add item to card
-    Route::patch('/api/items/{item}', 'update');     // update item
-    Route::delete('/api/items/{item}', 'destroy');   // delete item
+// Auctions (owner)
+Route::middleware('auth')->controller(AuctionController::class)->group(function () {
+    Route::get('/auctions/myAuctions', 'myAuctions')->name('auctions.myAuctions');
+    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete-auction,auction')->whereNumber('auction')->name('auctions.destroy');
 });
 
 // Authentication
@@ -54,8 +46,9 @@ Route::middleware('auth')->controller(LogoutController::class)->group(function (
     Route::post('/logout', 'logout')->name('logout');
 });
 
-// Users (US09)
+// Users (US08, US09)
 Route::controller(UserController::class)->whereNumber('user')->group(function () {
+    Route::get('/users/{user}', 'show')->name('users.show');
     Route::middleware(['auth', 'can:update,user'])->group(function () {
         Route::get('/users/{user}/edit', 'edit')->name('users.edit');
         Route::put('/users/{user}', 'update')->name('users.update');

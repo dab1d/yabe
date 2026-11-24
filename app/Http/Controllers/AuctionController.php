@@ -3,13 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auction;
+use App\Models\Item;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class AuctionController extends Controller
 {
+    public function create(): View
+    {
+        return view( 'auctions.create',
+            ['category' => DB::table('category')->orderBy('name')->pluck('name', 'id')]);
+    }
     public function show(Auction $auction): View
     {
         $this->ensurePublic($auction);
@@ -18,6 +27,59 @@ class AuctionController extends Controller
             'auction' => $auction,
             'bids' => $this->bidsFor($auction),
         ]);
+    }
+
+    public function myAuctions(): View
+    {
+        return view('auctions.myAuctions', ['auctions' => Auth::user()->auctions()->latest('start_date')->get()]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'title'            => ['required', 'string', 'max:255'],
+            'description'      => ['required', 'string'],
+            // BR.106: the DB sets start_date at insert time, so leave a margin before it
+            'end_date'         => ['required', 'date', 'after:+1 minute'],
+            // decimal/max match MoneyValue = NUMERIC(12,2) in schema.sql
+            'start_price'      => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'min_increment'    => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'reserve_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gte:start_price', 'max:9999999999.99'],
+            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'max:9999999999.99'],
+            'item_name'        => ['required', 'string', 'max:255'],
+            'item_description' => ['required', 'string'],
+            'condition'        => ['required', 'in:new,used,refurbished'],
+            'id_category'      => ['required', 'integer', 'exists:category,id'],
+        ]);
+
+        $auction = DB::transaction(function () use ($data) {
+            $auction = Auction::create([
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'end_date' => $data['end_date'],
+                'start_price' => $data['start_price'],
+                'min_increment' => $data['min_increment'],
+                'reserve_price' => $data['reserve_price'] ?? null,
+                'buy_now_price' => $data['buy_now_price'] ?? null,
+                'id_owner' => Auth::id(),
+            ]);
+
+            Item::create([
+                'name' => $data['item_name'],
+                'description' => $data['item_description'],
+                'id_auction' => $auction->id,
+                'id_category' => $data['id_category'],
+                'condition' => $data['condition'],
+            ]);
+        return $auction;
+        });
+            return redirect()->route('auctions.show', $auction ) -> withSuccess('Auction created!');
+    }
+
+    public function destroy(Auction $auction) : RedirectResponse
+    {
+        $auction->delete();
+        return redirect()->route('home')->withSuccess('Auction deleted.');
     }
 
     public function bids(Auction $auction): JsonResponse

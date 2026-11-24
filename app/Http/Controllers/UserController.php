@@ -11,6 +11,13 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    public function show(User $user): View
+    {
+        return view('pages.profile', [
+            'user' => $user,
+        ]);
+    }
+
     public function edit(User $user): View
     {
         return view('pages.edit-profile', [

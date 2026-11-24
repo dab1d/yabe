@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Validation\Rule;
@@ -42,6 +44,16 @@ class User extends Authenticatable
     public function getAuthPasswordName(): string
     {
         return 'password_hash';
+    }
+
+    public function authenticatedUser(): HasOne
+    {
+        return $this->hasOne(AuthenticatedUser::class, 'id_user');
+    }
+
+    public function auctions(): HasMany
+    {
+        return $this->hasMany(Auction::class, 'id_owner');
     }
 
     public static function normalizeEmail(mixed $email): string

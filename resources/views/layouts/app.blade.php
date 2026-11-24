@@ -23,17 +23,18 @@
                 <nav class="flex gap-6">
                     <span>Auctions</span>      {{-- US35 --}}
                     <span>Search</span>        {{-- US37 --}}
-                    <span>Sell</span>          {{-- US39 --}}
-                    <span>My auctions</span>   {{-- US40 --}}
                     @auth
-                        <a href="{{ route('users.edit', Auth::user()) }}">Profile</a>
+                        @can('sell')
+                            <a href="{{ route('auctions.create') }}">Create Auction</a>
+                            <a href="{{ route('auctions.myAuctions') }}">My auctions</a>   {{-- US40 --}}
+                        @endcan
+                        <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
                     @endauth
                     @guest
                         <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
                         <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}
                     @endguest
                 </nav>
-
                 @auth
                     {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">

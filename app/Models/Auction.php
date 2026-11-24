@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Auction extends Model
 {
@@ -66,6 +67,11 @@ class Auction extends Model
             ->orderByRaw("ts_rank(auction.tsvectors, websearch_to_tsquery('english', ?)) DESC", [$q])
             ->orderBy('auction.end_date')
             ->orderBy('auction.id');
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->BelongsTo(User::class, 'id_owner');
     }
 
     protected $fillable = [

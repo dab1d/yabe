@@ -49,9 +49,9 @@ Route::middleware('auth')->controller(LogoutController::class)->group(function (
 // Users (US08, US09)
 Route::controller(UserController::class)->whereNumber('user')->group(function () {
     Route::get('/profile', 'me')->middleware('auth')->name('profile');
-    Route::get('/users/{user}', 'show')->name('users.show');
+    Route::get('/profile/{user}', 'show')->name('users.show');
     Route::middleware(['auth', 'can:update,user'])->group(function () {
-        Route::get('/users/{user}/edit', 'edit')->name('users.edit');
-        Route::put('/users/{user}', 'update')->name('users.update');
+        Route::get('/profile/{user}/edit', 'edit')->name('users.edit');
+        Route::put('/profile/{user}', 'update')->name('users.update');
     });
 });

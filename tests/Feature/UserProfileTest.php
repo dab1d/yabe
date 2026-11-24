@@ -192,7 +192,7 @@ class UserProfileTest extends TestCase
 
     public function test_non_numeric_user_ids_return_not_found(): void
     {
-        $this->get('/users/abc/edit')->assertNotFound();
-        $this->put('/users/abc', [])->assertNotFound();
+        $this->get('/profile/abc/edit')->assertNotFound();
+        $this->put('/profile/abc', [])->assertNotFound();
     }
 }

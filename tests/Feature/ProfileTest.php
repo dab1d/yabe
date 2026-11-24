@@ -93,7 +93,7 @@ class ProfileTest extends TestCase
     // US08: 404 for non-existent user
     public function test_nonexistent_user_returns_404(): void
     {
-        $this->get('/users/99999')
+        $this->get('/profile/99999')
             ->assertNotFound();
     }
 }

@@ -8,11 +8,11 @@
     <p class="mt-4 text-sm">Going once, going twice, yours.</p>
 
     {{-- US37 + US13: keyword search and search by exact identifier (R201, public) --}}
-    <form method="GET" action="{{ route('home') }}" role="search" class="mx-auto mt-8 flex max-w-xl flex-wrap items-center justify-center gap-2">
+    <form method="GET" action="{{ route('home') }}" role="search" class="mt-8">
         <label for="q" class="sr-only">Search auctions by keywords, exact title or reference code</label>
         <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Search by keywords, exact title, or #ID…" maxlength="255"
-               class="min-w-0 flex-1 rounded-full border border-neutral-300 px-4 py-2 text-sm focus:border-neutral-800 focus:outline-none">
-        <button type="submit" class="rounded-full bg-neutral-900 px-5 py-2 text-sm text-white hover:bg-neutral-700">Search</button>
+               class="w-full max-w-md border-b border-neutral-200 px-4 py-2">
+        <button class="mx-4" type="submit">Search</button>
         @if ($q)
             <a href="{{ route('home') }}" class="text-sm text-neutral-600 underline hover:text-neutral-900">Clear search</a>
         @endif

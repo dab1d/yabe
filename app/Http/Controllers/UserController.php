@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Auction;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -13,8 +15,23 @@ class UserController extends Controller
 {
     public function show(User $user): View
     {
+        $stats = DB::table('review')
+            ->join('auction', 'auction.id', '=', 'review.id_auction')
+            ->where('auction.id_owner', $user->id)
+            ->selectRaw('AVG(review.rating) AS avg_rating, COUNT(*) AS total')
+            ->first();
+
+        $sales = Auction::where('id_owner', $user->id)
+            ->where('status', 'ended')
+            ->whereNotNull('id_winning_bid')
+            ->latest('end_date')
+            ->get();
+
         return view('pages.profile', [
             'user' => $user,
+            'rating' => $stats->avg_rating !== null ? round((float) $stats->avg_rating, 1) : null,
+            'reviewCount' => $stats->total,
+            'sales' => $sales,
         ]);
     }
 

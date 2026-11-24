@@ -25,8 +25,8 @@ Route::middleware(['auth', 'can:sell'])->controller(AuctionController::class)->g
 
 // Auctions (owner)
 Route::middleware('auth')->controller(AuctionController::class)->group(function () {
-    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete-auction,auction')->whereNumber('auction')->name('auctions.destroy');
     Route::get('/auctions/myAuctions', 'myAuctions')->name('auctions.myAuctions');
+    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete-auction,auction')->whereNumber('auction')->name('auctions.destroy');
 });
 
 // Authentication

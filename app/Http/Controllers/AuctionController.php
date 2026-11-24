@@ -31,8 +31,7 @@ class AuctionController extends Controller
 
     public function myAuctions(): View
     {
-        $auctions = Auction::where('id_owner', Auth::id())->get();
-        return view('auctions.myAuctions', ['auctions' => $auctions]);
+        return view('auctions.myAuctions', ['auctions' => Auth::user()->auctions()->latest('start_date')->get()]);
     }
 
     public function store(Request $request): RedirectResponse

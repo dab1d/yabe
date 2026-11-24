@@ -10,7 +10,6 @@ abstract class TestCase extends BaseTestCase
     /** Seed only once per test process. */
     private static bool $seeded = false;
 
-    // Seeds before the traits start, so DatabaseTransactions doesn't wrap the seed (populate.sql ends with COMMIT).
     protected function setUpTraits()
     {
         $connection = config('database.default');

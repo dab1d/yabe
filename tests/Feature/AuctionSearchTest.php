@@ -2,176 +2,166 @@
 
 namespace Tests\Feature;
 
+use App\Models\Auction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+// Auctions use made-up words ("Zorblax", "Quixelmop") so seeded data never matches.
 class AuctionSearchTest extends TestCase
 {
-    // Auctions inserted by a test are rolled back afterwards, so the seeded data stays intact.
     use DatabaseTransactions;
 
-    public function test_guest_can_access_home_and_search_without_redirect(): void
+    // Guests and logged-in users can open the home page and search
+    public function test_guest_and_user_can_search(): void
     {
-        $this->assertGuest();
+        Auction::factory()->create(['title' => 'Zorblax lamp']);
 
         $this->get(route('home'))->assertOk()->assertViewIs('pages.home');
 
-        $this->get(route('home', ['q' => 'Seiko']))
+        $this->get(route('home', ['q' => 'zorblax']))
             ->assertOk()
-            ->assertViewIs('pages.home')
-            ->assertSee('Seiko Presage Automatic');
-    }
+            ->assertSee('Zorblax lamp');
 
-    public function test_authenticated_user_can_search(): void
-    {
         $this->actingAs(User::query()->firstOrFail())
-            ->get(route('home', ['q' => 'Seiko']))
+            ->get(route('home', ['q' => 'zorblax']))
             ->assertOk()
-            ->assertSee('Seiko Presage Automatic')
-            ->assertDontSee('Custom Gaming PC RTX 3070');
+            ->assertSee('Zorblax lamp');
     }
 
-    public function test_search_matches_title_weight_a(): void
+    // A word in the title (A), description (B) or item name (C) finds the auction
+    #[DataProvider('searchFields')]
+    public function test_search_matches_each_field(array $attributes, ?string $itemName): void
     {
-        $this->get(route('home', ['q' => 'Seiko']))
+        $factory = Auction::factory();
+        if ($itemName !== null) {
+            $factory = $factory->withItem($itemName);
+        }
+        $auction = $factory->create($attributes);
+
+        $this->get(route('home', ['q' => 'zorblax']))
             ->assertOk()
-            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [1])
-            ->assertSee('Seiko Presage Automatic')
-            ->assertDontSee('Custom Gaming PC RTX 3070')
-            ->assertDontSee('Fender Stratocaster Mexico');
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [$auction->id]);
     }
 
-    public function test_search_matches_description_weight_b(): void
+    public static function searchFields(): array
     {
-        // "sapphire" only appears in the description of auction 1
-        $this->get(route('home', ['q' => 'sapphire']))
-            ->assertOk()
-            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [1])
-            ->assertSee('Seiko Presage Automatic')
-            ->assertDontSee('Custom Gaming PC RTX 3070');
+        return [
+            'title' => [['title' => 'Zorblax lamp'], null],
+            'description' => [['description' => 'Comes with a zorblax.'], null],
+            'item name' => [[], 'Zorblax'],
+        ];
     }
 
-    public function test_search_matches_item_name_weight_c(): void
-    {
-        $this->get(route('home', ['q' => 'Stratocaster']))
-            ->assertOk()
-            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [5])
-            ->assertSee('Fender Stratocaster Mexico')
-            ->assertDontSee('Seiko Presage Automatic');
-
-        // "Allez" only exists in the item name of auction 4 ("Specialized Allez"), never in its title or description.
-        $this->get(route('home', ['q' => 'Allez']))
-            ->assertOk()
-            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [4])
-            ->assertSee('Specialized Road Bike')
-            ->assertDontSee('Fender Stratocaster Mexico');
-    }
-
+    // "or" from websearch syntax returns auctions with either word
     public function test_search_supports_websearch_syntax(): void
     {
-        $this->get(route('home', ['q' => 'Seiko or Stratocaster']))
+        Auction::factory()->create(['title' => 'Zorblax lamp']);
+        Auction::factory()->create(['title' => 'Quixelmop chair']);
+
+        $this->get(route('home', ['q' => 'zorblax or quixelmop']))
             ->assertOk()
-            ->assertSee('Seiko Presage Automatic')
-            ->assertSee('Fender Stratocaster Mexico')
-            ->assertDontSee('Custom Gaming PC RTX 3070');
+            ->assertSee('Zorblax lamp')
+            ->assertSee('Quixelmop chair')
+            ->assertDontSee('Factory auction');
     }
 
-    // A = Title / B = Description / C = item (priority by order)
+    // A title match (A) is ranked above a description match (B), even when created later
     public function test_title_match_is_ranked_above_description_match(): void
     {
-        // "Stratocaster" only in the description (B) of a new auction; auction 5 has it in title (A) and item (C).
-        $this->insertActiveAuction('Leather Watch Strap', 'Padded strap that fits any Stratocaster.');
+        Auction::factory()->create(['title' => 'Leather strap', 'description' => 'Fits any zorblax.']);
+        Auction::factory()->create(['title' => 'Zorblax lamp']);
 
-        $this->get(route('home', ['q' => 'Stratocaster']))
+        $this->get(route('home', ['q' => 'zorblax']))
             ->assertOk()
-            ->assertSeeInOrder(['Fender Stratocaster Mexico', 'Leather Watch Strap']);
-
-        // Reverse case: "watch" is in the title of the new auction and only in the description of auction 1.
-        $this->get(route('home', ['q' => 'watch']))
-            ->assertOk()
-            ->assertSeeInOrder(['Leather Watch Strap', 'Seiko Presage Automatic']);
+            ->assertSeeInOrder(['Zorblax lamp', 'Leather strap']);
     }
 
-    // Empty and invalid input
+    // A search without results shows the empty message
     public function test_search_without_matches_shows_empty_state(): void
     {
-        $this->get(route('home', ['q' => 'submarine']))
+        $this->get(route('home', ['q' => 'zorblax']))
             ->assertOk()
             ->assertViewHas('auctions', fn ($auctions) => $auctions->isEmpty())
-            ->assertSee('No auctions found for “submarine”.');
+            ->assertSee('No auctions found for “zorblax”.');
     }
 
+    // A blank search shows the normal listing of every active auction
     public function test_blank_search_keeps_normal_listing(): void
     {
         $this->get(route('home', ['q' => '   ']))
             ->assertOk()
             ->assertViewHas('q', null)
-            ->assertViewHas('auctions', fn ($auctions) => $auctions->count() === 7)
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->count() === DB::table('auction')->where('status', 'active')->count())
             ->assertDontSee('No auctions found')
             ->assertDontSee('Clear search');
     }
 
+    // The search term is trimmed and stays in the search field
     public function test_search_term_is_trimmed_and_kept_in_the_form(): void
     {
-        $this->get(route('home', ['q' => '  Seiko  ']))
+        Auction::factory()->create(['title' => 'Zorblax lamp']);
+
+        $this->get(route('home', ['q' => '  Zorblax  ']))
             ->assertOk()
-            ->assertViewHas('q', 'Seiko')
-            ->assertSee('value="Seiko"', false)
+            ->assertViewHas('q', 'Zorblax')
+            ->assertSee('value="Zorblax"', false)
             ->assertSee('Clear search')
-            ->assertSee('Seiko Presage Automatic');
+            ->assertSee('Zorblax lamp');
     }
 
-    public function test_special_characters_do_not_cause_errors(): void
+    // Operators and quotes around a real word are ignored and still find it
+    public function test_special_characters_around_a_word_still_match(): void
     {
-        $this->get(route('home', ['q' => "watch' & | ! ()"]))
+        Auction::factory()->create(['title' => 'Zorblax lamp']);
+
+        $this->get(route('home', ['q' => "zorblax' & | ! ()"]))
             ->assertOk()
-            ->assertSee('Seiko Presage Automatic');
-
-        foreach (['!!!', '& | ! ()', '"', ':*', '\\', '-', 'the', "'; DROP TABLE auction;--"] as $query) {
-            $this->get(route('home', ['q' => $query]))
-                ->assertOk()
-                ->assertViewHas('auctions', fn ($auctions) => $auctions->isEmpty());
-        }
-
-        $this->assertSame(12, DB::selectOne('SELECT count(*) AS count FROM lbaw26162.auction')->count);
+            ->assertSee('Zorblax lamp');
     }
 
+    // Special characters alone give an empty result, never an error or a changed database
+    #[DataProvider('specialCharacters')]
+    public function test_special_characters_do_not_cause_errors(string $query): void
+    {
+        $count = DB::table('auction')->count();
+
+        $this->get(route('home', ['q' => $query]))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->isEmpty());
+
+        $this->assertSame($count, DB::table('auction')->count());
+    }
+
+    public static function specialCharacters(): array
+    {
+        return array_map(fn ($q) => [$q], ['!!!', '& | ! ()', '"', ':*', '\\', '-', 'the', "'; DROP TABLE auction;--"]);
+    }
+
+    // An array instead of text (?q[]=x) is ignored instead of redirecting
     public function test_non_string_search_input_does_not_redirect(): void
     {
-        $this->get('/?q[]=Seiko')
+        $this->get('/?q[]=Zorblax')
             ->assertOk()
             ->assertViewHas('q', null);
     }
 
-    // Visiblty (same rule as the public home page)
-    public function test_draft_and_stopped_auctions_are_hidden_from_guests(): void
+    // Draft, stopped and ended auctions never show up in a search
+    #[DataProvider('hiddenStatuses')]
+    public function test_hidden_auctions_are_not_searchable(string $status): void
     {
-        foreach (['jazz', 'vinyl'] as $query) {
-            $this->get(route('home', ['q' => $query]))
-                ->assertOk()
-                ->assertDontSee('Box of Jazz Vinyl LPs')
-                ->assertSee("No auctions found for “{$query}”.");
-        }
+        Auction::factory()->create(['title' => 'Zorblax lamp', 'status' => $status]);
 
-        $this->get(route('home', ['q' => 'teak']))
+        $this->get(route('home', ['q' => 'zorblax']))
             ->assertOk()
-            ->assertDontSee('Teak Coffee Table')
-            ->assertSee('No auctions found for “teak”.');
+            ->assertDontSee('Zorblax lamp')
+            ->assertSee('No auctions found for “zorblax”.');
     }
 
-    private function insertActiveAuction(string $title, string $description): void
+    public static function hiddenStatuses(): array
     {
-        DB::table('auction')->insert([
-            'title' => $title,
-            'description' => $description,
-            'start_date' => now(),
-            'end_date' => now()->addDays(3),
-            'start_price' => 15,
-            'min_increment' => 1,
-            'status' => 'active',
-            'id_owner' => 3,
-        ]);
+        return ['draft' => ['draft'], 'stopped' => ['stopped'], 'ended' => ['ended']];
     }
 }

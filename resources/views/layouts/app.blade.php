@@ -35,7 +35,6 @@
                         <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}
                     @endguest
                 </nav>
-
                 @auth
                     {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">

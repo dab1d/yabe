@@ -27,29 +27,20 @@
     {{-- US13: highlight the exact match (reference code, exact title or item name) --}}
     @if ($exactMatch)
         <div class="mx-auto mt-6 flex max-w-xl flex-wrap items-center justify-center gap-3 rounded-2xl border border-neutral-900 px-4 py-3 text-sm">
-            <span class="rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">Exact match</span>
-            <span>{{ $exactMatch->title }} <span class="text-neutral-500">#{{ $exactMatch->id }}</span></span>
+            <span>{{ $exactMatch->title }}</span>
             <a href="{{ route('auctions.show', $exactMatch->id) }}" class="font-semibold underline hover:text-neutral-600">Open auction →</a>
         </div>
     @endif
 
     <div class="mt-10 flex flex-wrap justify-center gap-10">
         @forelse ($auctions as $a)
-            <div class="flex flex-col items-center gap-1">
-                <x-auction-card
-                    :id="$a->id"
-                    :title="$a->title"
-                    :price="$a->start_price . '€'"
-                    :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
-                />
-                {{-- US13: reference code that can be searched directly --}}
-                <p class="text-xs text-neutral-500">
-                    #{{ $a->id }}
-                    @if ($a->exact_match)
-                        · <span class="font-semibold text-neutral-900">Exact match</span>
-                    @endif
-                </p>
-            </div>
+            <x-auction-card
+                :id="$a->id"
+                :title="$a->title"
+                :price="$a->start_price . '€'"
+                :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
+                :exact="(bool) $a->exact_match"
+            />
         @empty
             @if ($q)
                 <p role="status">No auctions found for “{{ $q }}”.</p>

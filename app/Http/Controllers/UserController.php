@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -25,41 +26,35 @@ class UserController extends Controller
         Gate::authorize('update', $user);
 
         $request->merge([
-            'email' => strtolower((string) $request->input('email')),
+            'email' => User::normalizeEmail($request->input('email')),
         ]);
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:250'],
-            'email' => [
-                'required',
-                'string',
-                'email',
-                'max:250',
-                Rule::unique('users', 'email')->ignore($user->id),
-            ],
+            ...User::accountRules(passwordRequired: false, exceptUserId: $user->id),
+            // This flow stores the image path; uploading an image is out of scope.
             'profile_picture' => ['nullable', 'string', 'max:2048'],
-            'password' => ['nullable', 'string', 'min:4', 'confirmed'],
             'current_password' => [
                 Rule::requiredIf(
-                    ($request->filled('email') && $request->input('email') !== $user->email)
+                    $request->input('email') !== $user->email
                     || $request->filled('password')
                 ),
+                'nullable',
                 'current_password',
             ],
         ]);
 
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
+        $user->fill(Arr::only($validated, ['name', 'email', 'profile_picture']));
 
-        if (array_key_exists('profile_picture', $validated)) {
-            $user->profile_picture = $validated['profile_picture'];
-        }
-
-        if (! empty($validated['password'])) {
+        $passwordChanged = $request->filled('password');
+        if ($passwordChanged) {
             $user->password_hash = $validated['password'];
         }
 
         $user->save();
+
+        if ($passwordChanged) {
+            $request->session()->regenerate();
+        }
 
         return redirect()
             ->route('users.edit', $user)

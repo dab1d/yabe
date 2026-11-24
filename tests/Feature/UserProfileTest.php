@@ -3,26 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class UserProfileTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        DB::beginTransaction();
-    }
-
-    protected function tearDown(): void
-    {
-        DB::rollBack();
-
-        parent::tearDown();
-    }
+    use DatabaseTransactions;
 
     public function test_guest_is_redirected_from_edit_profile(): void
     {
@@ -131,6 +119,7 @@ class UserProfileTest extends TestCase
             ->put(route('users.update', $user), [
                 'name' => 'Updated Name',
                 'email' => $user->email,
+                'current_password' => '',
             ])
             ->assertRedirect(route('users.edit', $user));
 
@@ -148,16 +137,21 @@ class UserProfileTest extends TestCase
             ->put(route('users.update', $user), [
                 'name' => '',
                 'email' => 'not-an-email',
+                'profile_picture' => str_repeat('x', 2049),
                 'password' => 'abc',
                 'password_confirmation' => 'different',
                 'current_password' => '1234',
             ])
             ->assertRedirect(route('users.edit', $user))
-            ->assertSessionHasErrors(['name', 'email', 'password']);
+            ->assertSessionHasErrors(['name', 'email', 'profile_picture', 'password']);
 
         $user->refresh();
         $this->assertSame($originalName, $user->name);
         $this->assertSame($originalEmail, $user->email);
+
+        $this->get(route('users.edit', $user))
+            ->assertOk()
+            ->assertSee('profile_picture-error');
     }
 
     public function test_non_numeric_user_ids_return_not_found(): void

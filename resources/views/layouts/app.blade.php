@@ -27,8 +27,6 @@
                     <span>My auctions</span>   {{-- US40 --}}
                     @auth
                         <a href="{{ route('users.edit', Auth::user()) }}">Profile</a>
-                    @else
-                        <span>Profile</span>
                     @endauth
                     @guest
                         <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}

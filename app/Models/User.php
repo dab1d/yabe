@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\Rule;
 
 class User extends Authenticatable
 {
@@ -43,4 +44,28 @@ class User extends Authenticatable
         return 'password_hash';
     }
 
+    public static function normalizeEmail(mixed $email): string
+    {
+        return strtolower((string) $email);
+    }
+
+    public static function accountRules(bool $passwordRequired, ?int $exceptUserId = null): array
+    {
+        $uniqueEmail = Rule::unique('users', 'email');
+
+        if ($exceptUserId !== null) {
+            $uniqueEmail->ignore($exceptUserId);
+        }
+
+        return [
+            'name' => ['required', 'string', 'max:250'],
+            'email' => ['required', 'string', 'email', 'max:250', $uniqueEmail],
+            'password' => [
+                $passwordRequired ? 'required' : 'nullable',
+                'string',
+                'min:4',
+                'confirmed',
+            ],
+        ];
+    }
 }

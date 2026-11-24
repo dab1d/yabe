@@ -10,10 +10,8 @@ abstract class TestCase extends BaseTestCase
     /** Seed only once per test process. */
     private static bool $seeded = false;
 
-    protected function setUp(): void
+    protected function setUpTraits()
     {
-        parent::setUp();
-
         $connection = config('database.default');
         $database = config("database.connections.{$connection}.database");
 
@@ -31,5 +29,7 @@ abstract class TestCase extends BaseTestCase
 
             self::$seeded = true;
         }
+
+        return parent::setUpTraits();
     }
 }

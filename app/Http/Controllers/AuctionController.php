@@ -29,6 +29,11 @@ class AuctionController extends Controller
         ]);
     }
 
+    public function myAuctions(): View
+    {
+        return view('auctions.myAuctions', ['auctions' => Auth::user()->auctions()->latest('start_date')->get()]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([

@@ -3,19 +3,64 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    // Show a user's profile (US08)
     public function show(User $user): View
     {
-        $isOwner = Auth::id() === $user->id;
-
         return view('pages.profile', [
             'user' => $user,
-            'isOwner' => $isOwner,
         ]);
+    }
+
+    public function edit(User $user): View
+    {
+        return view('pages.edit-profile', [
+            'user' => $user,
+        ]);
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $request->merge([
+            'email' => User::normalizeEmail($request->input('email')),
+        ]);
+
+        $validated = $request->validate([
+            ...User::accountRules($user),
+            // This flow stores the image path; uploading an image is out of scope.
+            'profile_picture' => [
+                'nullable',
+                'string',
+                'max:2048',
+                'regex:#^/?[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$#',
+            ],
+            'current_password' => [
+                Rule::requiredIf(
+                    $request->input('email') !== $user->email
+                    || $request->filled('password')
+                ),
+                'nullable',
+                'current_password',
+            ],
+        ]);
+
+        $user->fill([
+            ...Arr::only($validated, ['name', 'email', 'profile_picture']),
+            ...($request->filled('password') ? ['password_hash' => $validated['password']] : []),
+        ])->save();
+
+        if ($user->wasChanged('password_hash')) {
+            $request->session()->regenerate();
+        }
+
+        return redirect()
+            ->route('users.edit', $user)
+            ->with('success', 'Profile updated successfully.');
     }
 }

@@ -3,16 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Database\QueryException;
-
 use Illuminate\View\View;
-
-use App\Models\User;
 
 class RegisterController extends Controller
 {
@@ -37,14 +34,10 @@ class RegisterController extends Controller
     public function register(Request $request): RedirectResponse
     {
         $request->merge([
-            'email' => strtolower((string) $request->input('email')),
+            'email' => User::normalizeEmail($request->input('email')),
         ]);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:250'],
-            'email' => ['required', 'string', 'email', 'max:250', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:4', 'confirmed'],
-        ]);
+        $validated = $request->validate(User::accountRules());
 
         try {
             $user = DB::transaction(function () use ($validated): User {

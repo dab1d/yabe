@@ -10,7 +10,7 @@ abstract class TestCase extends BaseTestCase
     /** Seed only once per test process. */
     private static bool $seeded = false;
 
-    protected function setUpTraits()
+    protected function setUpTraits(): array
     {
         $connection = config('database.default');
         $database = config("database.connections.{$connection}.database");
@@ -24,6 +24,7 @@ abstract class TestCase extends BaseTestCase
         }
 
         if (! self::$seeded) {
+            // Seed before DatabaseTransactions starts; its rollback would otherwise undo the seed.
             // schema.sql drops and recreates lbaw26162 inside the isolated test database.
             $this->seed();
 

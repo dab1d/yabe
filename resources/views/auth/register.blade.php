@@ -5,7 +5,7 @@
     @csrf
 
     <x-input name="name" label="Name" required autofocus autocomplete="name" />
-    <x-input name="email" label="E-mail" type="email" required inputmode="email" autocomplete="email" />
+    <x-input name="email" label="E-mail" type="email" required maxlength="250" inputmode="email" autocomplete="email" />
     <x-input name="password" label="Password" type="password" required autocomplete="new-password" />
     <x-input name="password_confirmation" label="Confirm Password" type="password" required autocomplete="new-password" />
 

@@ -19,6 +19,7 @@
                 <x-detail label="Buy now price">{{ number_format((float) $auction->buy_now_price, 2) }}€</x-detail>
             @endif
             <x-detail label="Status">{{ ucfirst($auction->status) }}</x-detail>
+            <x-detail label="Owner"><a href="{{ route('users.show', $auction->owner) }}">{{ $auction->owner->name }}</a></x-detail>
             <x-detail label="Started">{{ \Carbon\Carbon::parse($auction->start_date)->toDayDateTimeString() }}</x-detail>
             <x-detail label="Ends">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</x-detail>
             <x-detail label="Time extensions">{{ $auction->extension_count }}</x-detail>

@@ -56,9 +56,9 @@ class User extends Authenticatable
         return $this->hasMany(Auction::class, 'id_owner');
     }
 
-    public static function normalizeEmail(mixed $email): string
+    public static function normalizeEmail(mixed $email): mixed
     {
-        return strtolower((string) $email);
+        return is_string($email) ? strtolower($email) : $email;
     }
 
     public static function accountRules(?User $user = null): array
@@ -66,6 +66,7 @@ class User extends Authenticatable
         return [
             'name' => ['required', 'string', 'max:250'],
             'email' => [
+                'bail',
                 'required',
                 'string',
                 'email',

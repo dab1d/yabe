@@ -111,6 +111,24 @@ class UserProfileTest extends TestCase
         $this->assertSame($originalEmail, $user->fresh()->email);
     }
 
+    public function test_profile_rejects_an_array_email_without_changes(): void
+    {
+        $user = User::findOrFail(3);
+        $originalEmail = $user->email;
+
+        $this->actingAs($user)
+            ->from(route('users.edit', $user))
+            ->put(route('users.update', $user), [
+                'name' => $user->name,
+                'email' => ['x'],
+                'current_password' => '1234',
+            ])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasErrors('email');
+
+        $this->assertSame($originalEmail, $user->fresh()->email);
+    }
+
     public function test_profile_can_be_updated_without_changing_email_or_password(): void
     {
         $user = User::findOrFail(3);
@@ -152,6 +170,24 @@ class UserProfileTest extends TestCase
         $this->get(route('users.edit', $user))
             ->assertOk()
             ->assertSee('profile_picture-error');
+    }
+
+    public function test_profile_rejects_external_profile_picture_urls(): void
+    {
+        $user = User::findOrFail(3);
+        $originalPicture = $user->profile_picture;
+
+        $this->actingAs($user)
+            ->from(route('users.edit', $user))
+            ->put(route('users.update', $user), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'profile_picture' => 'https://tracker.example/pixel.png',
+            ])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasErrors('profile_picture');
+
+        $this->assertSame($originalPicture, $user->fresh()->profile_picture);
     }
 
     public function test_non_numeric_user_ids_return_not_found(): void

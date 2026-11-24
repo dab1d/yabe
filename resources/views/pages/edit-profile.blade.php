@@ -10,7 +10,7 @@
     @method('PUT')
 
     <x-input name="name" label="Name" :value="$user->name" required maxlength="250" autocomplete="name" />
-    <x-input name="email" label="E-mail" type="email" :value="$user->email" required maxlength="250" autocomplete="email" />
+    <x-input name="email" label="E-mail" type="email" :value="$user->email" required maxlength="250" inputmode="email" autocomplete="email" />
     <x-input name="profile_picture" label="Profile Picture" :value="$user->profile_picture" maxlength="2048" autocomplete="photo" />
     <x-input name="password" label="New Password" type="password" autocomplete="new-password" />
     <x-input name="password_confirmation" label="Confirm New Password" type="password" autocomplete="new-password" />

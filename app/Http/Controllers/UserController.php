@@ -34,7 +34,12 @@ class UserController extends Controller
         $validated = $request->validate([
             ...User::accountRules($user),
             // This flow stores the image path; uploading an image is out of scope.
-            'profile_picture' => ['nullable', 'string', 'max:2048'],
+            'profile_picture' => [
+                'nullable',
+                'string',
+                'max:2048',
+                'regex:#^/?[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$#',
+            ],
             'current_password' => [
                 Rule::requiredIf(
                     $request->input('email') !== $user->email
@@ -45,16 +50,12 @@ class UserController extends Controller
             ],
         ]);
 
-        $user->fill(Arr::only($validated, ['name', 'email', 'profile_picture']));
+        $user->fill([
+            ...Arr::only($validated, ['name', 'email', 'profile_picture']),
+            ...($request->filled('password') ? ['password_hash' => $validated['password']] : []),
+        ])->save();
 
-        $passwordChanged = $request->filled('password');
-        if ($passwordChanged) {
-            $user->password_hash = $validated['password'];
-        }
-
-        $user->save();
-
-        if ($passwordChanged) {
+        if ($user->wasChanged('password_hash')) {
             $request->session()->regenerate();
         }
 

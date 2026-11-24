@@ -48,7 +48,7 @@ class LogoutTest extends TestCase
 
         $this->assertNotSame($oldSessionId, session()->getId());
         $this->assertGuest();
-        $this->get(route('cards.index'))->assertRedirect(route('login'));
+        $this->get(route('auctions.create'))->assertRedirect(route('login'));
     }
 
 }

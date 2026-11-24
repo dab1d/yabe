@@ -23,9 +23,11 @@
                 <nav class="flex gap-6">
                     <span>Auctions</span>      {{-- US35 --}}
                     <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
-                    <span>Sell</span>          {{-- US39 --}}
-                    <span>My auctions</span>   {{-- US40 --}}
                     @auth
+                        @can('sell')
+                            <a href="{{ route('auctions.create') }}">Create Auction</a>
+                        @endcan
+                        <span>My auctions</span>   {{-- US40 --}}
                         <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
                     @endauth
                     @guest

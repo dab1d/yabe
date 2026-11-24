@@ -10,10 +10,8 @@ abstract class TestCase extends BaseTestCase
     /** Seed only once per test process. */
     private static bool $seeded = false;
 
-    protected function setUp(): void
+    protected function setUpTraits(): array
     {
-        parent::setUp();
-
         $connection = config('database.default');
         $database = config("database.connections.{$connection}.database");
 
@@ -26,10 +24,13 @@ abstract class TestCase extends BaseTestCase
         }
 
         if (! self::$seeded) {
+            // Seed before DatabaseTransactions starts; its rollback would otherwise undo the seed.
             // schema.sql drops and recreates lbaw26162 inside the isolated test database.
             $this->seed();
 
             self::$seeded = true;
         }
+
+        return parent::setUpTraits();
     }
 }

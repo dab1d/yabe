@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\Rule;
 
 class User extends Authenticatable
 {
@@ -53,5 +54,31 @@ class User extends Authenticatable
     public function auctions(): HasMany
     {
         return $this->hasMany(Auction::class, 'id_owner');
+    }
+
+    public static function normalizeEmail(mixed $email): mixed
+    {
+        return is_string($email) ? strtolower($email) : $email;
+    }
+
+    public static function accountRules(?User $user = null): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:250'],
+            'email' => [
+                'bail',
+                'required',
+                'string',
+                'email',
+                'max:250',
+                Rule::unique('users', 'email')->ignore($user),
+            ],
+            'password' => [
+                $user ? 'nullable' : 'required',
+                'string',
+                'min:4',
+                'confirmed',
+            ],
+        ];
     }
 }

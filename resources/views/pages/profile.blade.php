@@ -20,6 +20,10 @@
         {{-- Name --}}
         <h1 class="text-3xl">{{ $user->name }}</h1>
 
+        @can('update', $user)
+            <a href="{{ route('users.edit', $user) }}" class="btn">Edit Profile</a>
+        @endcan
+
         {{-- Status badge --}}
         @if ($user->is_blocked)
             <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>
@@ -31,7 +35,7 @@
         </p>
 
         {{-- Private info (owner only) --}}
-        @if ($isOwner)
+        @can('update', $user)
             <div class="mt-6 w-full max-w-md border border-gray-200 rounded-lg p-6">
                 <h2 class="text-xl mb-4">Account details</h2>
 
@@ -45,7 +49,7 @@
                     @endif
                 </dl>
             </div>
-        @endif
+        @endcan
 
     </div>
 </section>

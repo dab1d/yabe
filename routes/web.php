@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Home
@@ -43,3 +44,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->controller(LogoutController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
 });
+
+// ViewProfile (US08)
+Route::get('/users/{user}', [UserController::class, 'show'])->whereNumber('user')->name('users.show');

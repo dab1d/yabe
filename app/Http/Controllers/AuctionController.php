@@ -29,6 +29,12 @@ class AuctionController extends Controller
         ]);
     }
 
+    public function myAuctions(): View
+    {
+        $auctions = Auction::where('id_owner' === Auth::id())->get();
+        return view('auctions.myAuctions', ['auctions' => $auctions]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([

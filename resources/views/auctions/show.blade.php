@@ -23,6 +23,13 @@
                 <dd class="inline">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</dd>
             </div>
         </dl>
+        @can('delete-auction', $auction)
+            <form method="POST" action="{{ route('auctions.destroy', $auction) }}" onsubmit="return confirm('Delete this auction?')">
+                @csrf
+                @method('DELETE')
+                <button type="submit">Delete Auction</button>
+            </form>
+        @endcan
     </article>
 
     <section class="mt-10">

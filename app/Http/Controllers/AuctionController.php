@@ -31,7 +31,7 @@ class AuctionController extends Controller
 
     public function myAuctions(): View
     {
-        $auctions = Auction::where('id_owner' === Auth::id())->get();
+        $auctions = Auction::where('id_owner', Auth::id())->get();
         return view('auctions.myAuctions', ['auctions' => $auctions]);
     }
 

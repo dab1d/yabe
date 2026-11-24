@@ -1,0 +1,435 @@
+openapi: 3.0.0
+info:
+  title: yabe² Web Resources
+  version: '1.0'
+  description: Web resources implemented in the yabe² vertical prototype on the main branch.
+servers:
+  - url: http://lbaw26162.lbaw.fe.up.pt
+    description: Production server
+tags:
+  - name: 'M01: Authentication and Profiles'
+    description: Registration, authentication, logout, and profile access and editing.
+  - name: 'M02: Auctions'
+    description: Auction browsing, search, creation, and deletion.
+  - name: 'M03: Bidding History'
+    description: Read-only access to the bidding history of an auction.
+paths:
+  /login:
+    get:
+      operationId: R101
+      summary: Login form
+      description: 'Shows the login form. Permission: PUB. User stories: US02.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      responses:
+        '200':
+          description: Login page.
+    post:
+      operationId: R102
+      summary: Sign in
+      description: 'Authenticates a user. Permission: PUB. User stories: US02.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+              required:
+                - email
+                - password
+      responses:
+        '302':
+          description: Redirects to the home page after successful sign-in, or back to the login form on failure.
+          headers:
+            Location:
+              schema:
+                type: string
+  /logout:
+    post:
+      operationId: R103
+      summary: Sign out
+      description: 'Ends the authenticated session. Permission: USR. User stories: US03.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      security:
+        - sessionAuth: []
+      responses:
+        '302':
+          description: Redirects to the login page after logout or when the user is not authenticated.
+          headers:
+            Location:
+              schema:
+                type: string
+  /register:
+    get:
+      operationId: R104
+      summary: Registration form
+      description: 'Shows the registration form. Permission: PUB. User stories: US01.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      responses:
+        '200':
+          description: Registration page.
+    post:
+      operationId: R105
+      summary: Register an account
+      description: 'Creates an account and signs the user in. Permission: PUB. User stories: US01.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 250
+                email:
+                  type: string
+                  format: email
+                  maxLength: 250
+                password:
+                  type: string
+                  format: password
+                  minLength: 4
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+                - name
+                - email
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: Redirects to the home page after registration, or back to the form on failure.
+          headers:
+            Location:
+              schema:
+                type: string
+  /users/{user}:
+    get:
+      operationId: R106
+      summary: User profile
+      description: 'Shows a public profile. Permission: PUB. User stories: US08, US36.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User profile page.
+        '404':
+          description: User not found.
+    put:
+      operationId: R108
+      summary: Update profile
+      description: 'Updates the authenticated user''s own profile. Permission: OWN. User stories: US09.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 250
+                email:
+                  type: string
+                  format: email
+                  maxLength: 250
+                profile_picture:
+                  type: string
+                  nullable: true
+                password:
+                  type: string
+                  format: password
+                  minLength: 4
+                  nullable: true
+                password_confirmation:
+                  type: string
+                  format: password
+                  nullable: true
+                current_password:
+                  type: string
+                  format: password
+                  nullable: true
+              required:
+                - name
+                - email
+      responses:
+        '302':
+          description: Redirects to the edit form after processing or on validation errors; unauthenticated users are sent to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The profile belongs to another user.
+        '404':
+          description: User not found.
+  /users/{user}/edit:
+    get:
+      operationId: R107
+      summary: Edit profile form
+      description: 'Shows the authenticated user''s own profile form. Permission: OWN. User stories: US09.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Edit profile page.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
+        '403':
+          description: The profile belongs to another user.
+        '404':
+          description: User not found.
+  /:
+    get:
+      operationId: R201
+      summary: Home and auction search
+      description: 'Lists active auctions and supports keyword and exact-identifier search. Permission: PUB. User stories: US13, US14, US35, US37.'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Keywords, exact title, item name, or auction identifier.
+          schema:
+            type: string
+            maxLength: 255
+      responses:
+        '200':
+          description: Home page with active auctions and search results.
+  /auctions/{auction}:
+    get:
+      operationId: R202
+      summary: Auction details
+      description: 'Shows details for an active or ended auction. Permission: PUB. User stories: US35.'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Auction details page, including its bidding history.
+        '404':
+          description: Auction not found or not publicly visible.
+    delete:
+      operationId: R208
+      summary: Delete an auction
+      description: 'Deletes an auction owned by the authenticated user when it has no bids. Permission: OWN. User stories: US57.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects to the home page after deletion; unauthenticated users are sent to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The auction is not owned by the user or has bids.
+        '404':
+          description: Auction not found.
+  /auctions/create:
+    get:
+      operationId: R203
+      summary: Create auction form
+      description: 'Shows the auction creation form to authenticated sellers. Permission: USR. User stories: US39.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Auction creation page.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
+        '403':
+          description: The user is not allowed to sell.
+  /auctions:
+    post:
+      operationId: R204
+      summary: Create an auction
+      description: 'Creates an auction and its item. Permission: USR. User stories: US39.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                end_date:
+                  type: string
+                  format: date-time
+                start_price:
+                  type: number
+                  minimum: 0.01
+                min_increment:
+                  type: number
+                  minimum: 0.01
+                reserve_price:
+                  type: number
+                  minimum: 0.01
+                  nullable: true
+                buy_now_price:
+                  type: number
+                  minimum: 0.01
+                  nullable: true
+                item_name:
+                  type: string
+                  maxLength: 255
+                item_description:
+                  type: string
+                condition:
+                  type: string
+                  enum:
+                    - new
+                    - used
+                    - refurbished
+                id_category:
+                  type: integer
+              required:
+                - title
+                - description
+                - end_date
+                - start_price
+                - min_increment
+                - item_name
+                - item_description
+                - condition
+                - id_category
+      responses:
+        '302':
+          description: Redirects to the created auction on success or back to the form on validation failure; unauthenticated users are sent to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not allowed to sell.
+  /auctions/myAuctions:
+    get:
+      operationId: R205
+      summary: My auctions
+      description: 'Lists the authenticated user''s auctions. Permission: OWN. User stories: US40.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: My auctions page.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
+  /auctions/{auction}/bids:
+    get:
+      operationId: R302
+      summary: Auction bidding history
+      description: 'Returns the bids for a publicly visible auction in chronological order as JSON. Permission: PUB. User stories: US54.'
+      tags:
+        - 'M03: Bidding History'
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Bids for the auction.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bids:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        amount:
+                          type: string
+                          description: Bid amount formatted as a decimal.
+                        bid_date:
+                          type: string
+                          format: date-time
+                      required:
+                        - id
+                        - amount
+                        - bid_date
+                required:
+                  - bids
+        '404':
+          description: Auction not found or not publicly visible.
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: laravel_session

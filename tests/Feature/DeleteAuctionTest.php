@@ -41,10 +41,8 @@ class DeleteAuctionTest extends TestCase
     public function test_auction_with_bids_is_not_deleted(): void
     {
         $this->actingAs(User::findOrFail(3))
-            ->from(route('auctions.show', ['auction' => 1]))
             ->delete(route('auctions.destroy', ['auction' => 1]))
-            ->assertRedirect(route('auctions.show', ['auction' => 1]))
-            ->assertSessionHasErrors('delete');
+            ->assertForbidden();
 
         $this->assertDatabaseHas('auction', ['id' => 1]);
         $this->assertDatabaseHas('bid', ['id_auction' => 1]);

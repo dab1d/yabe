@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -14,8 +13,6 @@ class UserController extends Controller
 {
     public function edit(User $user): View
     {
-        Gate::authorize('update', $user);
-
         return view('pages.edit-profile', [
             'user' => $user,
         ]);
@@ -23,14 +20,12 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        Gate::authorize('update', $user);
-
         $request->merge([
             'email' => User::normalizeEmail($request->input('email')),
         ]);
 
         $validated = $request->validate([
-            ...User::accountRules(passwordRequired: false, exceptUserId: $user->id),
+            ...User::accountRules($user),
             // This flow stores the image path; uploading an image is out of scope.
             'profile_picture' => ['nullable', 'string', 'max:2048'],
             'current_password' => [

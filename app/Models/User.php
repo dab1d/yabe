@@ -49,19 +49,19 @@ class User extends Authenticatable
         return strtolower((string) $email);
     }
 
-    public static function accountRules(bool $passwordRequired, ?int $exceptUserId = null): array
+    public static function accountRules(?User $user = null): array
     {
-        $uniqueEmail = Rule::unique('users', 'email');
-
-        if ($exceptUserId !== null) {
-            $uniqueEmail->ignore($exceptUserId);
-        }
-
         return [
             'name' => ['required', 'string', 'max:250'],
-            'email' => ['required', 'string', 'email', 'max:250', $uniqueEmail],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:250',
+                Rule::unique('users', 'email')->ignore($user),
+            ],
             'password' => [
-                $passwordRequired ? 'required' : 'nullable',
+                $user ? 'nullable' : 'required',
                 'string',
                 'min:4',
                 'confirmed',

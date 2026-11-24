@@ -37,7 +37,7 @@ class RegisterController extends Controller
             'email' => User::normalizeEmail($request->input('email')),
         ]);
 
-        $validated = $request->validate(User::accountRules(passwordRequired: true));
+        $validated = $request->validate(User::accountRules());
 
         try {
             $user = DB::transaction(function () use ($validated): User {

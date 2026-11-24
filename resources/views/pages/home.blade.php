@@ -9,8 +9,9 @@
 
     <form method="GET" action="{{ route('home') }}" class="mt-8">
         <label for="q" class="sr-only">Search auctions</label>
-        <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Search auctions…">
-        <button type="submit">Search</button>
+        <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Search auctions…"
+               class="w-full max-w-md border-b border-neutral-200 px-4 py-2">
+        <button class="mx-4" type="submit">Search</button>
     </form>
 
     <div class="mt-10 flex flex-wrap justify-center gap-10">

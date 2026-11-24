@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Auction;
 use App\Models\Item;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,37 @@ class AuctionController extends Controller
             'auction' => $auction,
             'bids' => $this->bidsFor($auction),
         ]);
+    }
+
+    // US41: the bid triggers (BR01, BR04, BR07) do the other checks
+    public function bid(Request $request, Auction $auction): RedirectResponse
+    {
+        $this->ensurePublic($auction);
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+        ]);
+
+        $show = redirect()->route('auctions.show', $auction);
+
+        try {
+            $error = DB::transaction(function () use ($auction, $data) {
+                // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
+                Auction::lockForUpdate()->find($auction->id);
+
+                if ($auction->bids()->orderByDesc('amount')->value('id_bidder') === Auth::id()) {
+                    return 'You are already the highest bidder.';
+                }
+
+                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
+            });
+        } catch (QueryException $e) {
+            $error = $this->ruleViolation($e) ?? throw $e;
+        }
+
+        return $error
+            ? $show->withErrors(['amount' => $error])
+            : $show->withSuccess('Your bid was placed!');
     }
 
     public function myAuctions(): View

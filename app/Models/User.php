@@ -51,6 +51,12 @@ class User extends Authenticatable
         return $this->hasOne(AuthenticatedUser::class, 'id_user');
     }
 
+    // BR.101: members are authenticated_user rows; admins aren't, so they can't sell or bid
+    public function isMember(): bool
+    {
+        return $this->authenticatedUser()->exists();
+    }
+
     public function auctions(): HasMany
     {
         return $this->hasMany(Auction::class, 'id_owner');

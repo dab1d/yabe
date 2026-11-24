@@ -27,7 +27,7 @@
             <form method="POST" action="{{ route('auctions.destroy', $auction) }}" onsubmit="return confirm('Delete this auction?')">
                 @csrf
                 @method('DELETE')
-                <button type="submit">Delete Auction</button>
+                <button type="submit" class="btn mt-4">Delete Auction</button>
             </form>
         @endcan
     </article>

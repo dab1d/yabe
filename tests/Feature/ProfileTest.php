@@ -71,6 +71,25 @@ class ProfileTest extends TestCase
             ->assertDontSee('Credit balance');
     }
 
+    // /profile shows the logged-in user's own profile
+    public function test_profile_shows_own_profile(): void
+    {
+        $user = User::findOrFail(3);
+
+        $this->actingAs($user)
+            ->get(route('profile'))
+            ->assertOk()
+            ->assertViewIs('pages.profile')
+            ->assertViewHas('user', fn (User $shown) => $shown->is($user))
+            ->assertSee($user->email);
+    }
+
+    public function test_guest_is_redirected_from_own_profile(): void
+    {
+        $this->get(route('profile'))
+            ->assertRedirect(route('login'));
+    }
+
     // US08: 404 for non-existent user
     public function test_nonexistent_user_returns_404(): void
     {

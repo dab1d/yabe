@@ -28,7 +28,7 @@
                             <a href="{{ route('auctions.create') }}">Create Auction</a>
                             <a href="{{ route('auctions.myAuctions') }}">My auctions</a>   {{-- US40 --}}
                         @endcan
-                        <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
+                        <a href="{{ route('profile') }}">Profile</a>        {{-- US08 --}}
                     @endauth
                     @guest
                         <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}

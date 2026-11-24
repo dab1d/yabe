@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -16,6 +17,12 @@ class UserController extends Controller
         return view('pages.profile', [
             'user' => $user,
         ]);
+    }
+
+    // The logged-in user's own profile, at /profile
+    public function me(): View
+    {
+        return $this->show(Auth::user());
     }
 
     public function edit(User $user): View

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -60,6 +61,20 @@ class User extends Authenticatable
     public function auctions(): HasMany
     {
         return $this->hasMany(Auction::class, 'id_owner');
+    }
+
+    public function reviewStats(): array
+    {
+        $row = DB::table('review')
+            ->join('auction', 'auction.id', '=', 'review.id_auction')
+            ->where('auction.id_owner', $this->id)
+            ->selectRaw('AVG(review.rating) AS avg_rating, COUNT(*) AS total')
+            ->first();
+
+        return [
+            'rating' => $row->avg_rating !== null ? round((float) $row->avg_rating, 1) : null,
+            'count' => (int) $row->total,
+        ];
     }
 
     public static function normalizeEmail(mixed $email): mixed

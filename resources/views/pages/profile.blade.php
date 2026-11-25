@@ -34,6 +34,29 @@
             Member since {{ $user->created_at->format('F Y') }}
         </p>
 
+        {{-- Reputation --}}
+        <div class="w-full max-w-md text-center">
+            <h2 class="text-xl mb-2">Reputation</h2>
+            @if ($rating !== null)
+                <p>{{ $rating }} / 5 · {{ $reviewCount }} {{ $reviewCount === 1 ? 'review' : 'reviews' }}</p>
+            @else
+                <p class="text-gray-500">No reviews yet.</p>
+            @endif
+        </div>
+
+        {{-- Sales history --}}
+        <div class="w-full max-w-md text-center">
+            <h2 class="text-xl mb-2">Sales history</h2>
+            @forelse ($sales as $auction)
+                <p class="border-b py-2">
+                    <a href="{{ route('auctions.show', $auction) }}">{{ $auction->title }}</a>
+                    · ended {{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}
+                </p>
+            @empty
+                <p class="text-center text-gray-500">No sales yet.</p>
+            @endforelse
+        </div>
+
         {{-- Private info (owner only) --}}
         @can('update', $user)
             <div class="mt-6 w-full max-w-md border border-gray-200 rounded-lg p-6">

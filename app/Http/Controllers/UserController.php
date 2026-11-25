@@ -13,8 +13,13 @@ class UserController extends Controller
 {
     public function show(User $user): View
     {
+        $stats = $user->reviewStats();
+
         return view('pages.profile', [
             'user' => $user,
+            'rating' => $stats['rating'],
+            'reviewCount' => $stats['count'],
+            'sales' => $user->auctions()->sold()->latest('end_date')->get(),
         ]);
     }
 

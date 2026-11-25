@@ -4,12 +4,9 @@
 
 @section('content')
 
-    {{-- Same palette as x-auction-card, so each category keeps its color --}}
-    @php($palette = ['bg-amber-300', 'bg-sky-300', 'bg-pink-200'])
-
     <div class="flex flex-wrap justify-evenly gap-7 px-6 py-4">
         @foreach($categories as $category)
-            <a href="{{route('login')}}" class="rounded px-4 py-2 hover:opacity-80 {{ $palette[$category->id % count($palette)] }}">
+            <a href="{{route('login')}}" class="btn">
                 {{ $category->name }}
             </a>
         @endforeach
@@ -58,6 +55,7 @@
                 :price="$a->start_price . '€'"
                 :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
                 :exact="(bool) $a->exact_match"
+                :image="$a->image_path"
             />
         @empty
             @if ($q)

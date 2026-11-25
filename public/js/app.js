@@ -75,9 +75,9 @@ async function sendAjaxRequest(method, url, data, handler) {
       body: data ? encodeForAjax(data) : null,
     });
 
+    // Log only: polling must not leave the page
     if (!response.ok) {
-      // If the server returns an error, refresh the page as fallback
-      window.location = '/';
+      console.error(`Request failed: ${method} ${url} returned ${response.status}`);
       return;
     }
 
@@ -86,7 +86,6 @@ async function sendAjaxRequest(method, url, data, handler) {
     handler(json);
   } catch (err) {
     console.error('Request failed:', err);
-    window.location = '/';
   }
 }
 

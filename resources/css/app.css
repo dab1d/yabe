@@ -12,6 +12,10 @@
 
 /* Estilo comum a todas as páginas */
 @layer base {
+    /* Everything in rem (text and spacing) scales from this; % keeps the browser's font setting */
+    html {
+        font-size: 112.5%;
+    }
     body {
         @apply bg-white text-neutral-900 font-sans;
     }

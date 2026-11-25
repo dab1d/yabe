@@ -11,7 +11,7 @@ class AuctionTest extends TestCase
         $this->get(route('auctions.show', ['auction' => 1]))
             ->assertOk()
             ->assertSee('Seiko Presage Automatic')
-            ->assertViewHas('image', 'uploads/items/seiko_1.jpg')
+            ->assertViewHas('auction', fn ($auction) => $auction->item->images->first()?->path === 'uploads/items/seiko_1.jpg')
             ->assertSee('Bidding history')
             ->assertSee('180.00€')
             ->assertSee('220.00€');

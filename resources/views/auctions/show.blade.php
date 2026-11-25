@@ -7,16 +7,7 @@
     <a href="{{ route('home') }}" class="text-sm">← Back to auctions</a>
 
     <article class="mt-6 flex flex-col gap-8 md:flex-row">
-        @php($color = ['bg-amber-300', 'bg-sky-300', 'bg-pink-200'][$auction->id % 3])
-        <div class="size-72 shrink-0 rounded-3xl p-4 {{ $color }}">
-            @if ($image && file_exists(public_path($image)))
-                <img src="{{ asset($image) }}" alt="{{ $auction->title }}" class="size-full rounded-2xl object-cover">
-            @else
-                <div class="flex size-full items-center justify-center rounded-2xl bg-white/40 font-serif text-8xl select-none" aria-hidden="true">
-                    {{ mb_strtoupper(mb_substr($auction->title, 0, 1)) }}
-                </div>
-            @endif
-        </div>
+        <x-auction-tile :id="$auction->id" :title="$auction->title" class="size-72 shrink-0" />
         <div>
         <h1 class="text-3xl">{{ $auction->title }}</h1>
         <p class="mt-4">{{ $auction->description }}</p>

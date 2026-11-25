@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\DB;
 
 class Auction extends Model
 {
@@ -23,21 +22,6 @@ class Auction extends Model
     public function scopeListed(Builder $query): void
     {
         $query->where('auction.status', 'active');
-    }
-
-    // Adds image_path (first image of the auction's item). Call after search(), which resets the columns.
-    public function scopeWithImage(Builder $query): void
-    {
-        if ($query->getQuery()->columns === null) {
-            $query->select('auction.*');
-        }
-
-        $query->addSelect(['image_path' => DB::table('image')
-            ->join('item', 'item.id', '=', 'image.id_item')
-            ->whereColumn('item.id_auction', 'auction.id')
-            ->orderBy('image.id')
-            ->limit(1)
-            ->select('image.path')]);
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.

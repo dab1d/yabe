@@ -55,7 +55,6 @@
                 :price="$a->start_price . '€'"
                 :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
                 :exact="(bool) $a->exact_match"
-                :image="$a->image_path"
             />
         @empty
             @if ($q)

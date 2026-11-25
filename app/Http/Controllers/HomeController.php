@@ -18,8 +18,8 @@ class HomeController extends Controller
         $q = $q === '' ? null : mb_substr($q, 0, 255);
 
         $auctions = $q === null
-            ? Auction::listed()->orderBy('end_date')->orderBy('id')->withImage()->get()
-            : Auction::listed()->search($q)->withImage()->get();
+            ? Auction::listed()->orderBy('end_date')->orderBy('id')->get()
+            : Auction::listed()->search($q)->get();
 
         return view('pages.home', [
             'categories' => Category::orderBy('name')->get(),

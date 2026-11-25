@@ -49,7 +49,7 @@ class HomeTest extends TestCase
     public function test_home_auctions_carry_their_first_image_path(): void
     {
         // populate.sql: auction 1 (Seiko) has item 1 with 'uploads/items/seiko_1.jpg'
-        $check = fn ($auctions) => $auctions->firstWhere('id', 1)?->image_path === 'uploads/items/seiko_1.jpg';
+        $check = fn ($auctions) => $auctions->firstWhere('id', 1)?->item->images->first()?->path === 'uploads/items/seiko_1.jpg';
 
         $this->get(route('home'))->assertOk()->assertViewHas('auctions', $check);
         $this->get(route('home', ['q' => 'watch']))->assertOk()->assertViewHas('auctions', $check);

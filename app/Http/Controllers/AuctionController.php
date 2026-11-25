@@ -26,7 +26,6 @@ class AuctionController extends Controller
 
         return view('auctions.show', [
             'auction' => $auction,
-            'image' => Auction::whereKey($auction->id)->withImage()->value('image_path'),
             'bids' => $this->bidsFor($auction),
         ]);
     }

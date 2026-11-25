@@ -25,8 +25,9 @@ Route::middleware(['auth', 'can:sell'])->controller(AuctionController::class)->g
 
 // Auctions (owner)
 Route::middleware('auth')->controller(AuctionController::class)->group(function () {
-    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete-auction,auction')->whereNumber('auction')->name('auctions.destroy');
+    Route::get('/auctions/myAuctions', 'myAuctions')->name('auctions.myAuctions');
     Route::post('/auctions/{auction}/bids', 'bid')->middleware('can:bid,auction')->whereNumber('auction')->name('auctions.bid');
+    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete-auction,auction')->whereNumber('auction')->name('auctions.destroy');
 });
 
 // Authentication
@@ -50,7 +51,6 @@ Route::middleware('auth')->controller(LogoutController::class)->group(function (
 Route::controller(UserController::class)->whereNumber('user')->group(function () {
     Route::get('/users/{user}', 'show')->name('users.show');
     Route::middleware(['auth', 'can:update,user'])->group(function () {
-        Route::get('/users/{user}/auctions', 'myAuctions')->name('auctions.myAuctions');
         Route::get('/users/{user}/edit', 'edit')->name('users.edit');
         Route::put('/users/{user}', 'update')->name('users.update');
     });

@@ -68,11 +68,4 @@ class UserController extends Controller
             ->route('users.edit', $user)
             ->with('success', 'Profile updated successfully.');
     }
-
-    public function myAuctions(User $user): View
-    {
-        return view('auctions.myAuctions', [
-            'auctions' => $user->auctions()->latest('start_date')->get(),
-        ]);
-    }
 }

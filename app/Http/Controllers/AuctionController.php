@@ -61,11 +61,6 @@ class AuctionController extends Controller
             : $show->withSuccess('Your bid was placed!');
     }
 
-    public function myAuctions(): View
-    {
-        return view('auctions.myAuctions', ['auctions' => Auth::user()->auctions()->latest('start_date')->get()]);
-    }
-
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -63,15 +62,16 @@ class User extends Authenticatable
         return $this->hasMany(Auction::class, 'id_owner');
     }
 
-    public function receivedReviews(): HasManyThrough
+    public function reviewStats(): array
     {
-        return $this->hasManyThrough(Review::class, Auction::class, 'id_owner', 'id_auction');
-    }
+        $row = $this->receivedReviews()
+            ->selectRaw('avg(review.rating) as avg_rating, count(*) as total')
+            ->first();
 
-    public function reputation(): ?float
-    {
-        $avg = $this->receivedReviews()->avg('review.rating');
-        return $avg !== null ? round((float) $avg, 1) : null;
+        return [
+            'rating' => $row->avg_rating !== null ? round((float) $row->avg_rating, 1) : null,
+            'count' => (int) $row->total,
+        ];
     }
 
     public static function normalizeEmail(mixed $email): mixed

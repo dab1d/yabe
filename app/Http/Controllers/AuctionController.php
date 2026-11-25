@@ -20,6 +20,14 @@ class AuctionController extends Controller
         return view( 'auctions.create',
             ['category' => DB::table('category')->orderBy('name')->pluck('name', 'id')]);
     }
+
+    public function edit(Auction $auction): View
+    {
+        return view( 'auctions.edit',[
+            'auction' => $auction,
+            'category' => DB::table('category')->orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
     public function show(Auction $auction): View
     {
         $this->ensurePublic($auction);

@@ -56,13 +56,18 @@
                 </form>
             @endcan
         @endif
-        @can('delete-auction', $auction)
-            <form method="POST" action="{{ route('auctions.destroy', $auction) }}" onsubmit="return confirm('Delete this auction?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn mt-4">Delete Auction</button>
-            </form>
-        @endcan
+
+            @can('edit-auction',$auction)
+                <p class="mt-4"><a href="{{ route('auctions.edit', $auction) }}" class="btn">Edit Auction</a></p>
+            @endcan
+
+            @can('delete-auction', $auction)
+                <form method="POST" action="{{ route('auctions.destroy', $auction) }}" onsubmit="return confirm('Delete this auction?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn mt-4">Delete Auction</button>
+                </form>
+            @endcan
         </div>
     </article>
 

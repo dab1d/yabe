@@ -1,5 +1,5 @@
 {{-- Select com label e erro: <x-select name="condition" label="Condition" :options="['new' => 'New']" required /> --}}
-@props(['name', 'label', 'options'])
+@props(['name', 'label', 'options', 'value' => null])
 
 <label for="{{ $name }}">{{ $label }}</label>
 <select
@@ -8,9 +8,9 @@
     @error($name) aria-invalid="true" aria-describedby="{{ $name }}-error" @enderror
     {{ $attributes }}
 >
-    <option value="" disabled @selected(old($name) === null)>Choose…</option>
-    @foreach ($options as $value => $text)
-        <option value="{{ $value }}" @selected(old($name) == $value)>{{ $text }}</option>
+    <option value="" disabled @selected(old($name, $value) === null)>Choose…</option>
+    @foreach ($options as $key => $text)
+        <option value="{{ $key }}" @selected(old($name, $value) == $key)>{{ $text }}</option>
     @endforeach
 </select>
 @error($name)

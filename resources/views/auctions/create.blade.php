@@ -5,7 +5,7 @@
 @section('content')
 <form method="POST" action="{{ route('auctions.store') }}" class="form" data-disable-on-submit>
     @csrf
-    <h1>Create Auction</h1>
+    <h1 class="flex justify-center">Create Auction</h1>
 
     <x-input name="title" label="Title" required maxlength="255" />
     <x-textarea name="description" label="Description" required />

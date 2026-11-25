@@ -77,7 +77,7 @@ class Auction extends Model
 
     public function owner(): BelongsTo
     {
-        return $this->BelongsTo(User::class, 'id_owner');
+        return $this->belongsTo(User::class, 'id_owner');
     }
 
     protected $fillable = [

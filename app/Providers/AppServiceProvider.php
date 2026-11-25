@@ -23,12 +23,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $ownerWithoutBids = fn (User $user, Auction $auction) => $user->id === $auction->id_owner && ! DB::table('bid')->where('id_auction', $auction->id)->exists();
+
         // BR.101: only authenticated_user rows can own auctions (admins can't)
         Gate::define('sell', fn (User $user) => $user->isMember());
 
         // US41 / BR01: only members (not admins) can bid, and never on their own auction
         Gate::define('bid', fn (User $user, Auction $auction) => $user->id !== $auction->id_owner && $user->isMember());
 
-        Gate::define('delete-auction', fn (User $user, Auction $auction) => $user->id === $auction->id_owner && ! DB::table('bid')->where('id_auction', $auction->id)->exists());
+        Gate::define('delete-auction', $ownerWithoutBids);
+
+        Gate::define('edit-auction', $ownerWithoutBids);
     }
 }

@@ -11,7 +11,8 @@
         <div>
         <h1 class="text-3xl">{{ $auction->title }}</h1>
         <p class="mt-4">{{ $auction->description }}</p>
-        <dl class="mt-6 grid gap-2">
+        <h2 class="mt-6 text-2xl">Details</h2>
+        <dl class="mt-2 grid gap-2">
             <x-detail label="Starting price">{{ number_format((float) $auction->start_price, 2) }}€</x-detail>
             <x-detail label="Minimum increment">{{ number_format((float) $auction->min_increment, 2) }}€</x-detail>
             @if ($auction->reserve_price)
@@ -44,7 +45,7 @@
 
         @if ($auction->status === 'active')
             @guest
-                <p class="mt-6"><a href="{{ route('login') }}">Log in to place a bid</a></p>
+                <p class="mt-6"><a href="{{ route('login') }}" class="btn">Log in to place a bid</a></p>
             @endguest
             @can('bid', $auction)
                 <form method="POST" action="{{ route('auctions.bid', $auction) }}" class="form mt-6" data-disable-on-submit>

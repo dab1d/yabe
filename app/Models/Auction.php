@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Auction extends Model
 {
@@ -22,6 +23,12 @@ class Auction extends Model
     public function scopeListed(Builder $query): void
     {
         $query->where('auction.status', 'active');
+    }
+
+    // A sale is an ended auction with a winning bid.
+    public function scopeSold(Builder $query): void
+    {
+        $query->where('status', 'ended')->whereNotNull('id_winning_bid');
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.
@@ -66,6 +73,11 @@ class Auction extends Model
             ->orderByRaw("ts_rank(auction.tsvectors, websearch_to_tsquery('english', ?)) DESC", [$q])
             ->orderBy('auction.end_date')
             ->orderBy('auction.id');
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'id_owner');
     }
 
     protected $fillable = [

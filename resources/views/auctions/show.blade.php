@@ -71,22 +71,19 @@
         </div>
     </article>
 
-    <section class="mt-10">
+    <section class="mt-10" id="bid-history" data-url="{{ route('auctions.bids', $auction) }}" @if ($auction->status === 'active') data-poll @endif>
         <h2 class="text-2xl">Bidding history</h2>
-        @if ($bids->isEmpty())
-            <p class="mt-4">No bids have been placed on this auction yet.</p>
-        @else
-            <ol class="mt-4 space-y-3">
-                @foreach ($bids as $bid)
-                    <li class="flex justify-between border-b py-3">
-                        <time datetime="{{ \Carbon\Carbon::parse($bid->bid_date)->toIso8601String() }}">
-                            {{ \Carbon\Carbon::parse($bid->bid_date)->toDayDateTimeString() }}
-                        </time>
-                        <span class="font-semibold">{{ number_format((float) $bid->amount, 2) }}€</span>
-                    </li>
-                @endforeach
-            </ol>
-        @endif
+        <p id="bid-empty" class="mt-4" @unless ($bids->isEmpty()) hidden @endunless>No bids have been placed on this auction yet.</p>
+        <ol id="bid-list" class="mt-4 space-y-3" @if ($bids->isEmpty()) hidden @endif>
+            @foreach ($bids as $bid)
+                <li class="flex justify-between border-b py-3">
+                    <time datetime="{{ \Carbon\Carbon::parse($bid->bid_date)->toIso8601String() }}">
+                        {{ \Carbon\Carbon::parse($bid->bid_date)->toDayDateTimeString() }}
+                    </time>
+                    <span class="font-semibold">{{ number_format((float) $bid->amount, 2) }}€</span>
+                </li>
+            @endforeach
+        </ol>
     </section>
 </section>
 @endsection

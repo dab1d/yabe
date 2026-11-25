@@ -25,6 +25,12 @@ class Auction extends Model
         $query->where('auction.status', 'active');
     }
 
+    // A sale is an ended auction with a winning bid.
+    public function scopeSold(Builder $query): void
+    {
+        $query->where('status', 'ended')->whereNotNull('id_winning_bid');
+    }
+
     // US13: "#1" or "AUC-1" is always a search by code.
     private static function isExplicitCode(string $q): bool
     {

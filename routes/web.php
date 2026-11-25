@@ -18,17 +18,17 @@ Route::controller(AuctionController::class)->group(function () {
 });
 
 // Auctions (auth required)
-Route::middleware(['auth', 'can:sell'])->controller(AuctionController::class)->group(function () {
+Route::middleware(['auth', 'can:create,App\Models\Auction'])->controller(AuctionController::class)->group(function () {
     Route::get('auctions/create', 'create')->name('auctions.create');
     Route::post('auctions', 'store')->name('auctions.store');
 });
 
 // Auctions (owner)
 Route::middleware('auth')->controller(AuctionController::class)->group(function () {
-    Route::get('/auctions/{auction}/edit', 'edit')->middleware('can:edit-auction,auction')->whereNumber('auction')->name('auctions.edit');
+    Route::get('/auctions/{auction}/edit', 'edit')->middleware('can:update,auction')->whereNumber('auction')->name('auctions.edit');
     Route::post('/auctions/{auction}/bids', 'bid')->middleware('can:bid,auction')->whereNumber('auction')->name('auctions.bid');
-    Route::put('/auctions/{auction}','update')->middleware('can:edit-auction,auction')->whereNumber('auction')->name('auctions.update');
-    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete-auction,auction')->whereNumber('auction')->name('auctions.destroy');
+    Route::put('/auctions/{auction}','update')->middleware('can:update,auction')->whereNumber('auction')->name('auctions.update');
+    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete,auction')->whereNumber('auction')->name('auctions.destroy');
 });
 
 // Authentication

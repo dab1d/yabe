@@ -84,7 +84,7 @@ class AuctionController extends Controller
         return redirect()->route('auctions.show', $auction)->withSuccess('Auction created!');
     }
 
-    // US56: the edit-auction gate already checked that the user owns it and that it has no bids
+    // US56: AuctionPolicy::update already checked that the user owns it and that it has no bids
     public function update(Request $request, Auction $auction): RedirectResponse
     {
         $data = $request->validate($this->auctionRules());

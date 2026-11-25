@@ -57,11 +57,11 @@
             @endcan
         @endif
 
-            @can('edit-auction',$auction)
+            @can('update', $auction)
                 <p class="mt-4"><a href="{{ route('auctions.edit', $auction) }}" class="btn">Edit Auction</a></p>
             @endcan
 
-            @can('delete-auction', $auction)
+            @can('delete', $auction)
                 <form method="POST" action="{{ route('auctions.destroy', $auction) }}" onsubmit="return confirm('Delete this auction?')">
                     @csrf
                     @method('DELETE')

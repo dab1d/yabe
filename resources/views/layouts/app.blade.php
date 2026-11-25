@@ -25,7 +25,7 @@
                     <a href="#">About</a>
                     <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
                     @auth
-                        @can('sell')
+                        @can('create', App\Models\Auction::class)
                             <a href="{{ route('auctions.create') }}">Create Auction</a>
                             <a href="{{ route('auctions.myAuctions', Auth::id()) }}">My auctions</a>   {{-- US40 --}}
                         @endcan

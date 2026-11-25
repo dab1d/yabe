@@ -9,6 +9,46 @@ function addEventListeners() {
       const submitButton = form.querySelector('button[type=submit]');
       if (submitButton) submitButton.disabled = true;
     }));
+
+  if (document.querySelector('#bid-history[data-poll]')) {
+    setInterval(refreshBidHistory, BID_HISTORY_REFRESH_MS);
+  }
+}
+
+const BID_HISTORY_REFRESH_MS = 10000;
+
+function refreshBidHistory() {
+  const history = document.getElementById('bid-history');
+  if (!history) return;
+ 
+  sendAjaxRequest('GET', history.dataset.url, null, ({ bids }) => {
+    const list = document.getElementById('bid-list');
+    const empty = document.getElementById('bid-empty');
+ 
+    list.replaceChildren(...bids.map(createBidItem));
+    list.hidden = bids.length === 0;
+    empty.hidden = bids.length > 0;
+  });
+}
+
+function createBidItem(bid) {
+  const date = new Date(bid.bid_date.replace(' ', 'T').replace(/\.\d+$/, '') + 'Z');
+ 
+  const time = document.createElement('time');
+  time.dateTime = date.toISOString();
+  time.textContent = date.toLocaleString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
+  });
+ 
+  const amount = document.createElement('span');
+  amount.className = 'font-semibold';
+  amount.textContent = `${Number(bid.amount).toFixed(2)}€`;
+ 
+  const item = document.createElement('li');
+  item.className = 'flex justify-between border-b py-3';
+  item.append(time, amount);
+  return item;
 }
 
 /**
@@ -35,9 +75,9 @@ async function sendAjaxRequest(method, url, data, handler) {
       body: data ? encodeForAjax(data) : null,
     });
 
+    // Log only: polling must not leave the page
     if (!response.ok) {
-      // If the server returns an error, refresh the page as fallback
-      window.location = '/';
+      console.error(`Request failed: ${method} ${url} returned ${response.status}`);
       return;
     }
 
@@ -46,7 +86,6 @@ async function sendAjaxRequest(method, url, data, handler) {
     handler(json);
   } catch (err) {
     console.error('Request failed:', err);
-    window.location = '/';
   }
 }
 

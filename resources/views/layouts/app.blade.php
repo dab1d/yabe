@@ -16,8 +16,8 @@
         <script src="{{ asset('js/app.js') }}" defer></script>
         @stack('scripts')
     </head>
-    <body>
-        <main>
+    <body class="flex min-h-screen flex-col">
+        <main class="flex-1">
             <header class="flex items-center justify-between px-6 py-4 text-sm">
                 <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
                 <nav class="flex gap-6">
@@ -54,5 +54,13 @@
                 @yield('content')
             </section>
         </main>
+        <footer class="px-6 py-4 text-center text-sm">
+            <nav class="flex justify-center py-6 gap-6">
+                <a href="{{route('login')}}" class="btn">FAQ</a>
+                <a href="{{route('login')}}" class="btn">Contact Us</a>
+                <a href="{{route('login')}}" class="btn">Main Features</a>
+            </nav>
+            <p> © Yabe² Auction Platform</p>
+        </footer>
     </body>
 </html>

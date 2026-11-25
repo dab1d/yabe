@@ -9,7 +9,7 @@ use RuntimeException;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Runs database/thingy-seed.sql as-is, in the schema set by DB_SCHEMA.
+     * Runs database/schema.sql and database/populate.sql, in the schema set by DB_SCHEMA.
      */
     public function run(): void
     {

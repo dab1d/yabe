@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auction;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -21,6 +22,7 @@ class HomeController extends Controller
             : Auction::listed()->search($q)->get();
 
         return view('pages.home', [
+            'categories' => Category::orderBy('name')->get(),
             'auctions' => $auctions,
             'q' => $q,
             'exactMatch' => $auctions->firstWhere('exact_match'),

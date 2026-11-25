@@ -3,8 +3,22 @@
 @section('title', 'yabe² — Online Auctions')
 
 @section('content')
-<section class="mx-auto max-w-6xl px-4 py-10 text-center">
-    <h1 class="text-5xl md:text-8xl">Yabe²</h1>
+
+    {{-- Same palette as x-auction-card, so each category keeps its color --}}
+    @php($palette = ['bg-amber-300', 'bg-sky-300', 'bg-pink-200'])
+
+    <div class="flex flex-wrap justify-evenly gap-7 px-6 py-4">
+        @foreach($categories as $category)
+            <a href="{{route('login')}}" class="rounded px-4 py-2 hover:opacity-80 {{ $palette[$category->id % count($palette)] }}">
+                {{ $category->name }}
+            </a>
+        @endforeach
+    </div>
+
+    <section class="mx-auto max-w-6xl px-4 py-10 text-center">
+    <h1 class="text-5xl md:text-8xl">
+        <span class="text-sky-300">Y</span><span class="text-pink-200">a</span><span class="text-amber-300">b</span><span class="text-pink-200">e</span><span class="text-sky-300">²</span>
+    </h1>
     <p class="mt-4 text-sm">Going once, going twice, yours.</p>
 
     {{-- US37 + US13: keyword search and search by exact identifier (R201, public) --}}

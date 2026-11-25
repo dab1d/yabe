@@ -46,6 +46,16 @@ class HomeTest extends TestCase
         $this->assertSame(12, DB::selectOne('SELECT count(*) AS count FROM lbaw26162.auction')->count);
     }
 
+    public function test_home_auctions_carry_their_first_image_path(): void
+    {
+        // populate.sql: auction 1 (Seiko) has item 1 with 'uploads/items/seiko_1.jpg'
+        $check = fn ($auctions) => $auctions->firstWhere('id', 1)?->item->images->first()?->path === 'uploads/items/seiko_1.jpg';
+
+        $this->get(route('home'))->assertOk()->assertViewHas('auctions', $check);
+        $this->get(route('home', ['q' => 'watch']))->assertOk()->assertViewHas('auctions', $check);
+        $this->get(route('home', ['q' => '#1']))->assertOk()->assertViewHas('auctions', $check);
+    }
+
     public function test_authenticated_user_can_view_homepage(): void
     {
         $this->actingAs(User::query()->firstOrFail())

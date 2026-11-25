@@ -6,7 +6,9 @@
 <section class="mx-auto max-w-4xl px-4 py-10">
     <a href="{{ route('home') }}" class="text-sm">← Back to auctions</a>
 
-    <article class="mt-6">
+    <article class="mt-6 flex flex-col gap-8 md:flex-row">
+        <x-auction-tile :id="$auction->id" :title="$auction->title" class="size-72 shrink-0" />
+        <div>
         <h1 class="text-3xl">{{ $auction->title }}</h1>
         <p class="mt-4">{{ $auction->description }}</p>
         <dl class="mt-6 grid gap-2">
@@ -59,6 +61,7 @@
                 <button type="submit" class="btn mt-4">Delete Auction</button>
             </form>
         @endcan
+        </div>
     </article>
 
     <section class="mt-10">

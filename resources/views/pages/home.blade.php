@@ -3,8 +3,23 @@
 @section('title', 'yabe² — Online Auctions')
 
 @section('content')
-<section class="mx-auto max-w-6xl px-4 py-10 text-center">
-    <h1 class="text-5xl md:text-8xl">Yabe²</h1>
+
+    <div class="flex flex-wrap justify-evenly gap-7 px-6 py-4">
+        @foreach($categories as $category)
+            <a href="{{route('login')}}" class="btn">
+                {{ $category->name }}
+            </a>
+        @endforeach
+    </div>
+
+    <section class="mx-auto max-w-6xl px-4 py-10 text-center">
+    <h1 class="text-5xl md:text-8xl">
+        <span class="text-sky-300">Y</span>
+        <span class="text-pink-200">a</span>
+        <span class="text-amber-300">b</span>
+        <span class="text-pink-200">e</span>
+        <span class="text-sky-300">²</span>
+    </h1>
     <p class="mt-4 text-sm">Going once, going twice, yours.</p>
 
     {{-- US37 + US13: keyword search and search by exact identifier (R201, public) --}}
@@ -32,7 +47,7 @@
         </div>
     @endif
 
-    <div class="mt-10 flex flex-wrap justify-center gap-10">
+    <div id="auctions" class="mt-10 flex flex-wrap justify-center gap-10">
         @forelse ($auctions as $a)
             <x-auction-card
                 :id="$a->id"

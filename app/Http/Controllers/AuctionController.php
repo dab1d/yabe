@@ -118,13 +118,6 @@ class AuctionController extends Controller
         ]);
     }
 
-    public function myAuctions(): View
-    {
-        return view('auctions.myAuctions', [
-            'auctions' => Auth::user()->auctions()->latest('start_date')->get(),
-        ]);
-    }
-
     private function ensurePublic(Auction $auction): void
     {
         abort_unless(in_array($auction->status, ['active', 'ended'], true), 404);

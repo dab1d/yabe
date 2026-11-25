@@ -19,11 +19,12 @@ CREATE TABLE users (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
+    password_hash TEXT,
     google_id TEXT UNIQUE,
     profile_picture FilePath,
     is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at Today NOT NULL CHECK (created_at <= CURRENT_DATE)
+    created_at Today NOT NULL CHECK (created_at <= CURRENT_DATE),
+    CHECK (password_hash IS NOT NULL OR google_id IS NOT NULL)
 );
 
 CREATE TABLE authenticated_user (

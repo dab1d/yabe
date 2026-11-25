@@ -21,7 +21,7 @@
             <header class="flex items-center justify-between px-6 py-4 text-sm">
                 <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
                 <nav class="flex gap-6">
-                    <span>Auctions</span>      {{-- US35 --}}
+                    <a href="{{ route('home') }}#auctions">Auctions</a>      {{-- US35 --}}
                     <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
                     @auth
                         @can('sell')

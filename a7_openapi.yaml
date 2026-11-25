@@ -258,6 +258,38 @@ paths:
           description: Auction details page, including its bidding history.
         '404':
           description: Auction not found or not publicly visible.
+    put:
+      operationId: R207
+      summary: Update an auction
+      description: 'Updates an auction owned by the authenticated user, and its item, when it has no bids. Permission: OWN. User stories: US56.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuctionForm'
+      responses:
+        '302':
+          description: Redirects to the auction on success or back to the edit form on validation failure; unauthenticated users are sent to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The auction is not owned by the user or has bids.
+        '404':
+          description: Auction not found.
     delete:
       operationId: R208
       summary: Delete an auction
@@ -280,6 +312,31 @@ paths:
             Location:
               schema:
                 type: string
+        '403':
+          description: The auction is not owned by the user or has bids.
+        '404':
+          description: Auction not found.
+  /auctions/{auction}/edit:
+    get:
+      operationId: R206
+      summary: Edit auction form
+      description: 'Shows the edit form, filled with the current values, for an auction owned by the authenticated user that has no bids. Permission: OWN. User stories: US56.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Edit auction form.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
         '403':
           description: The auction is not owned by the user or has bids.
         '404':
@@ -314,53 +371,7 @@ paths:
         content:
           application/x-www-form-urlencoded:
             schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                  maxLength: 255
-                description:
-                  type: string
-                end_date:
-                  type: string
-                  format: date-time
-                start_price:
-                  type: number
-                  minimum: 0.01
-                min_increment:
-                  type: number
-                  minimum: 0.01
-                reserve_price:
-                  type: number
-                  minimum: 0.01
-                  nullable: true
-                buy_now_price:
-                  type: number
-                  minimum: 0.01
-                  nullable: true
-                item_name:
-                  type: string
-                  maxLength: 255
-                item_description:
-                  type: string
-                condition:
-                  type: string
-                  enum:
-                    - new
-                    - used
-                    - refurbished
-                id_category:
-                  type: integer
-              required:
-                - title
-                - description
-                - end_date
-                - start_price
-                - min_increment
-                - item_name
-                - item_description
-                - condition
-                - id_category
+              $ref: '#/components/schemas/AuctionForm'
       responses:
         '302':
           description: Redirects to the created auction on success or back to the form on validation failure; unauthenticated users are sent to the login form.
@@ -370,21 +381,70 @@ paths:
                 type: string
         '403':
           description: The user is not allowed to sell.
-  /auctions/myAuctions:
+  /users/{user}/auctions:
     get:
       operationId: R205
       summary: My auctions
-      description: 'Lists the authenticated user''s auctions. Permission: OWN. User stories: US40.'
+      description: 'Lists the auctions of the authenticated user. Permission: OWN. User stories: US40.'
       tags:
         - 'M02: Auctions'
       security:
         - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
       responses:
         '200':
           description: My auctions page.
         '302':
           description: Redirects to the login form when the user is not authenticated.
+        '403':
+          description: The profile belongs to another user, or the user is not allowed to sell.
+        '404':
+          description: User not found.
   /auctions/{auction}/bids:
+    post:
+      operationId: R301
+      summary: Place a bid
+      description: 'Places a bid on an active auction. The bid must reach the minimum bid (start price, or highest bid plus the minimum increment) and the user needs enough credit. Permission: USR, except the auction owner. User stories: US41.'
+      tags:
+        - 'M03: Bidding History'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  minimum: 0.01
+              required:
+                - amount
+      responses:
+        '302':
+          description: Redirects back to the auction with a success message, or with an error when the bid is rejected (validation, minimum bid, credit, already the highest bidder); unauthenticated users are sent to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user owns the auction or is not a member (administrators cannot bid).
+        '404':
+          description: Auction not found or not publicly visible.
     get:
       operationId: R302
       summary: Auction bidding history
@@ -428,6 +488,56 @@ paths:
         '404':
           description: Auction not found or not publicly visible.
 components:
+  schemas:
+    AuctionForm:
+      description: Fields of the create (R204) and edit (R207) auction forms.
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        end_date:
+          type: string
+          format: date-time
+        start_price:
+          type: number
+          minimum: 0.01
+        min_increment:
+          type: number
+          minimum: 0.01
+        reserve_price:
+          type: number
+          minimum: 0.01
+          nullable: true
+        buy_now_price:
+          type: number
+          minimum: 0.01
+          nullable: true
+        item_name:
+          type: string
+          maxLength: 255
+        item_description:
+          type: string
+        condition:
+          type: string
+          enum:
+            - new
+            - used
+            - refurbished
+        id_category:
+          type: integer
+      required:
+        - title
+        - description
+        - end_date
+        - start_price
+        - min_increment
+        - item_name
+        - item_description
+        - condition
+        - id_category
   securitySchemes:
     sessionAuth:
       type: apiKey

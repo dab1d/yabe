@@ -6,6 +6,7 @@ use App\Mail\PasswordResetMail;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -54,5 +55,50 @@ class PasswordResetTest extends TestCase
             ->assertSessionHas('status', 'If that e-mail has an account, we sent it a reset link :)');
 
         Mail::assertNothingSent();
+    }
+
+    private function tokenFor(User $user, array $attributes = []): string
+    {
+        PasswordResetToken::create($attributes + [
+            'token_hash' => hash('sha256', 'the-token'),
+            'expires_at' => now()->addHour(),
+            'id_user' => $user->id,
+        ]);
+
+        return 'the-token';
+    }
+
+    public function test_valid_token_resets_password_once(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->tokenFor($user);
+        $form = ['token' => $token, 'password' => 'new-password', 'password_confirmation' => 'new-password'];
+
+        $this->get(route('password.reset', $token))
+            ->assertOk()
+            ->assertSee('name="token" value="'.$token.'"', false);
+
+        $this->post(route('password.update'), $form)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status');
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
+
+        // The same link cannot be used twice.
+        $this->post(route('password.update'), ['password' => 'other-pass', 'password_confirmation' => 'other-pass'] + $form)
+            ->assertSessionHasErrors('token');
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
+    }
+
+    public function test_expired_or_fake_token_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->tokenFor($user, ['expires_at' => now()->subMinute()]);
+
+        foreach ([$token, 'made-up-token'] as $try) {
+            $this->post(route('password.update'), ['token' => $try, 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+                ->assertSessionHasErrors('token');
+        }
+
+        $this->assertFalse(Hash::check('new-password', $user->fresh()->password_hash));
     }
 }

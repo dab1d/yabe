@@ -50,7 +50,7 @@
             @can('bid', $auction)
                 <form method="POST" action="{{ route('auctions.bid', $auction) }}" class="form mt-6" data-disable-on-submit>
                     @csrf
-                    <x-input name="amount" label="Your bid (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" required />
+                    <x-input name="amount" label="Your bid (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" :hint="'Enter a bid of at least €' . number_format($auction->minimumBid(), 2) . '.'" required />
                     <p>Minimum bid: {{ number_format($auction->minimumBid(), 2) }}€ · Your balance: {{ number_format((float) Auth::user()->authenticatedUser->credit_balance, 2) }}€</p>
                     <button type="submit" class="btn">Place bid</button>
                 </form>

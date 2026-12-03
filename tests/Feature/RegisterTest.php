@@ -20,7 +20,11 @@ class RegisterTest extends TestCase
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="password"', false)
-            ->assertSee('name="password_confirmation"', false);
+            ->assertSee('name="password_confirmation"', false)
+            ->assertSee('placeholder="Your full name"', false)
+            ->assertSee('placeholder="you@example.com"', false)
+            ->assertSee('placeholder="At least 4 characters"', false)
+            ->assertSee('placeholder="Enter your password again"', false);
     }
 
     public function test_guest_can_register_and_is_logged_in(): void

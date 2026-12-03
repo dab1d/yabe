@@ -12,6 +12,7 @@ class HomeTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
+            ->assertSee('placeholder="Search by keywords, exact title, or #ID…"', false)
             ->assertViewHas('auctions', fn ($auctions) => $auctions->count() === 7)
             ->assertSee('Seiko Presage Automatic')
             ->assertDontSee('Box of Jazz Vinyl LPs');

@@ -50,7 +50,13 @@ class UserProfileTest extends TestCase
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="profile_picture"', false)
-            ->assertSee('name="current_password"', false);
+            ->assertSee('name="current_password"', false)
+            ->assertSee('placeholder="Your full name"', false)
+            ->assertSee('placeholder="you@example.com"', false)
+            ->assertSee('placeholder="e.g. /images/avatar.png"', false)
+            ->assertSee('placeholder="Leave blank to keep current password"', false)
+            ->assertSee('placeholder="Enter the new password again"', false)
+            ->assertSee('placeholder="Required to change email or password"', false);
     }
 
     public function test_owner_can_update_profile_and_password(): void

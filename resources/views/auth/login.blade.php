@@ -8,6 +8,7 @@
     <x-input name="password" label="Password" type="password" placeholder="Enter your password" required autocomplete="current-password" />
 
     <button type="submit" class="btn">Login</button>
+    <a class="text-center text-sm underline" href="{{ route('forgot-password') }}">Forgot your password?</a>
     <a class="text-center text-sm underline" href="{{ route('register') }}">No account? Sign up</a>
 
     @if (session('status'))

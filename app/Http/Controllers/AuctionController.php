@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auction;
+use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -18,14 +19,14 @@ class AuctionController extends Controller
     public function create(): View
     {
         return view( 'auctions.create',
-            ['category' => DB::table('category')->orderBy('name')->pluck('name', 'id')]);
+            ['category' => Category::orderBy('name')->pluck('name', 'id')]);
     }
 
     public function edit(Auction $auction): View
     {
         return view('auctions.edit', [
             'auction' => $auction,
-            'category' => DB::table('category')->orderBy('name')->pluck('name', 'id'),
+            'category' => Category::orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -162,8 +163,7 @@ class AuctionController extends Controller
 
     private function bidsFor(Auction $auction): Collection
     {
-        return DB::table('bid')
-            ->where('id_auction', $auction->id)
+        return $auction->bids()
             ->orderBy('bid_date')
             ->orderBy('id')
             ->get(['id', 'amount', 'bid_date']);

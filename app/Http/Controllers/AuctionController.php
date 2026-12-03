@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Auction;
 use App\Models\Category;
-use App\Models\Item;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -77,7 +76,7 @@ class AuctionController extends Controller
 
         $auction = DB::transaction(function () use ($data) {
             $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
-            Item::create($this->itemFields($data) + ['id_auction' => $auction->id]);
+            $auction->item()->create($this->itemFields($data));
 
             return $auction;
         });

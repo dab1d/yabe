@@ -60,6 +60,7 @@ class EditAuctionTest extends TestCase
             ->get(route('auctions.edit', 4))
             ->assertOk()
             ->assertSee('value="Specialized Road Bike"', false)
+            ->assertSee('placeholder="e.g. Vintage camera"', false)
             ->assertSee(route('auctions.update', 4));
     }
 

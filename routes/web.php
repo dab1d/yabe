@@ -72,6 +72,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/users/{user}/auctions', [UserController::class, 'myAuctions'])
             ->whereNumber('user')
             ->name('auctions.myAuctions');
+        Route::get('/users/{user}/bids', [UserController::class, 'myBids'])
+            ->whereNumber('user')
+            ->name('users.bids');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])
             ->whereNumber('user')
             ->name('users.edit');

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/features', 'pages.features')->name('features');
+Route::view('/contacts', 'pages.contacts')->name('contacts');   // US31
 
 // Public auction pages
 Route::get('/auctions/{auction}', [AuctionController::class, 'show'])

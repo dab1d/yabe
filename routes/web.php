@@ -8,52 +8,61 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Home
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Auctions (public)
-Route::controller(AuctionController::class)->group(function () {
-    Route::get('/auctions/{auction}', 'show')->whereNumber('auction')->name('auctions.show');
-    Route::get('/auctions/{auction}/bids', 'bids')->whereNumber('auction')->name('auctions.bids');
+Route::get('/auctions/{auction}', [AuctionController::class, 'show'])
+    ->whereNumber('auction')
+    ->name('auctions.show');
+Route::get('/auctions/{auction}/bids', [AuctionController::class, 'bids'])
+    ->whereNumber('auction')
+    ->name('auctions.bids');
+
+Route::middleware(['auth', 'can:create,App\Models\Auction'])->group(function () {
+    Route::get('/auctions/create', [AuctionController::class, 'create'])->name('auctions.create');
+    Route::post('/auctions', [AuctionController::class, 'store'])->name('auctions.store');
 });
 
-// Auctions (auth required)
-Route::middleware(['auth', 'can:create,App\Models\Auction'])->controller(AuctionController::class)->group(function () {
-    Route::get('auctions/create', 'create')->name('auctions.create');
-    Route::post('auctions', 'store')->name('auctions.store');
+Route::middleware('auth')->group(function () {
+    Route::get('/auctions/{auction}/edit', [AuctionController::class, 'edit'])
+        ->middleware('can:update,auction')
+        ->whereNumber('auction')
+        ->name('auctions.edit');
+    Route::post('/auctions/{auction}/bids', [AuctionController::class, 'bid'])
+        ->middleware('can:bid,auction')
+        ->whereNumber('auction')
+        ->name('auctions.bid');
+    Route::put('/auctions/{auction}', [AuctionController::class, 'update'])
+        ->middleware('can:update,auction')
+        ->whereNumber('auction')
+        ->name('auctions.update');
+    Route::delete('/auctions/{auction}', [AuctionController::class, 'destroy'])
+        ->middleware('can:delete,auction')
+        ->whereNumber('auction')
+        ->name('auctions.destroy');
 });
 
-// Auctions (owner)
-Route::middleware('auth')->controller(AuctionController::class)->group(function () {
-    Route::get('/auctions/{auction}/edit', 'edit')->middleware('can:update,auction')->whereNumber('auction')->name('auctions.edit');
-    Route::post('/auctions/{auction}/bids', 'bid')->middleware('can:bid,auction')->whereNumber('auction')->name('auctions.bid');
-    Route::put('/auctions/{auction}','update')->middleware('can:update,auction')->whereNumber('auction')->name('auctions.update');
-    Route::delete('/auctions/{auction}', 'destroy')->middleware('can:delete,auction')->whereNumber('auction')->name('auctions.destroy');
-});
-
-// Authentication
 Route::middleware('guest')->group(function () {
-    Route::controller(LoginController::class)->group(function () {
-        Route::get('/login', 'showLoginForm')->name('login');
-        Route::post('/login', 'authenticate')->middleware('throttle:5,1'); // 5 tentativas/minuto
-    });
-
-    Route::controller(RegisterController::class)->group(function () {
-        Route::get('/register', 'showRegistrationForm')->name('register');
-        Route::post('/register', 'register');
-    });
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'authenticate'])->middleware('throttle:5,1');
+    Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/register', [RegisterController::class, 'register']);
 });
 
-Route::middleware('auth')->controller(LogoutController::class)->group(function () {
-    Route::post('/logout', 'logout')->name('logout');
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
 });
 
-// Users (US08, US09)
-Route::controller(UserController::class)->whereNumber('user')->group(function () {
-    Route::get('/users/{user}', 'show')->name('users.show');
-    Route::middleware(['auth', 'can:update,user'])->group(function () {
-        Route::get('/users/{user}/auctions', 'myAuctions')->name('auctions.myAuctions');
-        Route::get('/users/{user}/edit', 'edit')->name('users.edit');
-        Route::put('/users/{user}', 'update')->name('users.update');
-    });
+Route::get('/users/{user}', [UserController::class, 'show'])
+    ->whereNumber('user')
+    ->name('users.show');
+Route::middleware(['auth', 'can:update,user'])->group(function () {
+    Route::get('/users/{user}/auctions', [UserController::class, 'myAuctions'])
+        ->whereNumber('user')
+        ->name('auctions.myAuctions');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])
+        ->whereNumber('user')
+        ->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])
+        ->whereNumber('user')
+        ->name('users.update');
 });

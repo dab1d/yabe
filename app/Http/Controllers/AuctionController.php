@@ -3,29 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auction;
-use App\Models\Item;
+use App\Models\Category;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AuctionController extends Controller
 {
     public function create(): View
     {
-        return view( 'auctions.create',
-            ['category' => DB::table('category')->orderBy('name')->pluck('name', 'id')]);
+        return view('auctions.create', [
+            'category' => Category::orderBy('name')->pluck('name', 'id'),
+        ]);
     }
 
     public function edit(Auction $auction): View
     {
         return view('auctions.edit', [
             'auction' => $auction,
-            'category' => DB::table('category')->orderBy('name')->pluck('name', 'id'),
+            'category' => Category::orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -53,7 +54,7 @@ class AuctionController extends Controller
         try {
             $error = DB::transaction(function () use ($auction, $data) {
                 // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
-                Auction::lockForUpdate()->find($auction->id);
+                $auction->newQuery()->lockForUpdate()->findOrFail($auction->getKey());
 
                 if ($auction->bids()->orderByDesc('amount')->value('id_bidder') === Auth::id()) {
                     return 'You are already the highest bidder.';
@@ -76,7 +77,7 @@ class AuctionController extends Controller
 
         $auction = DB::transaction(function () use ($data) {
             $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
-            Item::create($this->itemFields($data) + ['id_auction' => $auction->id]);
+            $auction->item()->create($this->itemFields($data));
 
             return $auction;
         });
@@ -97,9 +98,10 @@ class AuctionController extends Controller
         return redirect()->route('auctions.show', $auction)->withSuccess('Auction updated!');
     }
 
-    public function destroy(Auction $auction) : RedirectResponse
+    public function destroy(Auction $auction): RedirectResponse
     {
         $auction->delete();
+
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }
 
@@ -116,17 +118,17 @@ class AuctionController extends Controller
     private function auctionRules(): array
     {
         return [
-            'title'            => ['required', 'string', 'max:255'],
-            'description'      => ['required', 'string'],
-            'end_date'         => ['required', 'date', 'after:+1 minute'],
-            'start_price'      => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
-            'min_increment'    => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
-            'reserve_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gte:start_price', 'max:9999999999.99'],
-            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'max:9999999999.99'],
-            'item_name'        => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'end_date' => ['required', 'date', 'after:+1 minute'],
+            'start_price' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'min_increment' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'reserve_price' => ['nullable', 'numeric', 'decimal:0,2', 'gte:start_price', 'max:9999999999.99'],
+            'buy_now_price' => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'max:9999999999.99'],
+            'item_name' => ['required', 'string', 'max:255'],
             'item_description' => ['required', 'string'],
-            'condition'        => ['required', 'in:new,used,refurbished'],
-            'id_category'      => ['required', 'integer', 'exists:category,id'],
+            'condition' => ['required', 'in:new,used,refurbished'],
+            'id_category' => ['required', 'integer', 'exists:category,id'],
         ];
     }
 
@@ -162,8 +164,7 @@ class AuctionController extends Controller
 
     private function bidsFor(Auction $auction): Collection
     {
-        return DB::table('bid')
-            ->where('id_auction', $auction->id)
+        return $auction->bids()
             ->orderBy('bid_date')
             ->orderBy('id')
             ->get(['id', 'amount', 'bid_date']);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AuthenticatedUser extends Model
 {
@@ -29,5 +30,15 @@ class AuthenticatedUser extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function auctions(): HasMany
+    {
+        return $this->hasMany(Auction::class, 'id_owner', 'id_user');
+    }
+
+    public function bids(): HasMany
+    {
+        return $this->hasMany(Bid::class, 'id_bidder', 'id_user');
     }
 }

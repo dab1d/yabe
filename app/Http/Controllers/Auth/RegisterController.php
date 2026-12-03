@@ -47,9 +47,7 @@ class RegisterController extends Controller
                     'password_hash' => $validated['password'],
                 ]);
 
-                DB::table('authenticated_user')->insert([
-                    'id_user' => $user->id,
-                ]);
+                $user->authenticatedUser()->create();
 
                 return $user;
             });

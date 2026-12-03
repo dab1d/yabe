@@ -24,4 +24,9 @@ class Item extends Model
     {
         return $this->hasMany(Image::class, 'id_item');
     }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'id_category');
+    }
 }

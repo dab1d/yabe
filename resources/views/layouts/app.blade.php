@@ -22,7 +22,7 @@
                 <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
                 <nav class="flex gap-6">
                     <a href="{{ route('home') }}#auctions">Auctions</a>      {{-- US35 --}}
-                    <a href="#">About</a>
+                    <a href="{{ route('about') }}">About</a>        {{-- US29 --}}
                     <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
                     @auth
                         @can('create', App\Models\Auction::class)

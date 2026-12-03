@@ -57,3 +57,6 @@ Route::controller(UserController::class)->whereNumber('user')->group(function ()
         Route::put('/users/{user}', 'update')->name('users.update');
     });
 });
+
+// About Us (US29, R601, public)
+Route::view('/about', 'pages.about')->name('about');

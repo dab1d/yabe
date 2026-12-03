@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<form method="POST" action="{{ route('forgot-password') }}" class="form">
+<form method="POST" action="{{ route('password.email') }}" class="form">
     @csrf
 
     <x-input name="email" label="E-mail" type="email" placeholder="you@example.com" required autofocus inputmode="email" autocomplete="email" />

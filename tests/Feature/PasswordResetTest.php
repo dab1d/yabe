@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Mail\PasswordResetMail;
+use App\Models\PasswordResetToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -16,5 +19,40 @@ class PasswordResetTest extends TestCase
         $this->get(route('login'))->assertSee(route('forgot-password'));
 
         $this->actingAs(User::factory()->create())->get(route('forgot-password'))->assertRedirect();
+    }
+
+    public function test_reset_link_is_mailed_to_existing_account(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create();
+
+        $this->from(route('forgot-password'))
+            ->post(route('password.email'), ['email' => strtoupper($user->email)])
+            ->assertRedirect(route('forgot-password'))
+            ->assertSessionHas('status');
+
+        // The link carries the raw token; only its sha256 may be stored.
+        $link = null;
+        Mail::assertSent(PasswordResetMail::class, function (PasswordResetMail $mail) use ($user, &$link) {
+            $link = $mail->link;
+
+            return $mail->hasTo($user->email);
+        });
+        $token = basename($link);
+        $this->assertSame(1, PasswordResetToken::where('id_user', $user->id)
+            ->where('token_hash', hash('sha256', $token))
+            ->count());
+    }
+
+    public function test_unknown_email_gets_same_answer_and_no_mail(): void
+    {
+        Mail::fake();
+
+        $this->from(route('forgot-password'))
+            ->post(route('password.email'), ['email' => 'nobody-here@example.test'])
+            ->assertRedirect(route('forgot-password'))
+            ->assertSessionHas('status', 'If that e-mail has an account, we sent it a reset link :)');
+
+        Mail::assertNothingSent();
     }
 }

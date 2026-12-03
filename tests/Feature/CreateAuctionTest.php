@@ -38,7 +38,17 @@ class CreateAuctionTest extends TestCase
         $this->actingAs(User::findOrFail(3))
             ->get(route('auctions.create'))
             ->assertOk()
-            ->assertSee('name="id_category"', false);
+            ->assertSee('name="id_category"', false)
+            ->assertSee('placeholder="e.g. Vintage camera"', false)
+            ->assertSee('placeholder="Describe the auction and its terms"', false)
+            ->assertSee('id="end_date-hint"', false)
+            ->assertSee('id="start_price-hint"', false)
+            ->assertSee('id="min_increment-hint"', false)
+            ->assertSee('id="reserve_price-hint"', false)
+            ->assertSee('id="buy_now_price-hint"', false)
+            ->assertSee('placeholder="e.g. Seiko wristwatch"', false)
+            ->assertSee('placeholder="Describe item condition and features"', false)
+            ->assertSee('Choose…');
     }
 
     public function test_user_creates_auction_and_item(): void

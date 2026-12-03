@@ -15,6 +15,7 @@ class AuctionBidTest extends TestCase
     use DatabaseTransactions;
 
     private User $owner;
+
     private Auction $auction;
 
     protected function setUp(): void
@@ -54,7 +55,7 @@ class AuctionBidTest extends TestCase
             ->assertSee('Zorblax lamp')
             ->assertSee('100.00€ by Quixelmop Bidder')
             ->assertSee(route('login'))
-            ->assertDontSee(route('auctions.bid', $this->auction));
+            ->assertDontSee('name="amount"', false);
 
         $this->actingAs(User::factory()->member()->create())
             ->get(route('auctions.show', $this->auction))
@@ -62,6 +63,16 @@ class AuctionBidTest extends TestCase
             ->assertSee('Minimum bid: 110.00€');
 
         $this->get('/auctions/99999')->assertNotFound();
+    }
+
+    public function test_member_sees_bid_amount_help(): void
+    {
+        $this->actingAs(User::factory()->member()->create())
+            ->get(route('auctions.show', $this->auction))
+            ->assertOk()
+            ->assertSee('name="amount"', false)
+            ->assertSee('id="amount-hint"', false)
+            ->assertSee('Enter a bid of at least €100.00.');
     }
 
     // R301: guest is sent to the login page and no bid is saved

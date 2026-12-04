@@ -60,3 +60,25 @@
         @apply rounded bg-red-700 px-4 py-2 text-white hover:bg-red-800;
     }
 }
+
+/* Home category marquee: pauses on hover/focus (WCAG 2.2.2), static list for reduced motion */
+@keyframes marquee {
+    to { transform: translateX(-50%); }
+}
+@layer components {
+    .marquee-track {
+        animation: marquee 40s linear infinite;
+    }
+    .marquee:hover .marquee-track, .marquee:focus-within .marquee-track {
+        animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .marquee-track {
+            @apply w-auto flex-wrap justify-center gap-y-2 px-6;
+            animation: none;
+        }
+        .marquee-track [aria-hidden] {
+            @apply hidden;
+        }
+    }
+}

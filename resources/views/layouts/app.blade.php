@@ -59,7 +59,7 @@
         <footer class="px-6 py-4 text-center text-sm">
             <nav class="flex justify-center py-6 gap-6">
                 <a href="{{route('login')}}" class="btn">FAQ</a>
-                <a href="{{route('login')}}" class="btn">Contact Us</a>
+                <a href="{{ route('contacts') }}" class="btn">Contact Us</a>    {{-- US31 --}}
                 <a href="{{ route('features') }}" class="btn">Main Features</a>
             </nav>
             <p> © Yabe² Auction Platform</p>

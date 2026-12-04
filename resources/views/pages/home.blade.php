@@ -6,7 +6,8 @@
 
     <div class="flex flex-wrap justify-evenly gap-7 px-6 py-4">
         @foreach($categories as $category)
-            <a href="{{route('login')}}" class="btn">
+            {{-- Pastel accents, same rotation as the auction tiles --}}
+            <a href="{{route('login')}}" @class(['rounded-full px-4 py-2 text-neutral-900 hover:underline', ['bg-accent-1', 'bg-accent-2', 'bg-accent-3'][$loop->index % 3]])>
                 {{ $category->name }}
             </a>
         @endforeach

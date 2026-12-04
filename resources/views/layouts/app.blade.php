@@ -37,12 +37,15 @@
                 @endguest
             </nav>
             @auth
-                {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit">Logout</button>
-                </form>
-                <span>{{ Auth::user()->name }}</span>
+                {{-- One flex item, so the name and Logout stay together when the header wraps --}}
+                <div class="flex items-center gap-4">
+                    <span>{{ Auth::user()->name }}</span>
+                    {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="hover:underline">Logout</button>
+                    </form>
+                </div>
             @endauth
         </header>
 

@@ -14,11 +14,11 @@
 
     <section class="mx-auto max-w-6xl px-4 py-10 text-center">
     <h1 class="text-5xl md:text-8xl">
-        <span class="text-sky-300">Y</span>
-        <span class="text-pink-200">a</span>
-        <span class="text-amber-300">b</span>
-        <span class="text-pink-200">e</span>
-        <span class="text-sky-300">²</span>
+        <span class="text-accent-1-strong">Y</span>
+        <span class="text-accent-2-strong">a</span>
+        <span class="text-accent-3-strong">b</span>
+        <span class="text-accent-2-strong">e</span>
+        <span class="text-accent-1-strong">²</span>
     </h1>
     <p class="mt-4 text-sm">Going once, going twice, yours.</p>
 

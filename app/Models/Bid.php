@@ -14,6 +14,11 @@ class Bid extends Model
 
     protected $fillable = ['amount', 'id_auction', 'id_bidder'];
 
+    public function auction(): BelongsTo
+    {
+        return $this->belongsTo(Auction::class, 'id_auction');
+    }
+
     public function bidder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_bidder');

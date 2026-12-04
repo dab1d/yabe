@@ -75,4 +75,15 @@ class UserController extends Controller
             'auctions' => $user->auctions()->latest('start_date')->get(),
         ]);
     }
+
+    public function myBids(User $user): View
+    {
+        return view('users.bids', [
+            'bids' => $user->bids()
+                ->with('auction')
+                ->orderByDesc('bid_date')
+                ->orderByDesc('id')
+                ->get(),
+        ]);
+    }
 }

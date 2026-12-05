@@ -6,7 +6,7 @@
 
     <div class="flex flex-wrap justify-evenly gap-7 px-6 py-4">
         @foreach($categories as $category)
-            <a href="{{route('login')}}" class="btn">
+            <a href="{{ route('home', ['category' => $category->id]) }}#auctions" class="btn">
                 {{ $category->name }}
             </a>
         @endforeach
@@ -31,6 +31,53 @@
         @if ($q)
             <a href="{{ route('home') }}" class="text-sm text-neutral-600 underline hover:text-neutral-900">Clear search</a>
         @endif
+
+        {{-- US16: filters combine with the search (same GET form) --}}
+        <fieldset class="mx-auto mt-6 flex max-w-3xl flex-wrap items-end justify-center gap-4 text-sm">
+            <legend class="sr-only">Filter auctions</legend>
+
+            <label class="flex flex-col gap-1">
+                Category
+                <select name="category" class="rounded border border-neutral-300 px-3 py-2">
+                    <option value="">All categories</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}" @selected(($filters['category'] ?? null) == $category->id)>{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+
+            <label class="flex flex-col gap-1">
+                Min price (€)
+                <input type="number" name="min_price" min="0" step="0.01" value="{{ $filters['min_price'] ?? '' }}"
+                       class="w-28 rounded border border-neutral-300 px-3 py-2">
+            </label>
+
+            <label class="flex flex-col gap-1">
+                Max price (€)
+                <input type="number" name="max_price" min="0" step="0.01" value="{{ $filters['max_price'] ?? '' }}"
+                       class="w-28 rounded border border-neutral-300 px-3 py-2">
+            </label>
+
+            <label class="flex flex-col gap-1">
+                Status
+                <select name="status" class="rounded border border-neutral-300 px-3 py-2">
+                    @foreach ($statuses as $status)
+                        <option value="{{ $status }}" @selected(($filters['status'] ?? 'active') === $status)>{{ ucfirst($status) }}</option>
+                    @endforeach
+                </select>
+            </label>
+
+            <button type="submit" class="btn">Apply filters</button>
+            <a href="{{ route('home', ['q' => $q]) }}" class="text-neutral-600 underline hover:text-neutral-900">Clear filters</a>
+        </fieldset>
+
+        @if ($errors->any())
+            <ul class="mt-4 text-sm text-red-600" role="alert">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        @endif
     </form>
 
     @if ($q && $auctions->isNotEmpty())
@@ -52,13 +99,15 @@
             <x-auction-card
                 :id="$a->id"
                 :title="$a->title"
-                :price="$a->start_price . '€'"
+                :price="($a->highestBid?->amount ?? $a->start_price) . '€'"
                 :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
                 :exact="(bool) $a->exact_match"
             />
         @empty
             @if ($q)
                 <p role="status">No auctions found for “{{ $q }}”.</p>
+            @elseif (array_filter($filters))
+                <p role="status">No auctions match the selected filters.</p>
             @else
                 <p>No active auctions found.</p>
             @endif

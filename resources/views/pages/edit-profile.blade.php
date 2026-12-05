@@ -18,4 +18,27 @@
 
     <button type="submit" class="btn">Save Changes</button>
 </form>
+
+{{-- US04: account deletion (BR09) --}}
+@can('delete', $user)
+    <section aria-labelledby="delete-account-title" class="mt-10">
+        <h2 id="delete-account-title">Delete account</h2>
+        <p>Your name, e-mail, password and profile picture are erased, and your followed auctions, automatic bids, notifications and credit balance are removed.</p>
+        <p>Your bids, auctions, reviews, reports and transactions stay on the platform, shown as "Deleted user". This cannot be undone.</p>
+        <p>You cannot delete your account while you have active auctions.</p>
+
+        @error('delete_account')
+            <p class="error" role="alert">{{ $message }}</p>
+        @enderror
+
+        <form method="POST" action="{{ route('users.destroy', $user) }}" class="form">
+            @csrf
+            @method('DELETE')
+
+            <x-input name="delete_password" label="Current Password" type="password" placeholder="Required to delete your account" required autocomplete="current-password" />
+
+            <button type="submit" class="btn">Delete my account</button>
+        </form>
+    </section>
+@endcan
 @endsection

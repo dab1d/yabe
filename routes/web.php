@@ -83,4 +83,9 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('user')
             ->name('users.update');
     });
+
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])   // US04
+        ->middleware('can:delete,user')
+        ->whereNumber('user')
+        ->name('users.destroy');
 });

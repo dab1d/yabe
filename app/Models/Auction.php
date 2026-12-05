@@ -19,10 +19,20 @@ class Auction extends Model
     protected $table = 'auction';
     public $timestamps = false;
 
-    // Only active auctions are listed and searched; ended ones stay reachable by URL (AuctionController::ensurePublic).
-    public function scopeListed(Builder $query): void
+    // Draft and stopped auctions are never shown to the public.
+    public const PUBLIC_STATUSES = ['active', 'ended'];
+
+    // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
+    private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
+
+    // US16: category, price range and status filters (only active auctions when no status is given).
+    public function scopeFilter(Builder $query, array $filters): void
     {
-        $query->where('auction.status', 'active');
+        // plain comparison on auction.status, so the (status, end_date) index can be used
+        $query->where('auction.status', $filters['status'] ?? 'active')
+            ->when($filters['category'] ?? null, fn ($q, $id) => $q->whereHas('item', fn ($item) => $item->where('id_category', $id)))
+            ->when($filters['min_price'] ?? null, fn ($q, $min) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$min]))
+            ->when($filters['max_price'] ?? null, fn ($q, $max) => $q->whereRaw(self::CURRENT_PRICE . ' <= ?', [$max]));
     }
 
     // A sale is an ended auction with a winning bid.

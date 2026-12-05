@@ -157,7 +157,7 @@ class AuctionController extends Controller
 
     private function ensurePublic(Auction $auction): void
     {
-        abort_unless(in_array($auction->status, ['active', 'ended'], true), 404);
+        abort_unless(in_array($auction->status, Auction::PUBLIC_STATUSES, true), 404);
     }
 
     private function bidsFor(Auction $auction): Collection

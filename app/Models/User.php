@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class User extends Authenticatable
@@ -66,6 +68,44 @@ class User extends Authenticatable
     public function bids(): HasMany
     {
         return $this->hasMany(Bid::class, 'id_bidder');
+    }
+
+    public function autoBids(): HasMany
+    {
+        return $this->hasMany(AutoBid::class, 'id_user');
+    }
+
+    public function followedAuctions(): BelongsToMany
+    {
+        return $this->belongsToMany(Auction::class, 'follow_auction', 'id_user', 'id_auction');
+    }
+
+    // US04 / BR09 (TRAN10): anonymizes instead of deleting, so bids, auctions, reviews, reports and
+    // transactions keep their history under "Deleted user". False while the user has active auctions.
+    public function deleteAccount(): bool
+    {
+        return $this->getConnection()->transaction(function (): bool {
+            if ($this->auctions()->where('status', 'active')->exists()) {
+                return false;
+            }
+
+            // ON DELETE CASCADE doesn't cover these: the authenticated_user row is kept
+            $this->autoBids()->delete();
+            $this->followedAuctions()->detach();
+            PasswordResetToken::where('id_user', $this->id)->delete();
+            $this->authenticatedUser()->update(['credit_balance' => 0]);
+            // shortcut: notifications stay; once US32 (ltorrao/32) is merged, add $this->notifications()->delete()
+
+            $this->update([
+                'name' => 'Deleted user',
+                'email' => "deleted-{$this->id}@deleted.invalid", // email is NOT NULL UNIQUE
+                'password_hash' => Str::random(64), // hashed by the cast: nobody can log in
+                'google_id' => null,
+                'profile_picture' => null,
+            ]);
+
+            return true;
+        });
     }
 
     public function reviewStats(): array

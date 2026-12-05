@@ -6,13 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    // Laravel's Notifiable was removed: it defines notifications() for its own table, which this schema doesn't have.
+    use HasFactory;
 
     protected $table = 'users';
 
@@ -66,6 +66,12 @@ class User extends Authenticatable
     public function bids(): HasMany
     {
         return $this->hasMany(Bid::class, 'id_bidder');
+    }
+
+    // US32: newest first, the order of the notification_user_idx index.
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'id_user')->latestFirst();
     }
 
     public function reviewStats(): array

@@ -18,4 +18,15 @@
 
     <button type="submit" class="btn">Save Changes</button>
 </form>
+
+<h2>Change Password</h2>
+<form method="POST" action="{{ route('users.password-reset', $user) }}" class="form">
+    @csrf
+
+    <x-input name="current_password" label="Current Password" type="password" placeholder="Enter your current password" required autocomplete="current-password" />
+    <x-input name="password" label="New Password" type="password" placeholder="At least 4 characters" required autocomplete="new-password" />
+    <x-input name="password_confirmation" label="Confirm New Password" type="password" placeholder="Enter the new password again" required autocomplete="new-password" />
+
+    <button type="submit" class="btn">Change Password</button>
+</form>
 @endsection

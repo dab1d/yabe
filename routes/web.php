@@ -82,5 +82,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/users/{user}', [UserController::class, 'update'])
             ->whereNumber('user')
             ->name('users.update');
+        Route::post('/users/{user}/password-reset', [UserController::class, 'resetPassword'])
+            ->whereNumber('user')
+            ->name('users.password-reset');
     });
 });

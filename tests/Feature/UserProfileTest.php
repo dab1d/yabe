@@ -39,6 +39,34 @@ class UserProfileTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_guest_is_redirected_from_password_change(): void
+    {
+        $user = User::findOrFail(3);
+
+        $this->post(route('users.password-reset', $user), [
+            'current_password' => '1234',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertRedirect('/login');
+    }
+
+    public function test_another_user_cannot_change_the_password(): void
+    {
+        $owner = User::findOrFail(3);
+        $another = User::findOrFail(4);
+        $originalHash = $owner->password_hash;
+
+        $this->actingAs($another)
+            ->post(route('users.password-reset', $owner), [
+                'current_password' => '1234',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame($originalHash, $owner->fresh()->password_hash);
+    }
+
     public function test_owner_can_view_edit_profile_form(): void
     {
         $user = User::findOrFail(3);
@@ -50,6 +78,7 @@ class UserProfileTest extends TestCase
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="profile_picture"', false)
+            ->assertSee(route('users.password-reset', $user), false)
             ->assertSee('name="current_password"', false)
             ->assertSee('placeholder="Your full name"', false)
             ->assertSee('placeholder="you@example.com"', false)
@@ -57,6 +86,39 @@ class UserProfileTest extends TestCase
             ->assertSee('placeholder="Leave blank to keep current password"', false)
             ->assertSee('placeholder="Enter the new password again"', false)
             ->assertSee('placeholder="Required to change email or password"', false);
+    }
+
+    public function test_owner_can_change_password_with_current_password(): void
+    {
+        $user = User::findOrFail(3);
+
+        $this->actingAs($user)
+            ->post(route('users.password-reset', $user), [
+                'current_password' => '1234',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertRedirect(route('users.edit', $user));
+
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
+    }
+
+    public function test_invalid_password_change_returns_errors_without_changing_password(): void
+    {
+        $user = User::findOrFail(3);
+        $originalHash = $user->password_hash;
+
+        $this->actingAs($user)
+            ->from(route('users.edit', $user))
+            ->post(route('users.password-reset', $user), [
+                'current_password' => 'incorrect',
+                'password' => 'abc',
+                'password_confirmation' => 'different',
+            ])
+            ->assertRedirect(route('users.edit', $user))
+            ->assertSessionHasErrors(['current_password', 'password']);
+
+        $this->assertSame($originalHash, $user->fresh()->password_hash);
     }
 
     public function test_owner_can_update_profile_and_password(): void

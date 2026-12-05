@@ -69,6 +69,21 @@ class UserController extends Controller
             ->with('success', 'Profile updated successfully.');
     }
 
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => User::accountRules()['password'],
+        ]);
+
+        $user->update(['password_hash' => $validated['password']]);
+        $request->session()->regenerate();
+
+        return redirect()
+            ->route('users.edit', $user)
+            ->with('success', 'Password updated successfully.');
+    }
+
     public function myAuctions(User $user): View
     {
         return view('auctions.myAuctions', [

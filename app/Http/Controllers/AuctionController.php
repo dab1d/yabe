@@ -36,7 +36,20 @@ class AuctionController extends Controller
         return view('auctions.show', [
             'auction' => $auction,
             'bids' => $this->bidsFor($auction),
+            'isFollowing' => $auction->isFollowedBy(Auth::user()),
         ]);
+    }
+
+    public function follow(Auction $auction): RedirectResponse
+    {
+        Auth::user()->followedAuctions()->syncWithoutDetaching([$auction->id]);
+        return redirect()->route('auctions.show', $auction);
+    }
+
+    public function unfollow(Auction $auction): RedirectResponse
+    {
+        Auth::user()->followedAuctions()->detach($auction->id);
+        return redirect()->route('auctions.show', $auction);
     }
 
     // US41: the bid triggers (BR01, BR04, BR07) do the other checks
@@ -59,7 +72,9 @@ class AuctionController extends Controller
                     return 'You are already the highest bidder.';
                 }
 
-                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
+                $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
+
+                $this->notifyFollowersOfBid($auction, $bid->id, Auth::id());
             });
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e) ?? throw $e;
@@ -99,7 +114,11 @@ class AuctionController extends Controller
 
     public function destroy(Auction $auction) : RedirectResponse
     {
-        $auction->delete();
+        DB::transaction(function () use ($auction) {
+            $this->notifyFollowersOfDeletion($auction);
+            $auction->delete();
+        });
+
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }
 
@@ -166,5 +185,41 @@ class AuctionController extends Controller
             ->orderBy('bid_date')
             ->orderBy('id')
             ->get(['id', 'amount', 'bid_date']);
+    }
+
+    // US42: the owner is notified by the notify_new_bid trigger; followers are notified here.
+    private function notifyFollowersOfBid(Auction $auction, int $bidId, int $bidderId): void
+    {
+        foreach ($auction->followers()->whereKeyNot($bidderId)->pluck('users.id') as $followerId) {
+            $notificationId = DB::table('notification')->insertGetId([
+                'message' => 'A new bid was placed on ' . $auction->title . '.',
+                'is_read' => false,
+                'type' => 'newBid',
+                'id_user' => $followerId,
+            ]);
+
+            DB::table('bid_notification')->insert([
+                'id_notification' => $notificationId,
+                'id_bid' => $bidId,
+            ]);
+        }
+    }
+
+    // US42: followers are told before the auction (and their follow rows) are deleted.
+    private function notifyFollowersOfDeletion(Auction $auction): void
+    {
+        foreach ($auction->followers()->pluck('users.id') as $followerId) {
+            $notificationId = DB::table('notification')->insertGetId([
+                'message' => 'The auction "' . $auction->title . '" you followed was removed.',
+                'is_read' => false,
+                'type' => 'followedDeleted',
+                'id_user' => $followerId,
+            ]);
+
+            DB::table('auction_notification')->insert([
+                'id_notification' => $notificationId,
+                'id_auction' => $auction->id,
+            ]);
+        }
     }
 }

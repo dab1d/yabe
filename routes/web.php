@@ -62,6 +62,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:bid,auction')
         ->whereNumber('auction')
         ->name('auctions.bid');
+    Route::post('/auctions/{auction}/follow', [AuctionController::class, 'follow'])
+        ->middleware('can:follow,auction')
+        ->whereNumber('auction')
+        ->name('auctions.follow');
+    Route::delete('/auctions/{auction}/follow', [AuctionController::class, 'unfollow'])
+        ->middleware('can:unfollow,auction')
+        ->whereNumber('auction')
+        ->name('auctions.unfollow');
     Route::post('/auctions/{auction}/reports', [ReportController::class, 'store'])
         ->middleware('can:report,auction')
         ->whereNumber('auction')

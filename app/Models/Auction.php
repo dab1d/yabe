@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Auction extends Model
 {
@@ -126,6 +127,16 @@ class Auction extends Model
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follow_auction', 'id_auction', 'id_user');
+    }
+
+    public function isFollowedBy(?User $user): bool
+    {
+        return $user !== null && $this->followers()->whereKey($user->id)->exists();
     }
 
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.

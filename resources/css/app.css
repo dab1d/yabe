@@ -8,6 +8,11 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: Georgia, 'Times New Roman', serif;
+
+    /* Brand accents: tiles, category links and the "Yabe²" logotype (exempt from WCAG 1.4.3 contrast) */
+    --color-accent-1: var(--color-sky-300);
+    --color-accent-2: var(--color-pink-200);
+    --color-accent-3: var(--color-amber-300);
 }
 
 /* Estilo comum a todas as páginas */
@@ -21,6 +26,10 @@
     }
     h1, h2, h3 {
         @apply font-serif;
+    }
+    /* Visible keyboard focus on links, buttons and inputs (TR.04) */
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-neutral-900;
     }
 }
 
@@ -40,5 +49,33 @@
     }
     .btn {
         @apply rounded bg-neutral-900 px-4 py-2 text-white hover:bg-neutral-700;
+    }
+    .btn-secondary {
+        @apply rounded border border-neutral-900 px-4 py-2 text-neutral-900 hover:bg-neutral-100;
+    }
+    .btn-danger {
+        @apply rounded bg-red-700 px-4 py-2 text-white hover:bg-red-800;
+    }
+}
+
+/* Home category marquee: pauses on hover/focus (WCAG 2.2.2), static list for reduced motion */
+@keyframes marquee {
+    to { transform: translateX(-50%); }
+}
+@layer components {
+    .marquee-track {
+        animation: marquee 40s linear infinite;
+    }
+    .marquee:hover .marquee-track, .marquee:focus-within .marquee-track {
+        animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .marquee-track {
+            @apply w-auto flex-wrap justify-center gap-y-2 px-6;
+            animation: none;
+        }
+        .marquee-track [aria-hidden] {
+            @apply hidden;
+        }
     }
 }

@@ -31,6 +31,9 @@
                     <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
                     <a href="{{ route('users.notifications', Auth::id()) }}">Notifications</a>   {{-- US32 --}}
                     <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
+                    @can('admin', App\Models\User::class)
+                        <a href="{{ route('admin.index') }}">Admin</a>      {{-- M05 --}}
+                    @endcan
                 @endauth
                 @guest
                     <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}

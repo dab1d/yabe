@@ -58,6 +58,17 @@ class User extends Authenticatable
         return $this->authenticatedUser()->exists();
     }
 
+    public function admin(): HasOne
+    {
+        return $this->hasOne(Admin::class, 'id_user');
+    }
+
+    // M05: admins are rows in the admin table
+    public function isAdmin(): bool
+    {
+        return $this->admin()->exists();
+    }
+
     public function auctions(): HasMany
     {
         return $this->hasMany(Auction::class, 'id_owner');

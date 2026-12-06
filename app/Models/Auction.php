@@ -42,6 +42,12 @@ class Auction extends Model
         $query->where('status', 'ended')->whereNotNull('id_winning_bid');
     }
 
+    // Whether anyone can open the auction page; stopped and other auctions answer 404.
+    public function isPublic(): bool
+    {
+        return in_array($this->status, self::PUBLIC_STATUSES, true);
+    }
+
     // US13: "#1" or "AUC-1" is always a search by code.
     private static function isExplicitCode(string $q): bool
     {

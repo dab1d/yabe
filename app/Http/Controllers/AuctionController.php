@@ -39,6 +39,18 @@ class AuctionController extends Controller
         ]);
     }
 
+    public function follow(Auction $auction): RedirectResponse
+    {
+        Auth::user()->followedAuctions()->syncWithoutDetaching([$auction->id]);
+        return redirect()->route('auctions.show', $auction);
+    }
+
+    public function unfollow(Auction $auction): RedirectResponse
+    {
+        Auth::user()->followedAuctions()->detach($auction->id);
+        return redirect()->route('auctions.show', $auction);
+    }
+
     // US41: the bid triggers (BR01, BR04, BR07) do the other checks
     public function bid(Request $request, Auction $auction): RedirectResponse
     {

@@ -71,8 +71,24 @@ class UserController extends Controller
 
     public function myAuctions(User $user): View
     {
-        return view('auctions.myAuctions', [
-            'auctions' => $user->auctions()->latest('start_date')->get(),
+        return view('auctions.list', [
+            'auctions' => $user->auctions()->with('highestBid')->latest('start_date')->get(),
+            'title' => 'My auctions',
+            'empty' => 'You have not created any auctions yet.',
+        ]);
+    }
+
+    public function followedAuctions(User $user): View
+    {
+        return view('auctions.list', [
+            'auctions' => $user->followedAuctions()
+                ->with('highestBid')
+                ->public()
+                ->orderBy('auction.end_date')
+                ->orderBy('auction.id')
+                ->get(),
+            'title' => 'Followed auctions',
+            'empty' => 'You are not following any auctions yet.',
         ]);
     }
 

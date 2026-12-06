@@ -62,6 +62,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:bid,auction')
         ->whereNumber('auction')
         ->name('auctions.bid');
+    Route::post('/auctions/{auction}/follow', [AuctionController::class, 'follow'])
+        ->middleware('can:follow,auction')
+        ->whereNumber('auction')
+        ->name('auctions.follow');
+    Route::delete('/auctions/{auction}/follow', [AuctionController::class, 'unfollow'])
+        ->middleware('can:unfollow,auction')
+        ->whereNumber('auction')
+        ->name('auctions.unfollow');
     Route::post('/auctions/{auction}/reports', [ReportController::class, 'store'])
         ->middleware('can:report,auction')
         ->whereNumber('auction')
@@ -85,6 +93,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/users/{user}/notifications', [NotificationController::class, 'index'])   // US32
             ->whereNumber('user')
             ->name('users.notifications');
+        Route::get('/users/{user}/followed-auctions', [UserController::class, 'followedAuctions'])
+            ->whereNumber('user')
+            ->name('users.followedAuctions');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])
             ->whereNumber('user')
             ->name('users.edit');

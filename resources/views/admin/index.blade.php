@@ -2,28 +2,31 @@
 
 @section('title', 'Admin')
 
+{{-- Entry points of the admin area (EAP M05). Per-user actions (view, edit, block, delete,
+     permissions) live on each user's page, reached from "Find users". --}}
 @section('content')
-<h1>Admin</h1>
+<section class="mx-auto max-w-5xl px-4 py-10">
+    <h1 class="text-3xl">Admin</h1>
+    <p class="mt-2 text-neutral-600">Manage the platform's users and auctions.</p>
 
-{{-- Placeholder: each item becomes a link in the MR of its user story, once its route exists. --}}
-<section aria-labelledby="admin-users-title">
-    <h2 id="admin-users-title">Users</h2>
-    <ul>
-        <li>Search users (US17)</li>
-        <li>View user details (US18)</li>
-        <li>Create a user account (US19)</li>
-        <li>Edit a user account (US20)</li>
-        <li>Block / unblock a user (US21, US22)</li>
-        <li>Delete a user account (US23)</li>
-        <li>Create an admin account (US24)</li>
-        <li>Manage admin permissions (US25)</li>
-    </ul>
-</section>
+    <h2 class="mt-10 text-xl">Users</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {{-- US17–US23, US25 --}}
+        <x-admin-card route="admin.users.index" title="Find users" color="bg-accent-1">
+            Search accounts, then view, edit, block or delete them.
+        </x-admin-card>
+        {{-- US19, US24 --}}
+        <x-admin-card route="admin.users.create" title="Create account" color="bg-accent-2">
+            Create a member or an administrator account.
+        </x-admin-card>
+    </div>
 
-<section aria-labelledby="admin-auctions-title">
-    <h2 id="admin-auctions-title">Auctions</h2>
-    <ul>
-        <li>Manage auctions (US59)</li>
-    </ul>
+    <h2 class="mt-10 text-xl">Auctions</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {{-- US59 --}}
+        <x-admin-card route="admin.auctions.index" title="Manage auctions" color="bg-accent-3">
+            Review auctions and stop the ones that break the rules.
+        </x-admin-card>
+    </div>
 </section>
 @endsection

@@ -28,7 +28,29 @@ class AdminAreaTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('admin.index'))
             ->assertOk()
-            ->assertViewIs('admin.index');
+            ->assertViewIs('admin.index')
+            ->assertSeeInOrder(['Find users', 'Create account', 'Manage auctions'])
+            // none of the entry routes exists yet, so no card is a link
+            ->assertSee('Coming soon')
+            ->assertDontSee('href="'.url('/admin/users').'"', false);
+    }
+
+    // admins can't bid (BR.101), so the navbar hides "My bids" from them
+    public function test_my_bids_link_is_only_shown_to_members(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $member = User::factory()->member()->create();
+
+        $this->actingAs($admin)
+            ->get(route('home'))
+            ->assertDontSee('href="'.route('users.bids', $admin).'"', false);
+
+        // AuthenticateSession would log out a second user on the same session
+        $this->flushSession();
+
+        $this->actingAs($member)
+            ->get(route('home'))
+            ->assertSee('href="'.route('users.bids', $member).'"', false);
     }
 
     public function test_navbar_link_is_only_shown_to_admins(): void

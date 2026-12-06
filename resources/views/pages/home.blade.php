@@ -4,21 +4,29 @@
 
 @section('content')
 
-    <div class="flex flex-wrap justify-evenly gap-7 px-6 py-4">
-        @foreach($categories as $category)
-            <a href="{{ route('home', ['category' => $category->id]) }}#auctions" class="btn">
-                {{ $category->name }}
-            </a>
-        @endforeach
-    </div>
+    {{-- Category marquee: 4 copies so half the track is always wider than the screen; the track slides -50% and loops.
+         Copies 2-4 are aria-hidden/untabbable so screen readers and the keyboard see each category once. --}}
+    <nav aria-label="Categories" class="marquee overflow-hidden py-4">
+        <div class="marquee-track flex w-max">
+            @foreach ([false, true, true, true] as $isCopy)
+                @foreach($categories as $category)
+                    {{-- mr-7, not gap: keeps the two halves equal so the loop doesn't jump --}}
+                    <a href="{{ route('home', ['category' => $category->id]) }}#auctions" @if ($isCopy) aria-hidden="true" tabindex="-1" @endif
+                       @class(['mr-7 shrink-0 rounded-md px-4 py-2 text-neutral-900 hover:underline', ['bg-accent-1/40', 'bg-accent-2/40', 'bg-accent-3/40'][$loop->index % 3]])>
+                        {{ $category->name }}
+                    </a>
+                @endforeach
+            @endforeach
+        </div>
+    </nav>
 
     <section class="mx-auto max-w-6xl px-4 py-10 text-center">
     <h1 class="text-5xl md:text-8xl">
-        <span class="text-sky-300">Y</span>
-        <span class="text-pink-200">a</span>
-        <span class="text-amber-300">b</span>
-        <span class="text-pink-200">e</span>
-        <span class="text-sky-300">²</span>
+        <span class="text-accent-1">Y</span>
+        <span class="text-accent-2">a</span>
+        <span class="text-accent-3">b</span>
+        <span class="text-accent-2">e</span>
+        <span class="text-accent-1">²</span>
     </h1>
     <p class="mt-4 text-sm">Going once, going twice, yours.</p>
 

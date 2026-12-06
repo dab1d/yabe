@@ -1,7 +1,7 @@
 {{-- Color square with the title's initial: <x-auction-tile :id="..." :title="..." class="size-40" /> --}}
 @props(['id', 'title', 'color' => null])
 @php
-    $palette = ['bg-amber-300', 'bg-sky-300', 'bg-pink-200'];
+    $palette = ['bg-accent-3', 'bg-accent-1', 'bg-accent-2'];
     $color ??= $palette[$id % count($palette)];
 @endphp
 

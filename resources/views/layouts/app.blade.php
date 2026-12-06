@@ -17,35 +17,39 @@
         @stack('scripts')
     </head>
     <body class="flex min-h-screen flex-col">
-        <main class="flex-1">
-            <header class="flex items-center justify-between px-6 py-4 text-sm">
-                <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
-                <nav class="flex gap-6">
-                    <a href="{{ route('home') }}#auctions">Auctions</a>      {{-- US35 --}}
-                    <a href="{{ route('about') }}">About</a>        {{-- US29 --}}
-                    <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
-                    @auth
-                        @can('create', App\Models\Auction::class)
-                            <a href="{{ route('auctions.create') }}">Create Auction</a>
-                            <a href="{{ route('auctions.myAuctions', Auth::id()) }}">My auctions</a>   {{-- US40 --}}
-                        @endcan
-                        <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
-                    @endauth
-                    @guest
-                        <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
-                        <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}
-                    @endguest
-                </nav>
+        <header class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
+            <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
+            <nav class="flex flex-wrap gap-x-6 gap-y-2 [&_a]:hover:underline">
+                <a href="{{ route('home') }}#auctions">Auctions</a>      {{-- US35 --}}
+                <a href="{{ route('about') }}">About</a>        {{-- US29 --}}
+                <a href="{{ route('home') }}#q">Search</a>        {{-- US37 --}}
                 @auth
+                    @can('create', App\Models\Auction::class)
+                        <a href="{{ route('auctions.create') }}">Create Auction</a>
+                        <a href="{{ route('auctions.myAuctions', Auth::id()) }}">My auctions</a>   {{-- US40 --}}
+                    @endcan
+                    <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
+                    <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
+                @endauth
+                @guest
+                    <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
+                    <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}
+                @endguest
+            </nav>
+            @auth
+                {{-- One flex item, so the name and Logout stay together when the header wraps --}}
+                <div class="flex items-center gap-4">
+                    <span>{{ Auth::user()->name }}</span>
                     {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit">Logout</button>
+                        <button type="submit" class="hover:underline">Logout</button>
                     </form>
-                    <span>{{ Auth::user()->name }}</span>
-                @endauth
-            </header>
+                </div>
+            @endauth
+        </header>
 
+        <main class="flex-1">
             <section id="content">
                 {{-- Flash message set on redirect (e.g., ->withSuccess('...')) --}}
                 @if (session('success'))
@@ -57,9 +61,9 @@
         </main>
         <footer class="px-6 py-4 text-center text-sm">
             <nav class="flex justify-center py-6 gap-6">
-                <a href="{{route('login')}}" class="btn">FAQ</a>
-                <a href="{{route('login')}}" class="btn">Contact Us</a>
-                <a href="{{route('login')}}" class="btn">Main Features</a>
+                <a href="{{route('login')}}" class="hover:underline">FAQ</a>
+                <a href="{{ route('contacts') }}" class="hover:underline">Contact Us</a>    {{-- US31 --}}
+                <a href="{{ route('features') }}" class="hover:underline">Main Features</a>
             </nav>
             <p> © Yabe² Auction Platform</p>
         </footer>

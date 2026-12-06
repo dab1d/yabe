@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuctionController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 // Public pages
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::view('/about', 'pages.about')->name('about');
+Route::view('/features', 'pages.features')->name('features');
+Route::view('/contacts', 'pages.contacts')->name('contacts');   // US31
 
 // Public auction pages
 Route::get('/auctions/{auction}', [AuctionController::class, 'show'])
@@ -30,6 +33,11 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'authenticate'])
         ->middleware('throttle:5,1');
+
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showForgotPasswordForm'])->name('forgot-password');
+    Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->name('password.update');
 
     Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'register']);
@@ -65,6 +73,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/users/{user}/auctions', [UserController::class, 'myAuctions'])
             ->whereNumber('user')
             ->name('auctions.myAuctions');
+        Route::get('/users/{user}/bids', [UserController::class, 'myBids'])
+            ->whereNumber('user')
+            ->name('users.bids');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])
             ->whereNumber('user')
             ->name('users.edit');

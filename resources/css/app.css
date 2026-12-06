@@ -58,7 +58,7 @@
     }
 }
 
-/* Home category marquee: pauses on hover/focus (WCAG 2.2.2), static list for reduced motion */
+/* Home category marquee: pauses on hover/focus (WCAG 2.2.2) */
 @keyframes marquee {
     to { transform: translateX(-50%); }
 }
@@ -68,14 +68,5 @@
     }
     .marquee:hover .marquee-track, .marquee:focus-within .marquee-track {
         animation-play-state: paused;
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .marquee-track {
-            @apply w-auto flex-wrap justify-center gap-y-2 px-6;
-            animation: none;
-        }
-        .marquee-track [aria-hidden] {
-            @apply hidden;
-        }
     }
 }

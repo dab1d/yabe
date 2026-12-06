@@ -93,6 +93,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/users/{user}/notifications', [NotificationController::class, 'index'])   // US32
             ->whereNumber('user')
             ->name('users.notifications');
+        Route::get('/users/{user}/followed-auctions', [UserController::class, 'followedAuctions'])
+            ->whereNumber('user')
+            ->name('users.followedAuctions');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])
             ->whereNumber('user')
             ->name('users.edit');

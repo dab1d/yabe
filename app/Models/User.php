@@ -58,6 +58,12 @@ class User extends Authenticatable
         return $this->authenticatedUser()->exists();
     }
 
+    // M05: admins are rows in the admin table
+    public function isAdmin(): bool
+    {
+        return DB::table('admin')->where('id_user', $this->id)->exists();
+    }
+
     public function auctions(): HasMany
     {
         return $this->hasMany(Auction::class, 'id_owner');

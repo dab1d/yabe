@@ -19,16 +19,33 @@ class Auction extends Model
     protected $table = 'auction';
     public $timestamps = false;
 
-    // Only active auctions are listed and searched; ended ones stay reachable by URL (AuctionController::ensurePublic).
-    public function scopeListed(Builder $query): void
+    // Draft and stopped auctions are never shown to the public.
+    public const PUBLIC_STATUSES = ['active', 'ended'];
+
+    // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
+    private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
+
+    // US16: category, price range and status filters (only active auctions when no status is given).
+    public function scopeFilter(Builder $query, array $filters): void
     {
-        $query->where('auction.status', 'active');
+        // plain comparison on auction.status, so the (status, end_date) index can be used
+        $query->where('auction.status', $filters['status'] ?? 'active')
+            ->when($filters['category'] ?? null, fn ($q, $id) => $q->whereHas('item', fn ($item) => $item->where('id_category', $id)))
+            // isset, not truthiness: a price of "0" is a real filter
+            ->when(isset($filters['min_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$filters['min_price']]))
+            ->when(isset($filters['max_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' <= ?', [$filters['max_price']]));
     }
 
     // A sale is an ended auction with a winning bid.
     public function scopeSold(Builder $query): void
     {
         $query->where('status', 'ended')->whereNotNull('id_winning_bid');
+    }
+
+    // Whether anyone can open the auction page; stopped and other auctions answer 404.
+    public function isPublic(): bool
+    {
+        return in_array($this->status, self::PUBLIC_STATUSES, true);
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.
@@ -104,6 +121,12 @@ class Auction extends Model
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
+    }
+
+    // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.
+    public function currentPrice(): float
+    {
+        return (float) ($this->highestBid?->amount ?? $this->start_price);
     }
 
     // BR04: the first bid needs the start price, later ones the highest bid plus the increment

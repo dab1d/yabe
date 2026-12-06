@@ -7,14 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    // Laravel's Notifiable was removed: it defines notifications() for its own table, which this schema doesn't have.
+    use HasFactory;
 
     protected $table = 'users';
 
@@ -70,6 +70,11 @@ class User extends Authenticatable
         return $this->hasMany(Bid::class, 'id_bidder');
     }
 
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'id_user');
+    }
+
     public function autoBids(): HasMany
     {
         return $this->hasMany(AutoBid::class, 'id_user');
@@ -94,7 +99,7 @@ class User extends Authenticatable
             $this->followedAuctions()->detach();
             PasswordResetToken::where('id_user', $this->id)->delete();
             $this->authenticatedUser()->update(['credit_balance' => 0]);
-            // shortcut: notifications stay; once US32 (ltorrao/32) is merged, add $this->notifications()->delete()
+            $this->notifications()->delete(); // bid_notification / auction_notification rows cascade
 
             $this->update([
                 'name' => 'Deleted user',

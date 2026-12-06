@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Auction;
 use App\Models\AutoBid;
 use App\Models\Bid;
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -36,6 +37,7 @@ class AccountDeletionTest extends TestCase
         $bid = Bid::create(['amount' => $other->start_price, 'id_auction' => $other->id, 'id_bidder' => $this->user->id]);
         AutoBid::create(['max_amount' => $other->start_price + 50, 'id_user' => $this->user->id, 'id_auction' => $other->id]);
         $this->user->followedAuctions()->attach($other->id);
+        Notification::factory()->forAuction($other)->create(['id_user' => $this->user->id]);
         $oldEmail = $this->user->email;
 
         $this->deleteAccount($this->user, $this->user)->assertRedirect(route('home'));
@@ -48,6 +50,7 @@ class AccountDeletionTest extends TestCase
         $this->assertEquals(0, $this->user->authenticatedUser->credit_balance);
         $this->assertSame(0, $this->user->autoBids()->count());
         $this->assertSame(0, $this->user->followedAuctions()->count());
+        $this->assertSame(0, $this->user->notifications()->count());
         // the bid history stays (BR09)
         $this->assertSame($this->user->id, $bid->fresh()->id_bidder);
 

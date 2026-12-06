@@ -44,7 +44,8 @@ class LoginController extends Controller
             $request->session()->regenerate();
  
             // Redirect the user to their intended destination (default: home).
-            return redirect()->intended(route('home'));
+            return redirect()->intended(route('home'))
+                ->withSuccess('You have logged in successfully!');
         }
  
         // Authentication failed: return back with an error message.

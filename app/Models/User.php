@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class User extends Authenticatable
@@ -66,6 +67,17 @@ class User extends Authenticatable
     public function bids(): HasMany
     {
         return $this->hasMany(Bid::class, 'id_bidder');
+    }
+
+    public function profilePictureUrl(): ?string
+    {
+        if ($this->profile_picture === null) {
+            return null;
+        }
+
+        return str_starts_with($this->profile_picture, 'avatars/')
+            ? Storage::disk('public')->url($this->profile_picture)
+            : asset($this->profile_picture);
     }
 
     public function reviewStats(): array

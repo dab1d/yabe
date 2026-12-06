@@ -14,7 +14,7 @@
     id="{{ $name }}"
     name="{{ $name }}"
     type="{{ $type }}"
-    @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
+    @if (!in_array($type, ['password', 'file'])) value="{{ old($name, $value) }}" @endif
     @if ($errors->has($name)) aria-invalid="true" @endif
     @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
     {{ $attributes->except('aria-describedby') }}

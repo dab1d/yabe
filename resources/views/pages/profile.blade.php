@@ -7,9 +7,9 @@
     <div class="flex flex-col items-center gap-6">
 
         {{-- Avatar --}}
-        @if ($user->profile_picture)
-            <img src="{{ asset($user->profile_picture) }}" alt="{{ $user->name }}"
-                 class="size-32 rounded-full object-cover">
+        @if ($user->profilePictureUrl())
+            <img src="{{ $user->profilePictureUrl() }}" alt="{{ $user->name }}" 
+                class="size-32 rounded-full object-cover">
         @else
             <div class="size-32 rounded-full bg-neutral-200 flex items-center justify-center font-serif text-4xl font-semibold text-neutral-500 select-none"
                  aria-hidden="true">

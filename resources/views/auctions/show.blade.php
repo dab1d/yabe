@@ -87,7 +87,8 @@
     </section>
     @auth
         @can('report', $auction)
-            <details class="mt-10">
+            {{-- open after a redirect with an error, otherwise the message stays hidden --}}
+            <details class="mt-10" @if ($errors->has('reason')) open @endif>
                 <summary class="cursor-pointer text-sm underline hover:text-neutral-600">Report this auction</summary>
                 <form method="POST" action="{{ route('auctions.report', $auction) }}" class="form mt-4">
                     @csrf

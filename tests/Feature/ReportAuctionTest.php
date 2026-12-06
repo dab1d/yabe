@@ -84,6 +84,16 @@ class ReportAuctionTest extends TestCase
         $this->assertSame(1, DB::table('report')->where(['id_author' => 8, 'id_auction' => 5, 'status' => 'pending'])->count());
     }
 
+    public function test_report_form_is_open_when_it_has_an_error(): void
+    {
+        $response = $this->actingAs(User::findOrFail(8))
+            ->followingRedirects()
+            ->post(route('auctions.report', 5), ['reason' => 'Still suspicious.'])
+            ->assertSee('You have already reported this auction.');
+
+        $this->assertMatchesRegularExpression('/<details[^>]*\bopen\b/', $response->getContent());
+    }
+
     public function test_a_resolved_report_allows_a_new_one(): void
     {
         $this->actingAs(User::findOrFail(4))

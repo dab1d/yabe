@@ -48,13 +48,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
 
-    Route::middleware('can:admin,App\Models\User')
-        ->prefix('admin')
-        ->name('admin.')
-        ->group(function () {
-            Route::view('/', 'admin.index')->name('index');
-        });
-
     Route::middleware('can:create,App\Models\Auction')->group(function () {
         Route::get('/auctions/create', [AuctionController::class, 'create'])->name('auctions.create');
         Route::post('/auctions', [AuctionController::class, 'store'])->name('auctions.store');

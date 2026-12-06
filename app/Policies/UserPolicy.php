@@ -16,4 +16,10 @@ class UserPolicy
     {
         return $authenticatedUser->id === $profile->id && $profile->isMember();
     }
+
+    // M05: only admins reach the admin area
+    public function admin(User $authenticatedUser): bool
+    {
+        return $authenticatedUser->isAdmin();
+    }
 }

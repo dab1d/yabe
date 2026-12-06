@@ -10,8 +10,8 @@
         <div class="marquee-track flex w-max">
             @foreach ([false, true, true, true] as $isCopy)
                 @foreach($categories as $category)
-                    {{-- Pastel accents, same rotation as the auction tiles; mr-7 (not gap) keeps the two halves equal --}}
-                    <a href="{{route('login')}}" @if ($isCopy) aria-hidden="true" tabindex="-1" @endif
+                    {{-- mr-7, not gap: keeps the two halves equal so the loop doesn't jump --}}
+                    <a href="{{ route('home', ['category' => $category->id]) }}#auctions" @if ($isCopy) aria-hidden="true" tabindex="-1" @endif
                        @class(['mr-7 shrink-0 rounded-md px-4 py-2 text-neutral-900 hover:underline', ['bg-accent-1/40', 'bg-accent-2/40', 'bg-accent-3/40'][$loop->index % 3]])>
                         {{ $category->name }}
                     </a>

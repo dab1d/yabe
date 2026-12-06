@@ -17,8 +17,9 @@
         <p class="mt-1">{{ $notification->message }}</p>
 
         <footer class="mt-2 flex gap-4 text-sm">
-            @if ($url = $notification->url())
-                <a class="underline" href="{{ $url }}">View auction</a>
+            {{-- no link when the auction is gone or its page would answer 404 --}}
+            @if (($auction = $notification->relatedAuction())?->isPublic())
+                <a class="underline" href="{{ route('auctions.show', $auction) }}">View auction</a>
             @endif
         </footer>
     </article>

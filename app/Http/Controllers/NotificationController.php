@@ -7,11 +7,11 @@ use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
-    // R401 / US32: the owner's notifications, newest first (the relation's filter and order use notification_user_idx).
+    // R401 / US32: the owner's notifications, newest first (filter and order use notification_user_idx).
     public function index(User $user): View
     {
         return view('notifications.index', [
-            'notifications' => $user->notifications()->with(['auction', 'bid.auction'])->get(),
+            'notifications' => $user->notifications()->latestFirst()->with(['auction', 'bid.auction'])->get(),
         ]);
     }
 }

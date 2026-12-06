@@ -26,16 +26,25 @@ class NotificationFactory extends Factory
     // Every notification needs exactly one subtype row (deferred generalization trigger); newBid gets it from forBid().
     public function configure(): static
     {
-        return $this->afterCreating(fn (Notification $notification) => $notification->type === 'newBid'
-            || DB::table('auction_notification')->insert(['id_notification' => $notification->id, 'id_auction' => null]));
+        return $this->withAuctionRow(null);
     }
 
     // Any type except newBid, about this auction.
     public function forAuction(Auction $auction, string $type = 'auctionEnded'): static
     {
-        return $this->state(['type' => $type])->afterCreating(fn (Notification $notification) => DB::table('auction_notification')
-            ->where('id_notification', $notification->id)
-            ->update(['id_auction' => $auction->id]));
+        // shortcut: drops the auction-less row from configure() along with any afterCreating chained before this; add them after it.
+        return $this->newInstance(['afterCreating' => collect()])
+            ->state(['type' => $type])
+            ->withAuctionRow($auction);
+    }
+
+    private function withAuctionRow(?Auction $auction): static
+    {
+        return $this->afterCreating(function (Notification $notification) use ($auction) {
+            if ($notification->type !== 'newBid') {
+                DB::table('auction_notification')->insert(['id_notification' => $notification->id, 'id_auction' => $auction?->id]);
+            }
+        });
     }
 
     // Same notification the trigger notify_new_bid gives the auction owner.

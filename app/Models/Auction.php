@@ -19,7 +19,7 @@ class Auction extends Model
     protected $table = 'auction';
     public $timestamps = false;
 
-    // Only active auctions are listed and searched; ended ones stay reachable by URL (AuctionController::ensurePublic).
+    // Only active auctions are listed and searched; ended ones stay reachable by URL (isPublic).
     public function scopeListed(Builder $query): void
     {
         $query->where('auction.status', 'active');
@@ -29,6 +29,12 @@ class Auction extends Model
     public function scopeSold(Builder $query): void
     {
         $query->where('status', 'ended')->whereNotNull('id_winning_bid');
+    }
+
+    // Whether anyone can open the auction page; stopped and other auctions answer 404.
+    public function isPublic(): bool
+    {
+        return in_array($this->status, ['active', 'ended'], true);
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.

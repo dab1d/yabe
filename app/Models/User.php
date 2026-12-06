@@ -68,10 +68,9 @@ class User extends Authenticatable
         return $this->hasMany(Bid::class, 'id_bidder');
     }
 
-    // US32: newest first, the order of the notification_user_idx index.
     public function notifications(): HasMany
     {
-        return $this->hasMany(Notification::class, 'id_user')->latestFirst();
+        return $this->hasMany(Notification::class, 'id_user');
     }
 
     public function reviewStats(): array

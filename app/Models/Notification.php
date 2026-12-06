@@ -54,11 +54,6 @@ class Notification extends Model
         return $this->hasOneThrough(Auction::class, AuctionNotification::class, 'id_notification', 'id', 'id', 'id_auction');
     }
 
-    public function scopeUnread(Builder $query): void
-    {
-        $query->where('is_read', false);
-    }
-
     // Same order as the (id_user, creation_date DESC) index; id breaks ties between equal dates.
     public function scopeLatestFirst(Builder $query): void
     {
@@ -74,15 +69,5 @@ class Notification extends Model
     public function relatedAuction(): ?Auction
     {
         return $this->auction ?? $this->bid?->auction;
-    }
-
-    // Link to the auction page, or null when it is gone or not public (same rule as AuctionController::ensurePublic).
-    public function url(): ?string
-    {
-        $auction = $this->relatedAuction();
-
-        return $auction && in_array($auction->status, ['active', 'ended'], true)
-            ? route('auctions.show', $auction)
-            : null;
     }
 }

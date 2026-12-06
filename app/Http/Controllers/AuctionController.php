@@ -36,7 +36,6 @@ class AuctionController extends Controller
         return view('auctions.show', [
             'auction' => $auction,
             'bids' => $this->bidsFor($auction),
-            'isFollowing' => $auction->isFollowedBy(Auth::user()),
         ]);
     }
 

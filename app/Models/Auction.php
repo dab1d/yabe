@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Auction extends Model
 {
@@ -47,6 +46,11 @@ class Auction extends Model
     public function isPublic(): bool
     {
         return in_array($this->status, self::PUBLIC_STATUSES, true);
+    }
+
+    public function scopePublic(Builder $query): void
+    {
+        $query->whereIn('auction.status', self::PUBLIC_STATUSES);
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.
@@ -127,16 +131,6 @@ class Auction extends Model
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
-    }
-
-    public function followers(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'follow_auction', 'id_auction', 'id_user');
-    }
-
-    public function isFollowedBy(?User $user): bool
-    {
-        return $user !== null && $this->followers()->where('users.id', $user->id)->exists();
     }
 
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.

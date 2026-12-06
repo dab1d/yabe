@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Auction;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,20 +71,24 @@ class UserController extends Controller
 
     public function myAuctions(User $user): View
     {
-        return view('auctions.myAuctions', [
+        return view('auctions.list', [
             'auctions' => $user->auctions()->latest('start_date')->get(),
+            'title' => 'My auctions',
+            'empty' => 'You have not created any auctions yet.',
         ]);
     }
 
     public function followedAuctions(User $user): View
     {
-        return view('auctions.followedAuctions', [
+        return view('auctions.list', [
             'auctions' => $user->followedAuctions()
                 ->with('highestBid')
-                ->whereIn('auction.status', Auction::PUBLIC_STATUSES)
+                ->public()
                 ->orderBy('auction.end_date')
                 ->orderBy('auction.id')
                 ->get(),
+            'title' => 'Followed auctions',
+            'empty' => 'You are not following any auctions yet.',
         ]);
     }
 

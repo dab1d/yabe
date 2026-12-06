@@ -27,7 +27,7 @@ class AuctionPolicy
 
     public function unfollow(User $user, Auction $auction): bool
     {
-        return $user->isMember();
+        return $user->followedAuctions()->where('auction.id', $auction->id)->exists();
     }
 
     // US46: only members can report a public auction, and never their own.

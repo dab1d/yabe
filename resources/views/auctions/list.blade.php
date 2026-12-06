@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Followed auctions')
+@section('title', $title)
 
 @section('content')
 <section class="mx-auto max-w-4xl px-4 py-10">
-    <h1 class="text-3xl">Followed auctions</h1>
+    <h1 class="text-3xl">{{ $title }}</h1>
     <div class="mt-10 flex flex-wrap justify-center gap-10">
         @forelse ($auctions as $auction)
             <x-auction-card
@@ -14,7 +14,7 @@
                 :ends="\Carbon\Carbon::parse($auction->end_date)->diffForHumans()"
             />
         @empty
-            <p>You are not following any auctions yet.</p>
+            <p>{{ $empty }}</p>
         @endforelse
     </div>
 </section>

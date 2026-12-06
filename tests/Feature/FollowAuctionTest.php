@@ -46,6 +46,13 @@ class FollowAuctionTest extends TestCase
         $this->assertSame(1, DB::table('follow_auction')->where(['id_user' => 5, 'id_auction' => 1])->count());
     }
 
+    public function test_member_cannot_unfollow_an_auction_they_do_not_follow(): void
+    {
+        $this->actingAs(User::findOrFail(6))
+            ->delete(route('auctions.unfollow', 3))
+            ->assertForbidden();
+    }
+
     public function test_owner_and_admin_cannot_follow(): void
     {
         $this->actingAs(User::findOrFail(3))
@@ -95,7 +102,7 @@ class FollowAuctionTest extends TestCase
         $this->actingAs(User::findOrFail(5))
             ->get(route('users.followedAuctions', 5))
             ->assertOk()
-            ->assertViewIs('auctions.followedAuctions')
+            ->assertViewIs('auctions.list')
             ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [1])
             ->assertSee('Seiko Presage Automatic')
             ->assertDontSee('Custom Gaming PC RTX 3070');

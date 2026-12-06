@@ -85,5 +85,18 @@
             @endforeach
         </ol>
     </section>
+    @auth
+        @can('report', $auction)
+            {{-- open after a redirect with an error, otherwise the message stays hidden --}}
+            <details class="mt-10" @if ($errors->has('reason')) open @endif>
+                <summary class="cursor-pointer text-sm underline hover:text-neutral-600">Report this auction</summary>
+                <form method="POST" action="{{ route('auctions.report', $auction) }}" class="form mt-4">
+                    @csrf
+                    <x-textarea name="reason" label="Reason for reporting" rows="4" maxlength="2000" required />
+                    <button type="submit" class="btn-danger">Submit report</button>
+                </form>
+            </details>
+        @endcan
+    @endauth
 </section>
 @endsection

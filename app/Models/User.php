@@ -73,6 +73,11 @@ class User extends Authenticatable
         return $this->hasMany(Notification::class, 'id_user');
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'id_author');
+    }
+
     public function reviewStats(): array
     {
         $row = DB::table('review')

@@ -118,6 +118,11 @@ class Auction extends Model
         return $this->hasMany(Bid::class, 'id_auction');
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'id_auction');
+    }
+
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');

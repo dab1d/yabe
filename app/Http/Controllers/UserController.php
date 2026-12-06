@@ -72,7 +72,7 @@ class UserController extends Controller
     public function myAuctions(User $user): View
     {
         return view('auctions.list', [
-            'auctions' => $user->auctions()->latest('start_date')->get(),
+            'auctions' => $user->auctions()->with('highestBid')->latest('start_date')->get(),
             'title' => 'My auctions',
             'empty' => 'You have not created any auctions yet.',
         ]);

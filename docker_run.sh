@@ -17,6 +17,9 @@ cd /var/www
 # Configuration changes only take effect when the container restarts.
 php artisan optimize
 
+# Expose uploaded files (e.g. profile pictures) through /storage
+php artisan storage:link --force
+
 # Give the web server ownership of the runtime folders
 # The artisan commands above run as root, but PHP-FPM runs as www-data
 # and needs to write to storage (logs, sessions, cache).

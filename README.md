@@ -20,6 +20,7 @@ npm install
 npm run build            # Tailwind CLI: resources/css/app.css -> public/css/app.css
 docker compose up -d     # PostgreSQL and pgAdmin
 php artisan key:generate
+php artisan storage:link # serves uploaded files such as profile pictures
 php artisan db:seed      # runs database/schema.sql and database/populate.sql in DB_SCHEMA
 php artisan serve
 ```

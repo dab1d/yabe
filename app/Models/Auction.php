@@ -31,8 +31,9 @@ class Auction extends Model
         // plain comparison on auction.status, so the (status, end_date) index can be used
         $query->where('auction.status', $filters['status'] ?? 'active')
             ->when($filters['category'] ?? null, fn ($q, $id) => $q->whereHas('item', fn ($item) => $item->where('id_category', $id)))
-            ->when($filters['min_price'] ?? null, fn ($q, $min) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$min]))
-            ->when($filters['max_price'] ?? null, fn ($q, $max) => $q->whereRaw(self::CURRENT_PRICE . ' <= ?', [$max]));
+            // isset, not truthiness: a price of "0" is a real filter
+            ->when(isset($filters['min_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$filters['min_price']]))
+            ->when(isset($filters['max_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' <= ?', [$filters['max_price']]));
     }
 
     // A sale is an ended auction with a winning bid.
@@ -114,6 +115,12 @@ class Auction extends Model
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
+    }
+
+    // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.
+    public function currentPrice(): float
+    {
+        return (float) ($this->highestBid?->amount ?? $this->start_price);
     }
 
     // BR04: the first bid needs the start price, later ones the highest bid plus the increment

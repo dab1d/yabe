@@ -42,6 +42,14 @@ class SearchFiltersTest extends TestCase
             ->assertDontSee('Levi');
     }
 
+    public function test_zero_max_price_is_a_filter_not_ignored(): void
+    {
+        // every auction costs more than 0, so nothing matches
+        $this->get(route('home', ['max_price' => 0]))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->isEmpty());
+    }
+
     public function test_status_filter_shows_only_that_status(): void
     {
         $this->get(route('home', ['status' => 'ended']))

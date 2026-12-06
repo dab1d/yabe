@@ -33,12 +33,15 @@ class AdminAreaTest extends TestCase
 
     public function test_navbar_link_is_only_shown_to_admins(): void
     {
+        // the whole attribute, so other /admin/... URLs don't match
+        $link = 'href="'.route('admin.index').'"';
+
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('home'))
-            ->assertSee(route('admin.index'));
+            ->assertSee($link, false);
 
         $this->actingAs(User::factory()->member()->create())
             ->get(route('home'))
-            ->assertDontSee(route('admin.index'));
+            ->assertDontSee($link, false);
     }
 }

@@ -72,9 +72,7 @@ class AuctionController extends Controller
                     return 'You are already the highest bidder.';
                 }
 
-                $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
-
-                $this->notifyFollowersOfBid($auction, $bid->id, Auth::id());
+                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
             });
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e) ?? throw $e;
@@ -114,11 +112,7 @@ class AuctionController extends Controller
 
     public function destroy(Auction $auction) : RedirectResponse
     {
-        DB::transaction(function () use ($auction) {
-            $this->notifyFollowersOfDeletion($auction);
-            $auction->delete();
-        });
-
+        $auction->delete();
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }
 
@@ -185,41 +179,5 @@ class AuctionController extends Controller
             ->orderBy('bid_date')
             ->orderBy('id')
             ->get(['id', 'amount', 'bid_date']);
-    }
-
-    // US42: the owner is notified by the notify_new_bid trigger; followers are notified here.
-    private function notifyFollowersOfBid(Auction $auction, int $bidId, int $bidderId): void
-    {
-        foreach ($auction->followers()->whereKeyNot($bidderId)->pluck('users.id') as $followerId) {
-            $notificationId = DB::table('notification')->insertGetId([
-                'message' => 'A new bid was placed on ' . $auction->title . '.',
-                'is_read' => false,
-                'type' => 'newBid',
-                'id_user' => $followerId,
-            ]);
-
-            DB::table('bid_notification')->insert([
-                'id_notification' => $notificationId,
-                'id_bid' => $bidId,
-            ]);
-        }
-    }
-
-    // US42: followers are told before the auction (and their follow rows) are deleted.
-    private function notifyFollowersOfDeletion(Auction $auction): void
-    {
-        foreach ($auction->followers()->pluck('users.id') as $followerId) {
-            $notificationId = DB::table('notification')->insertGetId([
-                'message' => 'The auction "' . $auction->title . '" you followed was removed.',
-                'is_read' => false,
-                'type' => 'followedDeleted',
-                'id_user' => $followerId,
-            ]);
-
-            DB::table('auction_notification')->insert([
-                'id_notification' => $notificationId,
-                'id_auction' => $auction->id,
-            ]);
-        }
     }
 }

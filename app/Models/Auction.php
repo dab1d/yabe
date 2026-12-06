@@ -136,7 +136,7 @@ class Auction extends Model
 
     public function isFollowedBy(?User $user): bool
     {
-        return $user !== null && $this->followers()->whereKey($user->id)->exists();
+        return $user !== null && $this->followers()->where('users.id', $user->id)->exists();
     }
 
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.

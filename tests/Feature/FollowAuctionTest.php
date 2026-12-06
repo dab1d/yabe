@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Auction;
-use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -130,54 +128,5 @@ class FollowAuctionTest extends TestCase
         $this->actingAs(User::findOrFail(1))
             ->get(route('home'))
             ->assertDontSee(route('users.followedAuctions', 1));
-    }
-
-    public function test_followers_are_notified_when_a_bid_is_placed(): void
-    {
-        $owner = User::factory()->member()->create();
-        $follower = User::factory()->member()->create();
-        $bidder = User::factory()->member()->create();
-        $auction = Auction::factory()->withItem('Zorblax watch')->create([
-            'title' => 'Zorblax auction',
-            'start_price' => 100,
-            'min_increment' => 10,
-            'id_owner' => $owner->id,
-        ]);
-
-        DB::table('follow_auction')->insert(['id_user' => $follower->id, 'id_auction' => $auction->id]);
-
-        $this->actingAs($bidder)
-            ->post(route('auctions.bid', $auction), ['amount' => 100])
-            ->assertRedirect(route('auctions.show', $auction));
-
-        $bid = $auction->bids()->sole();
-        $notification = Notification::where('id_user', $follower->id)->where('type', 'newBid')->firstOrFail();
-
-        $this->assertDatabaseHas('bid_notification', ['id_notification' => $notification->id, 'id_bid' => $bid->id]);
-        $this->assertStringContainsString('Zorblax auction', $notification->message);
-
-        $this->assertDatabaseHas('notification', ['id_user' => $owner->id, 'type' => 'newBid']);
-    }
-
-    public function test_followers_are_notified_when_a_followed_auction_is_deleted(): void
-    {
-        $owner = User::factory()->member()->create();
-        $follower = User::factory()->member()->create();
-        $auction = Auction::factory()->create([
-            'title' => 'Zorblax auction',
-            'id_owner' => $owner->id,
-        ]);
-
-        DB::table('follow_auction')->insert(['id_user' => $follower->id, 'id_auction' => $auction->id]);
-
-        $this->actingAs($owner)
-            ->delete(route('auctions.destroy', $auction))
-            ->assertRedirect(route('home'));
-
-        $notification = Notification::where('id_user', $follower->id)->where('type', 'followedDeleted')->firstOrFail();
-
-        $this->assertStringContainsString('Zorblax auction', $notification->message);
-        $this->assertDatabaseHas('auction_notification', ['id_notification' => $notification->id, 'id_auction' => null]);
-        $this->assertDatabaseMissing('follow_auction', ['id_user' => $follower->id, 'id_auction' => $auction->id]);
     }
 }

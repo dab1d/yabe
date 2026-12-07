@@ -37,7 +37,7 @@ class UserController extends Controller
         ]);
 
         $validated = $request->validate([
-            ...User::accountRules($user),
+            ...Arr::except(User::accountRules($user), ['password']),
             // This flow stores the image path; uploading an image is out of scope.
             'profile_picture' => [
                 'nullable',
@@ -46,30 +46,20 @@ class UserController extends Controller
                 'regex:#^/?[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$#',
             ],
             'current_password' => [
-                Rule::requiredIf(
-                    $request->input('email') !== $user->email
-                    || $request->filled('password')
-                ),
+                Rule::requiredIf($request->input('email') !== $user->email),
                 'nullable',
                 'current_password',
             ],
         ]);
 
-        $user->fill([
-            ...Arr::only($validated, ['name', 'email', 'profile_picture']),
-            ...($request->filled('password') ? ['password_hash' => $validated['password']] : []),
-        ])->save();
-
-        if ($user->wasChanged('password_hash')) {
-            $request->session()->regenerate();
-        }
+        $user->fill(Arr::only($validated, ['name', 'email', 'profile_picture']))->save();
 
         return redirect()
             ->route('users.edit', $user)
             ->with('success', 'Profile updated successfully.');
     }
 
-    public function resetPassword(Request $request, User $user): RedirectResponse
+    public function updatePassword(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],

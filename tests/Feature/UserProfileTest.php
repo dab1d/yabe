@@ -43,10 +43,10 @@ class UserProfileTest extends TestCase
     {
         $user = User::findOrFail(3);
 
-        $this->post(route('users.password-reset', $user), [
+        $this->put(route('users.password', $user), [
             'current_password' => '1234',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'x',
+            'password_confirmation' => 'different',
         ])->assertRedirect('/login');
     }
 
@@ -57,7 +57,7 @@ class UserProfileTest extends TestCase
         $originalHash = $owner->password_hash;
 
         $this->actingAs($another)
-            ->post(route('users.password-reset', $owner), [
+            ->put(route('users.password', $owner), [
                 'current_password' => '1234',
                 'password' => 'new-password',
                 'password_confirmation' => 'new-password',
@@ -71,21 +71,23 @@ class UserProfileTest extends TestCase
     {
         $user = User::findOrFail(3);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->get(route('users.edit', $user))
             ->assertOk()
             ->assertViewIs('pages.edit-profile')
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="profile_picture"', false)
-            ->assertSee(route('users.password-reset', $user), false)
+            ->assertSee(route('users.password', $user), false)
             ->assertSee('name="current_password"', false)
             ->assertSee('placeholder="Your full name"', false)
             ->assertSee('placeholder="you@example.com"', false)
             ->assertSee('placeholder="e.g. /images/avatar.png"', false)
-            ->assertSee('placeholder="Leave blank to keep current password"', false)
-            ->assertSee('placeholder="Enter the new password again"', false)
-            ->assertSee('placeholder="Required to change email or password"', false);
+            ->assertSee('placeholder="Required to change email"', false);
+
+        $profileForm = explode('</form>', $response->getContent(), 2)[0];
+        $this->assertStringNotContainsString('name="password"', $profileForm);
+        $this->assertStringNotContainsString('name="password_confirmation"', $profileForm);
     }
 
     public function test_owner_can_change_password_with_current_password(): void
@@ -93,7 +95,7 @@ class UserProfileTest extends TestCase
         $user = User::findOrFail(3);
 
         $this->actingAs($user)
-            ->post(route('users.password-reset', $user), [
+            ->put(route('users.password', $user), [
                 'current_password' => '1234',
                 'password' => 'new-password',
                 'password_confirmation' => 'new-password',
@@ -110,7 +112,7 @@ class UserProfileTest extends TestCase
 
         $this->actingAs($user)
             ->from(route('users.edit', $user))
-            ->post(route('users.password-reset', $user), [
+            ->put(route('users.password', $user), [
                 'current_password' => 'incorrect',
                 'password' => 'abc',
                 'password_confirmation' => 'different',
@@ -121,7 +123,7 @@ class UserProfileTest extends TestCase
         $this->assertSame($originalHash, $user->fresh()->password_hash);
     }
 
-    public function test_owner_can_update_profile_and_password(): void
+    public function test_profile_update_ignores_password_fields(): void
     {
         $user = User::findOrFail(3);
         $newEmail = Str::uuid().'@example.test';
@@ -131,8 +133,8 @@ class UserProfileTest extends TestCase
                 'name' => 'Updated User',
                 'email' => strtoupper($newEmail),
                 'profile_picture' => '/images/avatar.png',
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
+                'password' => 'x',
+                'password_confirmation' => 'different',
                 'current_password' => '1234',
             ])
             ->assertRedirect(route('users.edit', $user));
@@ -141,7 +143,7 @@ class UserProfileTest extends TestCase
         $this->assertSame('Updated User', $user->name);
         $this->assertSame($newEmail, $user->email);
         $this->assertSame('/images/avatar.png', $user->profile_picture);
-        $this->assertTrue(Hash::check('new-password', $user->password_hash));
+        $this->assertTrue(Hash::check('1234', $user->password_hash));
     }
 
     public function test_changing_email_requires_the_current_password(): void
@@ -224,12 +226,10 @@ class UserProfileTest extends TestCase
                 'name' => '',
                 'email' => 'not-an-email',
                 'profile_picture' => str_repeat('x', 2049),
-                'password' => 'abc',
-                'password_confirmation' => 'different',
                 'current_password' => '1234',
             ])
             ->assertRedirect(route('users.edit', $user))
-            ->assertSessionHasErrors(['name', 'email', 'profile_picture', 'password']);
+            ->assertSessionHasErrors(['name', 'email', 'profile_picture']);
 
         $user->refresh();
         $this->assertSame($originalName, $user->name);

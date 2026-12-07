@@ -24,8 +24,8 @@
     <section aria-labelledby="delete-account-title" class="mt-10">
         <h2 id="delete-account-title">Delete account</h2>
         <p>Your name, e-mail, password and profile picture are erased, and your followed auctions, automatic bids, notifications and credit balance are removed.</p>
-        <p>Your bids, auctions, reviews, reports and transactions stay on the platform, shown as "Deleted user". This cannot be undone.</p>
-        <p>You cannot delete your account while you have active auctions.</p>
+        <p>Your bids, auctions, reviews, reports and transactions stay on the platform, shown as "{{ $user::DELETED_NAME }}". This cannot be undone.</p>
+        <p>You cannot delete your account while you have active auctions or are the highest bidder on one.</p>
 
         @error('delete_account')
             <p class="error" role="alert">{{ $message }}</p>

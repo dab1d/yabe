@@ -26,7 +26,9 @@ class AccountDeletionTest extends TestCase
 
     private function deleteAccount(User $actor, User $target, string $password = 'password')
     {
-        return $this->actingAs($actor)
+        // each actor has their own session: AuthenticateSession rejects a user switched mid-session
+        return $this->flushSession()
+            ->actingAs($actor)
             ->from(route('users.edit', $target))
             ->delete(route('users.destroy', $target), ['delete_password' => $password]);
     }
@@ -35,6 +37,8 @@ class AccountDeletionTest extends TestCase
     {
         $other = Auction::factory()->withItem('Zorblax lamp')->create(['id_owner' => User::factory()->member()->create()->id]);
         $bid = Bid::create(['amount' => $other->start_price, 'id_auction' => $other->id, 'id_bidder' => $this->user->id]);
+        // outbid, so the bid no longer blocks the deletion
+        Bid::create(['amount' => $other->start_price + 1, 'id_auction' => $other->id, 'id_bidder' => User::factory()->member()->create()->id]);
         AutoBid::create(['max_amount' => $other->start_price + 50, 'id_user' => $this->user->id, 'id_auction' => $other->id]);
         $this->user->followedAuctions()->attach($other->id);
         Notification::factory()->forAuction($other)->create(['id_user' => $this->user->id]);
@@ -44,7 +48,9 @@ class AccountDeletionTest extends TestCase
         $this->assertGuest();
 
         $this->user->refresh();
-        $this->assertSame('Deleted user', $this->user->name);
+        $this->assertSame(User::DELETED_NAME, $this->user->name);
+        $this->assertTrue($this->user->is_blocked);
+        $this->get(route('users.show', $this->user))->assertOk()->assertDontSee('Blocked');
         $this->assertNotSame($oldEmail, $this->user->email);
         $this->assertNull($this->user->profile_picture);
         $this->assertEquals(0, $this->user->authenticatedUser->credit_balance);
@@ -62,7 +68,7 @@ class AccountDeletionTest extends TestCase
     {
         $this->deleteAccount($this->user, $this->user, 'wrong')->assertSessionHasErrors('delete_password');
 
-        $this->assertNotSame('Deleted user', $this->user->fresh()->name);
+        $this->assertNotSame(User::DELETED_NAME, $this->user->fresh()->name);
     }
 
     public function test_active_auction_blocks_deletion(): void
@@ -71,8 +77,33 @@ class AccountDeletionTest extends TestCase
 
         $this->deleteAccount($this->user, $this->user)->assertSessionHasErrors('delete_account');
 
-        $this->assertNotSame('Deleted user', $this->user->fresh()->name);
+        $this->assertNotSame(User::DELETED_NAME, $this->user->fresh()->name);
         $this->assertAuthenticatedAs($this->user);
+    }
+
+    public function test_leading_an_active_auction_blocks_deletion(): void
+    {
+        $other = Auction::factory()->withItem('Zorblax lamp')->create(['id_owner' => User::factory()->member()->create()->id]);
+        Bid::create(['amount' => $other->start_price, 'id_auction' => $other->id, 'id_bidder' => $this->user->id]);
+
+        $this->deleteAccount($this->user, $this->user)->assertSessionHasErrors('delete_account');
+
+        $this->assertNotSame(User::DELETED_NAME, $this->user->fresh()->name);
+        $this->assertEquals(1000, $this->user->authenticatedUser->credit_balance);
+    }
+
+    public function test_deletion_ends_the_other_sessions(): void
+    {
+        // a real login: actingAs() doesn't write to the session
+        $this->post(route('login'), ['email' => $this->user->email, 'password' => 'password']);
+        $this->get(route('auctions.create'))->assertOk();
+
+        // deleted from another browser
+        $this->assertTrue($this->user->anonymize());
+        $this->app['auth']->forgetGuards(); // the next request loads the user from the session again
+
+        $this->get(route('auctions.create'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     // admins deleting accounts is US23

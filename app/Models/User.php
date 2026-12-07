@@ -16,6 +16,8 @@ class User extends Authenticatable
     // Laravel's Notifiable was removed: it defines notifications() for its own table, which this schema doesn't have.
     use HasFactory;
 
+    public const DELETED_NAME = 'Deleted user';
+
     protected $table = 'users';
 
     public $timestamps = false;
@@ -85,12 +87,27 @@ class User extends Authenticatable
         return $this->belongsToMany(Auction::class, 'follow_auction', 'id_user', 'id_auction');
     }
 
-    // US04 / BR09 (TRAN10): anonymizes instead of deleting, so bids, auctions, reviews, reports and
-    // transactions keep their history under "Deleted user". False while the user has active auctions.
-    public function deleteAccount(): bool
+    // The balance must still cover the bid when the auction ends (BR07)
+    private function leadsActiveAuction(): bool
     {
-        return $this->getConnection()->transaction(function (): bool {
-            if ($this->auctions()->where('status', 'active')->exists()) {
+        return Auction::where('status', 'active')
+            ->whereHas('highestBid', fn ($bid) => $bid->where('id_bidder', $this->id))
+            ->exists();
+    }
+
+    // US04 / BR09 (TRAN02): anonymizes instead of deleting, so bids, auctions, reviews, reports and
+    // transactions keep their history under DELETED_NAME. False while the user owns or leads an active auction.
+    public function anonymize(): bool
+    {
+        $connection = $this->getConnection();
+
+        return $connection->transaction(function () use ($connection): bool {
+            // PostgreSQL rejects this inside a nested transaction, which is how the tests run
+            if ($connection->transactionLevel() === 1) {
+                $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            }
+
+            if ($this->auctions()->where('status', 'active')->exists() || $this->leadsActiveAuction()) {
                 return false;
             }
 
@@ -102,15 +119,16 @@ class User extends Authenticatable
             $this->notifications()->delete(); // bid_notification / auction_notification rows cascade
 
             $this->update([
-                'name' => 'Deleted user',
-                'email' => "deleted-{$this->id}@deleted.invalid", // email is NOT NULL UNIQUE
-                'password_hash' => Str::random(64), // hashed by the cast: nobody can log in
+                'name' => self::DELETED_NAME,
+                'email' => "deleted_{$this->id}@deleted.invalid", // email is NOT NULL UNIQUE
+                'password_hash' => Str::random(64), // nobody can log in, and AuthenticateSession ends the other sessions
                 'google_id' => null,
-                'profile_picture' => null,
+                'profile_picture' => null, // once avatar upload (#6) exists, also delete the file from disk
+                'is_blocked' => true,
             ]);
 
             return true;
-        });
+        }, 3); // REPEATABLE READ can fail on a concurrent update: retry
     }
 
     public function reviewStats(): array

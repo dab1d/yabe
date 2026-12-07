@@ -11,6 +11,20 @@
         <div>
         <h1 class="text-3xl">{{ $auction->title }}</h1>
         <p class="mt-4">{{ $auction->description }}</p>
+        @can('unfollow', $auction)
+            <form method="POST" action="{{ route('auctions.unfollow', $auction) }}" class="mt-4">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn-secondary">Unfollow auction</button>
+            </form>
+        @else
+            @can('follow', $auction)
+                <form method="POST" action="{{ route('auctions.follow', $auction) }}" class="mt-4">
+                    @csrf
+                    <button type="submit" class="btn">Follow auction</button>
+                </form>
+            @endcan
+        @endcan
         <h2 class="mt-6 text-2xl">Details</h2>
         <dl class="mt-2 grid gap-2">
             <x-detail label="Starting price">{{ number_format((float) $auction->start_price, 2) }}€</x-detail>
@@ -85,5 +99,18 @@
             @endforeach
         </ol>
     </section>
+    @auth
+        @can('report', $auction)
+            {{-- open after a redirect with an error, otherwise the message stays hidden --}}
+            <details class="mt-10" @if ($errors->has('reason')) open @endif>
+                <summary class="cursor-pointer text-sm underline hover:text-neutral-600">Report this auction</summary>
+                <form method="POST" action="{{ route('auctions.report', $auction) }}" class="form mt-4">
+                    @csrf
+                    <x-textarea name="reason" label="Reason for reporting" rows="4" maxlength="2000" required />
+                    <button type="submit" class="btn-danger">Submit report</button>
+                </form>
+            </details>
+        @endcan
+    @endauth
 </section>
 @endsection

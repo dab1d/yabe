@@ -19,6 +19,23 @@ class AuctionPolicy
         return $user->id !== $auction->id_owner && $user->isMember();
     }
 
+    // US42: only members can follow a public auction, and never their own.
+    public function follow(User $user, Auction $auction): bool
+    {
+        return $user->isMember() && $user->id !== $auction->id_owner && $auction->isPublic();
+    }
+
+    public function unfollow(User $user, Auction $auction): bool
+    {
+        return $user->followedAuctions()->where('auction.id', $auction->id)->exists();
+    }
+
+    // US46: only members can report a public auction, and never their own.
+    public function report(User $user, Auction $auction): bool
+    {
+        return $user->isMember() && $user->id !== $auction->id_owner && $auction->isPublic();
+    }
+
     // US56 / BR06: only the owner, and only while the auction has no bids
     public function update(User $user, Auction $auction): bool
     {

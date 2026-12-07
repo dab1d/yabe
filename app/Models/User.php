@@ -131,6 +131,11 @@ class User extends Authenticatable
         }, 3); // REPEATABLE READ can fail on a concurrent update: retry
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'id_author');
+    }
+
     public function reviewStats(): array
     {
         $row = DB::table('review')

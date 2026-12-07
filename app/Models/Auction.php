@@ -48,6 +48,11 @@ class Auction extends Model
         return in_array($this->status, self::PUBLIC_STATUSES, true);
     }
 
+    public function scopePublic(Builder $query): void
+    {
+        $query->whereIn('auction.status', self::PUBLIC_STATUSES);
+    }
+
     // US13: "#1" or "AUC-1" is always a search by code.
     private static function isExplicitCode(string $q): bool
     {
@@ -116,6 +121,11 @@ class Auction extends Model
     public function bids(): HasMany
     {
         return $this->hasMany(Bid::class, 'id_auction');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class, 'id_auction');
     }
 
     public function highestBid(): HasOne

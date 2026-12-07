@@ -27,6 +27,60 @@ class NotificationListTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_guest_is_redirected_when_marking_a_notification_as_read(): void
+    {
+        $notification = Notification::factory()->create(['id_user' => 8]);
+
+        $this->patch(route('notifications.read', $notification), ['is_read' => true])
+            ->assertRedirect(route('login'));
+
+        $this->assertFalse($notification->fresh()->is_read);
+    }
+
+    public function test_another_user_cannot_mark_a_notification_as_read(): void
+    {
+        $notification = Notification::factory()->create(['id_user' => 8]);
+
+        $this->actingAs(User::findOrFail(9))
+            ->patch(route('notifications.read', $notification), ['is_read' => true])
+            ->assertForbidden();
+
+        $this->assertFalse($notification->fresh()->is_read);
+    }
+
+    public function test_owner_can_mark_a_notification_as_read_and_it_is_no_longer_new(): void
+    {
+        $notification = Notification::factory()->create(['id_user' => 8]);
+
+        $this->actingAs(User::findOrFail(8))
+            ->from(route('users.notifications', ['user' => 8]))
+            ->patch(route('notifications.read', $notification), ['is_read' => true])
+            ->assertRedirect(route('users.notifications', ['user' => 8]));
+
+        $this->assertDatabaseHas('notification', [
+            'id' => $notification->id,
+            'is_read' => true,
+        ]);
+
+        $this->get(route('users.notifications', ['user' => 8]))
+            ->assertOk()
+            ->assertDontSee('Unread')
+            ->assertDontSee('Mark as read');
+    }
+
+    public function test_invalid_mark_as_read_data_returns_validation_errors_without_changes(): void
+    {
+        $notification = Notification::factory()->create(['id_user' => 8]);
+
+        $this->actingAs(User::findOrFail(8))
+            ->from(route('users.notifications', ['user' => 8]))
+            ->patch(route('notifications.read', $notification), ['is_read' => false])
+            ->assertRedirect(route('users.notifications', ['user' => 8]))
+            ->assertSessionHasErrors('is_read');
+
+        $this->assertFalse($notification->fresh()->is_read);
+    }
+
     public function test_unknown_user_returns_not_found(): void
     {
         $this->actingAs(User::findOrFail(7))

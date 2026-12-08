@@ -41,7 +41,7 @@
             <x-detail label="Ends">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</x-detail>
             <x-detail label="Time extensions">{{ $auction->extension_count }}</x-detail>
             @if ($highest = $auction->highestBid)
-                <x-detail label="Current bid">{{ number_format((float) $highest->amount, 2) }}€ by {{ $highest->bidder?->name ?? 'Deleted user' }}</x-detail>
+                <x-detail label="Current bid">{{ number_format((float) $highest->amount, 2) }}€ by {{ $highest->bidder?->name ?? App\Models\User::DELETED_NAME }}</x-detail>
             @endif
         </dl>
 

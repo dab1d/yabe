@@ -105,6 +105,22 @@ class UserProfileTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
     }
 
+    // AuthenticateSession (US04) logs out sessions whose stored hash is stale: the one that changed it must survive
+    public function test_changing_the_password_keeps_the_current_session(): void
+    {
+        $user = User::findOrFail(3);
+
+        $this->post(route('login'), ['email' => $user->email, 'password' => '1234']);
+        $this->put(route('users.password', $user), [
+            'current_password' => '1234',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+        $this->app['auth']->forgetGuards(); // the next request reloads the user, like a new HTTP request
+
+        $this->get(route('users.edit', $user))->assertOk();
+    }
+
     public function test_invalid_password_change_returns_errors_without_changing_password(): void
     {
         $user = User::findOrFail(3);

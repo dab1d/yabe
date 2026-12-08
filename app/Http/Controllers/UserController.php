@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -67,11 +68,34 @@ class UserController extends Controller
         ]);
 
         $user->update(['password_hash' => $validated['password']]);
+        // AuthenticateSession stores the logged-in user's hash after the request: give it the updated model
+        Auth::setUser($user);
         $request->session()->regenerate();
 
         return redirect()
             ->route('users.edit', $user)
             ->with('success', 'Password updated successfully.');
+    }
+
+    // R115 / US04: anonymizes the account (TRAN02) and signs the user out.
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $request->validate([
+            'delete_password' => ['required', 'current_password'],
+        ]);
+
+        if (! $user->anonymize()) {
+            return back()->withErrors([
+                'delete_account' => 'You cannot delete your account while you have active auctions or are the highest bidder on one.',
+            ]);
+        }
+
+        // same steps as LogoutController
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('success', 'Your account was deleted.');
     }
 
     public function myAuctions(User $user): View

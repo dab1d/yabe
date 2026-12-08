@@ -1,7 +1,12 @@
 {{-- Textarea com label e erro: <x-textarea name="description" label="Description" required /> --}}
-@props(['name', 'label', 'value' => null])
+@props(['name', 'label', 'value' => null, 'help' => null])
 
-<label for="{{ $name }}">{{ $label }}</label>
+<div class="flex items-center justify-between gap-2">
+    <label for="{{ $name }}">{{ $label }}</label>
+    @if ($help)
+        <x-contextual-help :label="$label">{{ $help }}</x-contextual-help>
+    @endif
+</div>
     <textarea
         id="{{ $name }}"
         name="{{ $name }}"

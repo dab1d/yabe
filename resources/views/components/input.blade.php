@@ -1,5 +1,5 @@
 {{-- Campo de form com label e erro: <x-input name="email" label="E-mail" type="email" required /> --}}
-@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null])
+@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null, 'help' => null])
 
 @php
     $describedBy = collect([
@@ -9,7 +9,12 @@
     ])->filter()->unique()->implode(' ');
 @endphp
 
-<label for="{{ $name }}">{{ $label }}</label>
+<div class="flex items-center justify-between gap-2">
+    <label for="{{ $name }}">{{ $label }}</label>
+    @if ($help)
+        <x-contextual-help :label="$label">{{ $help }}</x-contextual-help>
+    @endif
+</div>
 <input
     id="{{ $name }}"
     name="{{ $name }}"

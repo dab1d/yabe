@@ -1,7 +1,12 @@
 {{-- Select com label e erro: <x-select name="condition" label="Condition" :options="['new' => 'New']" required /> --}}
-@props(['name', 'label', 'options', 'value' => null])
+@props(['name', 'label', 'options', 'value' => null, 'help' => null])
 
-<label for="{{ $name }}">{{ $label }}</label>
+<div class="flex items-center justify-between gap-2">
+    <label for="{{ $name }}">{{ $label }}</label>
+    @if ($help)
+        <x-contextual-help :label="$label">{{ $help }}</x-contextual-help>
+    @endif
+</div>
 <select
     id="{{ $name }}"
     name="{{ $name }}"

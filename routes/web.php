@@ -102,5 +102,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/users/{user}', [UserController::class, 'update'])
             ->whereNumber('user')
             ->name('users.update');
+        Route::put('/users/{user}/password', [UserController::class, 'updatePassword'])
+            ->whereNumber('user')
+            ->name('users.password');
     });
 });

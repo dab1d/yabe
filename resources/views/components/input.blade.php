@@ -5,16 +5,12 @@
     $describedBy = collect([
         $attributes->get('aria-describedby'),
         $hint ? "{$name}-hint" : null,
+        $help ? "{$name}-help" : null,
         $errors->has($name) ? "{$name}-error" : null,
     ])->filter()->unique()->implode(' ');
 @endphp
 
-<div class="flex items-center justify-between gap-2">
-    <label for="{{ $name }}">{{ $label }}</label>
-    @if ($help)
-        <x-contextual-help :label="$label">{{ $help }}</x-contextual-help>
-    @endif
-</div>
+<x-label :name="$name" :label="$label" :help="$help" />
 <input
     id="{{ $name }}"
     name="{{ $name }}"

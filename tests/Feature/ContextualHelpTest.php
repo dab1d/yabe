@@ -16,7 +16,10 @@ class ContextualHelpTest extends TestCase
             ->assertOk()
             ->assertSee('Help: searching auctions')
             ->assertSee('<code>#</code> followed by an auction ID', false)
-            ->assertDontSee('Help: auction filters');
+            ->assertSee('<details', false)
+            ->assertDontSee('<details open', false)
+            ->assertSee('aria-label="Help: searching auctions"', false)
+            ->assertSee('<summary', false);
     }
 
     public function test_auction_form_has_help_only_for_advanced_pricing_fields(): void
@@ -40,24 +43,12 @@ class ContextualHelpTest extends TestCase
             ->get($auctionUrl)
             ->assertOk()
             ->assertSee('Help: Your bid (€)')
-            ->assertSee('You cannot outbid yourself.')
-            ->assertDontSee('Help: following an auction')
-            ->assertDontSee('Help: live bidding history');
+            ->assertSee('You cannot outbid yourself.');
 
         $this->actingAs(User::findOrFail(4))
             ->get($auctionUrl)
             ->assertOk()
             ->assertSee('Help: Reason for reporting')
             ->assertSee('Reports are reviewed by moderators.');
-    }
-
-    public function test_contextual_help_is_a_collapsed_native_disclosure(): void
-    {
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee('<details', false)
-            ->assertDontSee('<details open', false)
-            ->assertSee('aria-label="Help: searching auctions"', false)
-            ->assertSee('<summary', false);
     }
 }

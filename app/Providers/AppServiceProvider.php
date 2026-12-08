@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Bootstrap any application services.
-     * Authorization rules live in app/Policies (AuctionPolicy, UserPolicy).
+     * Authorization rules live in app/Policies (AuctionPolicy, NotificationPolicy, UserPolicy).
      */
     public function boot(): void
     {

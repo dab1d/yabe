@@ -31,7 +31,7 @@ class NotificationListTest extends TestCase
     {
         $notification = Notification::factory()->create(['id_user' => 8]);
 
-        $this->patch(route('notifications.read', $notification), ['is_read' => true])
+        $this->patch(route('notifications.read', $notification))
             ->assertRedirect(route('login'));
 
         $this->assertFalse($notification->fresh()->is_read);
@@ -42,7 +42,7 @@ class NotificationListTest extends TestCase
         $notification = Notification::factory()->create(['id_user' => 8]);
 
         $this->actingAs(User::findOrFail(9))
-            ->patch(route('notifications.read', $notification), ['is_read' => true])
+            ->patch(route('notifications.read', $notification))
             ->assertForbidden();
 
         $this->assertFalse($notification->fresh()->is_read);
@@ -54,7 +54,7 @@ class NotificationListTest extends TestCase
 
         $this->actingAs(User::findOrFail(8))
             ->from(route('users.notifications', ['user' => 8]))
-            ->patch(route('notifications.read', $notification), ['is_read' => true])
+            ->patch(route('notifications.read', $notification))
             ->assertRedirect(route('users.notifications', ['user' => 8]));
 
         $this->assertDatabaseHas('notification', [
@@ -66,19 +66,6 @@ class NotificationListTest extends TestCase
             ->assertOk()
             ->assertDontSee('Unread')
             ->assertDontSee('Mark as read');
-    }
-
-    public function test_invalid_mark_as_read_data_returns_validation_errors_without_changes(): void
-    {
-        $notification = Notification::factory()->create(['id_user' => 8]);
-
-        $this->actingAs(User::findOrFail(8))
-            ->from(route('users.notifications', ['user' => 8]))
-            ->patch(route('notifications.read', $notification), ['is_read' => false])
-            ->assertRedirect(route('users.notifications', ['user' => 8]))
-            ->assertSessionHasErrors('is_read');
-
-        $this->assertFalse($notification->fresh()->is_read);
     }
 
     public function test_unknown_user_returns_not_found(): void

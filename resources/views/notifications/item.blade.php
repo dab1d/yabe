@@ -1,4 +1,4 @@
-{{-- One notification; the actions of later US (mark as read, delete) go in the footer. --}}
+{{-- One notification; the delete action from a later US goes in the footer. --}}
 <li>
     <article @class([
         'border-b border-neutral-200 pb-4 pl-3',
@@ -25,7 +25,6 @@
                 <form method="POST" action="{{ route('notifications.read', $notification) }}">
                     @csrf
                     @method('PATCH')
-                    <input type="hidden" name="is_read" value="1">
                     <button class="underline" type="submit">Mark as read</button>
                 </form>
             @endunless

@@ -1,4 +1,4 @@
-{{-- One notification; the actions of later US (mark as read, delete) go in the footer. --}}
+{{-- One notification; the delete action from a later US goes in the footer. --}}
 <li>
     <article @class([
         'border-b border-neutral-200 pb-4 pl-3',
@@ -21,6 +21,13 @@
             @if (($auction = $notification->relatedAuction())?->isPublic())
                 <a class="underline" href="{{ route('auctions.show', $auction) }}">View auction</a>
             @endif
+            @unless ($notification->is_read)
+                <form method="POST" action="{{ route('notifications.read', $notification) }}">
+                    @csrf
+                    @method('PATCH')
+                    <button class="underline" type="submit">Mark as read</button>
+                </form>
+            @endunless
         </footer>
     </article>
 </li>

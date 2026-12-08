@@ -36,6 +36,9 @@
         <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Search by keywords, exact title, or #ID…" maxlength="255"
                class="w-full max-w-md border-b border-neutral-200 px-4 py-2">
         <button class="mx-4" type="submit">Search</button>
+        <x-contextual-help label="searching auctions" class="align-middle">
+            <p>Search by keywords such as “watch” or “vinyl”. You can also type an exact auction title, or <code>#</code> followed by an auction ID (for example <code>#1</code>) to open that auction directly.</p>
+        </x-contextual-help>
         @if ($q)
             <a href="{{ route('home') }}" class="text-sm text-neutral-600 underline hover:text-neutral-900">Clear search</a>
         @endif

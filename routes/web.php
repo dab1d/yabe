@@ -48,6 +48,10 @@ Route::middleware('guest')->group(function () {
 // Authenticated actions
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        ->middleware('can:markAsRead,notification')
+        ->whereNumber('notification')
+        ->name('notifications.read');
 
     Route::middleware('can:create,App\Models\Auction')->group(function () {
         Route::get('/auctions/create', [AuctionController::class, 'create'])->name('auctions.create');

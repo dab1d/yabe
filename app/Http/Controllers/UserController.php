@@ -47,7 +47,7 @@ class UserController extends Controller
                 'regex:#^/?[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$#',
             ],
             'current_password' => [
-                Rule::requiredIf($request->input('email') !== $user->email),
+                Rule::requiredIf($user->password_hash !== null && $request->input('email') !== $user->email),
                 'nullable',
                 'current_password',
             ],
@@ -63,7 +63,7 @@ class UserController extends Controller
     public function updatePassword(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            'current_password' => $user->password_hash !== null ? ['required', 'current_password'] : ['nullable'],
             'password' => User::accountRules()['password'],
         ]);
 
@@ -81,7 +81,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $request->validate([
-            'delete_password' => ['required', 'current_password'],
+            'delete_password' => $user->password_hash !== null ? ['required', 'current_password'] : ['nullable'],
         ]);
 
         if (! $user->anonymize()) {

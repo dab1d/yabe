@@ -16,4 +16,22 @@ class UserPolicy
     {
         return $authenticatedUser->id === $profile->id && $profile->isMember();
     }
+
+    // M05: only admins reach the admin area
+    public function admin(User $authenticatedUser): bool
+    {
+        return $authenticatedUser->isAdmin();
+    }
+
+    // US24: only admins create accounts from the admin area
+    public function create(User $authenticatedUser): bool
+    {
+        return $authenticatedUser->isAdmin();
+    }
+
+    // BR.101: only members have bids, so admins have no bidding history to see
+    public function viewBids(User $authenticatedUser, User $profile): bool
+    {
+        return $authenticatedUser->id === $profile->id && $profile->isMember();
+    }
 }

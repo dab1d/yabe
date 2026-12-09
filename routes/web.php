@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -32,6 +34,11 @@ Route::get('/users/{user}', [UserController::class, 'show'])
 
 // Guest authentication
 Route::middleware('guest')->group(function () {
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+        ->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback');
+
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'authenticate'])
         ->middleware('throttle:5,1');
@@ -52,6 +59,17 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:markAsRead,notification')
         ->whereNumber('notification')
         ->name('notifications.read');
+
+    Route::middleware('can:admin,App\Models\User')
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+            Route::view('/', 'admin.index')->name('index');
+            Route::middleware('can:create,App\Models\User')->group(function () {
+                Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
+                Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
+            });
+        });
 
     Route::middleware('can:create,App\Models\Auction')->group(function () {
         Route::get('/auctions/create', [AuctionController::class, 'create'])->name('auctions.create');
@@ -92,6 +110,7 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('user')
             ->name('auctions.myAuctions');
         Route::get('/users/{user}/bids', [UserController::class, 'myBids'])
+            ->middleware('can:viewBids,user')
             ->whereNumber('user')
             ->name('users.bids');
         Route::get('/users/{user}/notifications', [NotificationController::class, 'index'])   // US32

@@ -29,9 +29,13 @@
                         <a href="{{ route('auctions.myAuctions', Auth::id()) }}">My auctions</a>   {{-- US40 --}}
                         <a href="{{ route('users.followedAuctions', Auth::id()) }}">Following</a>   {{-- US42 --}}
                     @endcan
-                    <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
+                    @can('viewBids', Auth::user())
+                        <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
+                    @endcan
                     <a href="{{ route('users.notifications', Auth::id()) }}">Notifications</a>   {{-- US32 --}}
-                    <a href="{{ route('users.show', Auth::id()) }}">Profile</a>        {{-- US08 --}}
+                    @can('admin', App\Models\User::class)
+                        <a href="{{ route('admin.index') }}">Admin</a>      {{-- M05 --}}
+                    @endcan
                 @endauth
                 @guest
                     <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
@@ -41,7 +45,7 @@
             @auth
                 {{-- One flex item, so the name and Logout stay together when the header wraps --}}
                 <div class="flex items-center gap-4">
-                    <span>{{ Auth::user()->name }}</span>
+                    <a href="{{ route('users.show', Auth::id()) }}" class="hover:underline">{{ Auth::user()->name }}</a>   {{-- US08 --}}
                     {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

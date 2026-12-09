@@ -38,10 +38,7 @@ return [
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_CALL_BACK_ROUTE', env('APP_URL', 'http://localhost:8000').'/auth/google/callback'),
-        'guzzle' => [
-            'verify' => env('GOOGLE_CA_BUNDLE', true),
-        ],
+        'redirect' => env('GOOGLE_CALL_BACK_ROUTE'),
     ],
 
 ];

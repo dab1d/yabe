@@ -5,15 +5,14 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use GuzzleHttp\Exception\GuzzleException;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
+use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
-use Laravel\Socialite\Two\User as GoogleUser;
 
 class GoogleAuthController extends Controller
 {
@@ -26,85 +25,25 @@ class GoogleAuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->user();
-        } catch (InvalidStateException $exception) {
-            report($exception);
-
-            return redirect()->route('login')
-                ->with('error', 'Your Google login session expired. Please try again.');
-        } catch (GuzzleException|InvalidArgumentException $exception) {
-            report($exception);
-
-            return redirect()->route('login')
-                ->with('error', 'Unable to sign in with Google. Please try again.');
-        }
-
-        if (! $googleUser instanceof GoogleUser) {
+        } catch (InvalidStateException|GuzzleException|InvalidArgumentException) {
             return $this->failedLogin();
         }
 
-        $googleId = $googleUser->getId();
-        if ((! is_string($googleId) && ! is_int($googleId)) || (string) $googleId === '') {
+        $idValidator = Validator::make(
+            ['google_id' => $googleUser->getId()],
+            ['google_id' => ['required', 'string']]
+        );
+        if ($idValidator->fails()) {
             return $this->failedLogin();
         }
-        $googleId = (string) $googleId;
 
+        $googleId = $idValidator->validated()['google_id'];
         $user = User::where('google_id', $googleId)->first();
-
         if (! $user) {
-            $email = User::normalizeEmail($googleUser->getEmail());
-            $name = $googleUser->getName();
-            $emailVerified = filter_var(
-                $googleUser->getRaw()['email_verified'] ?? false,
-                FILTER_VALIDATE_BOOLEAN
-            );
-
-            if (! is_string($email)
-                || ! filter_var($email, FILTER_VALIDATE_EMAIL)
-                || ! is_string($name)
-                || trim($name) === ''
-                || ! $emailVerified) {
-                return $this->failedLogin();
-            }
-
-            try {
-                $user = DB::transaction(function () use ($googleId, $email, $name): User {
-                    $user = User::where('google_id', $googleId)->lockForUpdate()->first()
-                        ?? User::where('email', $email)->lockForUpdate()->first();
-
-                    if ($user) {
-                        if ($user->is_blocked) {
-                            return $user;
-                        }
-
-                        if (! $user->google_id) {
-                            $user->update(['google_id' => $googleId]);
-                        }
-
-                        return $user;
-                    }
-
-                    $user = User::create([
-                        'name' => trim($name),
-                        'email' => $email,
-                        'google_id' => $googleId,
-                    ]);
-                    $user->authenticatedUser()->create();
-
-                    return $user;
-                });
-            } catch (QueryException $exception) {
-                if ($exception->getCode() !== '23505') {
-                    throw $exception;
-                }
-
-                $user = User::where('google_id', $googleId)->first();
-                if (! $user) {
-                    return $this->failedLogin();
-                }
-            }
+            $user = $this->createGoogleMember($googleUser, $googleId);
         }
 
-        if ($user->is_blocked) {
+        if (! $user || $user->is_blocked) {
             return $this->failedLogin();
         }
 
@@ -115,9 +54,40 @@ class GoogleAuthController extends Controller
             ->withSuccess('You have logged in successfully!');
     }
 
+    private function createGoogleMember(SocialiteUser $googleUser, string $googleId): ?User
+    {
+        $attributes = [
+            'name' => $googleUser->getName(),
+            'email' => User::normalizeEmail($googleUser->getEmail()),
+            'password' => null,
+            'google_id' => $googleId,
+            'email_verified' => $googleUser->getRaw()['email_verified'] ?? false,
+        ];
+        $rules = array_merge(User::accountRules(), [
+            'password' => ['nullable'],
+            'google_id' => ['required', 'string'],
+            'email_verified' => ['accepted'],
+        ]);
+
+        $validator = Validator::make($attributes, $rules);
+        if ($validator->fails()) {
+            return null;
+        }
+
+        $validated = $validator->validated();
+
+        return User::createMember([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'google_id' => $validated['google_id'],
+        ]);
+    }
+
     private function failedLogin(): RedirectResponse
     {
         return redirect()->route('login')
-            ->with('error', 'Google sign-in failed. Please try again or sign in with your email and password.');
+            ->withErrors([
+                'email' => 'Google sign-in failed. If you already have an account with this email, sign in with your password.',
+            ]);
     }
 }

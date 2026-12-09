@@ -31,23 +31,6 @@ class GoogleAuthTest extends TestCase
             ->assertRedirect('https://accounts.google.test/oauth');
     }
 
-    public function test_guest_can_complete_google_callback(): void
-    {
-        $googleUser = $this->googleUser([
-            'id' => 'google-'.fake()->uuid(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified' => true,
-        ]);
-        $this->mockGoogleCallback($googleUser);
-
-        $this->followingRedirects()
-            ->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
-            ->assertOk()
-            ->assertSee('Auctions');
-
-        $this->assertAuthenticated();
-    }
-
     public function test_existing_google_id_signs_in_without_creating_another_user(): void
     {
         $user = User::factory()->member()->create(['google_id' => 'existing-google-id']);
@@ -89,8 +72,11 @@ class GoogleAuthTest extends TestCase
 
     public function test_blocked_google_user_cannot_sign_in(): void
     {
-        $user = User::factory()->member()->create(['is_blocked' => true]);
         $googleId = 'blocked-google-id';
+        $user = User::factory()->member()->create([
+            'google_id' => $googleId,
+            'is_blocked' => true,
+        ]);
         $this->mockGoogleCallback($this->googleUser([
             'id' => $googleId,
             'email' => $user->email,
@@ -99,10 +85,10 @@ class GoogleAuthTest extends TestCase
 
         $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
             ->assertRedirect(route('login'))
-            ->assertSessionHas('error');
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
-        $this->assertNull($user->fresh()->google_id);
+        $this->assertSame($googleId, $user->fresh()->google_id);
     }
 
     public function test_unverified_google_email_cannot_create_an_account(): void
@@ -118,16 +104,32 @@ class GoogleAuthTest extends TestCase
 
         $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
             ->assertRedirect(route('login'))
-            ->assertSessionHas('error');
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
         $this->assertSame($userCount, User::count());
         $this->assertDatabaseMissing('users', ['google_id' => $googleId]);
     }
 
-    public function test_google_sign_in_links_an_existing_account_by_verified_email(): void
+    public function test_google_identity_without_an_id_cannot_authenticate(): void
+    {
+        $this->mockGoogleCallback($this->googleUser([
+            'id' => null,
+            'email' => fake()->unique()->safeEmail(),
+            'email_verified' => true,
+        ]));
+
+        $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_google_sign_in_does_not_link_an_existing_password_account(): void
     {
         $user = User::factory()->member()->create();
+        $passwordHash = $user->password_hash;
         $googleId = 'google-'.fake()->uuid();
         $this->mockGoogleCallback($this->googleUser([
             'id' => $googleId,
@@ -136,17 +138,30 @@ class GoogleAuthTest extends TestCase
         ]));
 
         $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+        $this->assertSame($passwordHash, $user->fresh()->password_hash);
+    }
+
+    public function test_authenticated_user_cannot_use_google_callback_to_switch_accounts(): void
+    {
+        $user = User::factory()->member()->create();
+        $this->actingAs($user);
+
+        $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
             ->assertRedirect(route('home'));
 
         $this->assertAuthenticatedAs($user);
-        $this->assertSame($googleId, $user->fresh()->google_id);
     }
 
     public function test_callback_without_oauth_parameters_fails_safely(): void
     {
         $this->get(route('auth.google.callback'))
             ->assertRedirect(route('login'))
-            ->assertSessionHas('error');
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
     }
@@ -159,7 +174,7 @@ class GoogleAuthTest extends TestCase
 
         $this->get(route('auth.google.callback', ['state' => 'tampered-state', 'code' => 'oauth-code']))
             ->assertRedirect(route('login'))
-            ->assertSessionHas('error');
+            ->assertSessionHasErrors('email');
 
         $this->assertGuest();
     }

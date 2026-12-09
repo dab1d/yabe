@@ -44,8 +44,13 @@ class AdminAreaTest extends TestCase
             ->get(route('home'))
             ->assertSee($link, false);
 
-        $this->actingAs(User::factory()->member()->create())
+        // AuthenticateSession would log out a second user on the same session
+        $this->flushSession();
+
+        $member = User::factory()->member()->create();
+        $this->actingAs($member)
             ->get(route('home'))
+            ->assertSee('href="'.route('users.show', $member).'"', false)   // really signed in as the member
             ->assertDontSee($link, false);
     }
 }

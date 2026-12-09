@@ -12,11 +12,11 @@
     <h2 class="mt-10 text-xl">Users</h2>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {{-- US17–US23, US25 --}}
-        <x-admin-card route="admin.users.index" title="Find users" color="bg-accent-1">
+        <x-admin-card route="admin.users.index" title="Find users">
             Search accounts, then view, edit, block or delete them.
         </x-admin-card>
         {{-- US19, US24 --}}
-        <x-admin-card route="admin.users.create" title="Create account" color="bg-accent-2">
+        <x-admin-card route="admin.users.create" title="Create account">
             Create a member or an administrator account.
         </x-admin-card>
     </div>
@@ -24,7 +24,7 @@
     <h2 class="mt-10 text-xl">Auctions</h2>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {{-- US59 --}}
-        <x-admin-card route="admin.auctions.index" title="Manage auctions" color="bg-accent-3">
+        <x-admin-card route="admin.auctions.index" title="Manage auctions">
             Review auctions and stop the ones that break the rules.
         </x-admin-card>
     </div>

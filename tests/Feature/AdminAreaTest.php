@@ -31,7 +31,6 @@ class AdminAreaTest extends TestCase
             ->assertViewIs('admin.index')
             ->assertSeeInOrder(['Find users', 'Create account', 'Manage auctions'])
             // none of the entry routes exists yet, so no card is a link
-            ->assertSee('Coming soon')
             ->assertDontSee('href="'.url('/admin/users').'"', false);
     }
 

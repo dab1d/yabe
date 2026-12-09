@@ -83,7 +83,7 @@ class UserProfileTest extends TestCase
             ->assertSee('placeholder="Your full name"', false)
             ->assertSee('placeholder="you@example.com"', false)
             ->assertSee('placeholder="e.g. /images/avatar.png"', false)
-            ->assertSee('placeholder="Required to change email"', false);
+            ->assertSee('Only needed if you change your e-mail.');
 
         $profileForm = explode('</form>', $response->getContent(), 2)[0];
         $this->assertStringNotContainsString('name="password"', $profileForm);

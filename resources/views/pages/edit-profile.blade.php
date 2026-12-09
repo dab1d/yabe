@@ -17,7 +17,9 @@
         <x-input name="name" label="Name" :value="$user->name" placeholder="Your full name" required maxlength="250" autocomplete="name" />
         <x-input name="email" label="E-mail" type="email" :value="$user->email" placeholder="you@example.com" required maxlength="250" inputmode="email" autocomplete="email" />
         <x-input name="profile_picture" label="Profile Picture" :value="$user->profile_picture" placeholder="e.g. /images/avatar.png" maxlength="2048" autocomplete="photo" />
-        <x-input name="current_password" label="Current Password" type="password" hint="Only needed if you change your e-mail." autocomplete="current-password" />
+        @if ($user->password_hash)
+            <x-input name="current_password" label="Current Password" type="password" hint="Only needed if you change your e-mail." autocomplete="current-password" />
+        @endif
 
         <button type="submit" class="btn mt-2">Save Changes</button>
     </form>
@@ -25,9 +27,11 @@
     <form method="POST" action="{{ route('users.password', $user) }}" class="form mt-0 w-full max-w-none" aria-labelledby="password-title">
         @csrf
         @method('PUT')
-        <h2 id="password-title" class="mb-2 text-xl">Change Password</h2>
+        <h2 id="password-title" class="mb-2 text-xl">{{ $user->password_hash ? 'Change Password' : 'Set Password' }}</h2>
 
-        <x-input name="current_password" label="Current Password" type="password" required autocomplete="current-password" />
+        @if ($user->password_hash)
+            <x-input name="current_password" label="Current Password" type="password" required autocomplete="current-password" />
+        @endif
         <x-input name="password" label="New Password" type="password" placeholder="At least 4 characters" required autocomplete="new-password" />
         <x-input name="password_confirmation" label="Confirm New Password" type="password" required autocomplete="new-password" />
 
@@ -51,7 +55,9 @@
                 <p class="error" role="alert">{{ $message }}</p>
             @enderror
 
-            <x-input name="delete_password" label="Current Password" type="password" required autocomplete="current-password" />
+            @if ($user->password_hash)
+                <x-input name="delete_password" label="Current Password" type="password" required autocomplete="current-password" />
+            @endif
 
             <button type="submit" class="btn-danger mt-2">Delete my account</button>
         </form>

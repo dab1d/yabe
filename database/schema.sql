@@ -578,3 +578,51 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trigger_notify_new_bid
     AFTER INSERT ON bid
     FOR EACH ROW EXECUTE FUNCTION notify_new_bid();
+
+-- Notify the owner and bidders whenever an active auction is closed.
+CREATE OR REPLACE FUNCTION notify_auction_ended() RETURNS TRIGGER AS $$
+BEGIN
+    WITH recipients AS (
+        SELECT
+            NEW.id_owner AS id_user,
+            format('Your auction %s has ended.', NEW.title) AS message,
+            'auctionEnded'::NotificationType AS type
+        UNION ALL
+        SELECT
+            participants.id_user,
+            CASE
+                WHEN participants.id_user = winner.id_bidder
+                    THEN format('You won the auction %s.', NEW.title)
+                ELSE format('The auction %s has ended.', NEW.title)
+            END,
+            CASE
+                WHEN participants.id_user = winner.id_bidder
+                    THEN 'auctionWon'::NotificationType
+                ELSE 'auctionEnded'::NotificationType
+            END
+        FROM (
+            SELECT DISTINCT id_bidder AS id_user
+            FROM bid
+            WHERE id_auction = NEW.id AND id_bidder IS NOT NULL
+        ) AS participants
+        LEFT JOIN bid AS winner ON winner.id = NEW.id_winning_bid
+    ),
+    created_notifications AS (
+        INSERT INTO notification (message, creation_date, is_read, type, id_user)
+        SELECT message, CURRENT_TIMESTAMP, FALSE, type, id_user
+        FROM recipients
+        RETURNING id
+    )
+    INSERT INTO auction_notification (id_notification, id_auction)
+    SELECT id, NEW.id
+    FROM created_notifications;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_notify_auction_ended
+    AFTER UPDATE OF status ON auction
+    FOR EACH ROW
+    WHEN (OLD.status = 'active' AND NEW.status = 'ended')
+    EXECUTE FUNCTION notify_auction_ended();

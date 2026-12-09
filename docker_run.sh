@@ -22,8 +22,10 @@ php artisan optimize
 # and needs to write to storage (logs, sessions, cache).
 chown -R www-data:www-data storage bootstrap/cache
 
-# Run Laravel's scheduler in the background; scheduled auction closing runs every minute.
-php artisan schedule:work --no-interaction >> /proc/1/fd/1 2>&1 &
+# Run the scheduler once per minute as www-data so its locks and logs stay writable.
+printf '%s\n' '* * * * * cd /var/www && /usr/local/bin/php artisan schedule:run --no-interaction >> /var/www/storage/logs/scheduler.log 2>&1' \
+    | crontab -u www-data -
+cron
 
 # Start PHP-FPM in background
 php-fpm -D

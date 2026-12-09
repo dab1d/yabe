@@ -23,6 +23,7 @@ class CloseExpiredAuctionsTest extends TestCase
             'title' => 'Closing auction',
             'id_owner' => $owner->id,
         ]);
+        $this->startAuctionInPast($auction);
 
         Bid::create([
             'amount' => 100,
@@ -34,11 +35,9 @@ class CloseExpiredAuctionsTest extends TestCase
             'id_auction' => $auction->id,
             'id_bidder' => $winner->id,
         ]);
-        DB::table('auction')->where('id', $auction->id)->update(['end_date' => now()->subMinute()]);
+        $this->expire($auction);
 
-        $this->artisan('auctions:close-expired')
-            ->expectsOutput('Closed 1 expired auction(s).')
-            ->assertSuccessful();
+        $this->assertSame(1, Auction::closeExpired());
 
         $auction->refresh();
         $winningBid = $auction->bids()->where('id_bidder', $winner->id)->sole();
@@ -72,13 +71,14 @@ class CloseExpiredAuctionsTest extends TestCase
             ->assertSee('Auction ended')
             ->assertSee("Your auction {$auction->title} has ended.");
 
-        $this->actingAs($winner)
+        $this->flushSession()
+            ->actingAs($winner)
             ->get(route('users.notifications', $winner))
             ->assertOk()
             ->assertSee('Auction won')
             ->assertSee("You won the auction {$auction->title}.");
 
-        $this->artisan('auctions:close-expired')->assertSuccessful();
+        $this->assertSame(0, Auction::closeExpired());
 
         $this->assertSame(
             3,
@@ -96,15 +96,16 @@ class CloseExpiredAuctionsTest extends TestCase
             'id_owner' => $owner->id,
             'reserve_price' => 150,
         ]);
+        $this->startAuctionInPast($auction);
 
         Bid::create([
             'amount' => 100,
             'id_auction' => $auction->id,
             'id_bidder' => $bidder->id,
         ]);
-        DB::table('auction')->where('id', $auction->id)->update(['end_date' => now()->subMinute()]);
+        $this->expire($auction);
 
-        $this->artisan('auctions:close-expired')->assertSuccessful();
+        $this->assertSame(1, Auction::closeExpired());
 
         $auction->refresh();
         $this->assertSame('ended', $auction->status);
@@ -125,11 +126,61 @@ class CloseExpiredAuctionsTest extends TestCase
         $owner = User::factory()->member()->create();
         $auction = Auction::factory()->create(['id_owner' => $owner->id]);
 
-        $this->artisan('auctions:close-expired')
-            ->expectsOutput('Closed 0 expired auction(s).')
-            ->assertSuccessful();
+        $this->assertSame(0, Auction::closeExpired());
 
         $this->assertSame('active', $auction->fresh()->status);
         $this->assertSame(0, Notification::where('id_user', $owner->id)->count());
+    }
+
+    public function test_expired_auction_without_bids_closes_and_notifies_only_the_owner(): void
+    {
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create(['id_owner' => $owner->id]);
+        $this->startAuctionInPast($auction);
+        $this->expire($auction);
+
+        $this->assertSame(1, Auction::closeExpired());
+
+        $auction->refresh();
+        $this->assertSame('ended', $auction->status);
+        $this->assertNull($auction->id_winning_bid);
+        $this->assertDatabaseHas('notification', [
+            'type' => 'auctionEnded',
+            'id_user' => $owner->id,
+            'message' => "Your auction {$auction->title} has ended.",
+        ]);
+        $this->assertSame(1, Notification::where('id_user', $owner->id)->count());
+    }
+
+    public function test_expired_stopped_auction_is_not_closed_or_notified(): void
+    {
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create([
+            'id_owner' => $owner->id,
+            'status' => 'stopped',
+        ]);
+        $this->startAuctionInPast($auction);
+        $this->expire($auction);
+
+        $this->assertSame(0, Auction::closeExpired());
+
+        $auction->refresh();
+        $this->assertSame('stopped', $auction->status);
+        $this->assertNull($auction->id_winning_bid);
+        $this->assertSame(0, Notification::where('id_user', $owner->id)->count());
+    }
+
+    private function expire(Auction $auction): void
+    {
+        DB::table('auction')->where('id', $auction->id)->update([
+            'end_date' => DB::raw("CURRENT_TIMESTAMP - INTERVAL '1 minute'"),
+        ]);
+    }
+
+    private function startAuctionInPast(Auction $auction): void
+    {
+        DB::table('auction')->where('id', $auction->id)->update([
+            'start_date' => DB::raw("CURRENT_TIMESTAMP - INTERVAL '2 hours'"),
+        ]);
     }
 }

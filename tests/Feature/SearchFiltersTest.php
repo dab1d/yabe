@@ -11,7 +11,7 @@ class SearchFiltersTest extends TestCase
 {
     public function test_guest_sees_filter_form_and_auctions(): void
     {
-        $this->get(route('home'))
+        $this->get(route('advanced-search'))
             ->assertOk()
             ->assertSee('name="category"', false)
             ->assertSee('name="min_price"', false)
@@ -94,7 +94,7 @@ class SearchFiltersTest extends TestCase
         ];
 
         foreach ($invalid as $query) {
-            $this->get(route('home', $query))
+            $this->get(route('advanced-search', $query))
                 ->assertOk()
                 ->assertSee('role="alert"', false)
                 ->assertViewHas('auctions', fn ($auctions) => $auctions->count() === 7)
@@ -103,7 +103,7 @@ class SearchFiltersTest extends TestCase
         }
 
         // max < min: max is dropped, min still applies
-        $this->get(route('home', ['min_price' => 300, 'max_price' => 100]))
+        $this->get(route('advanced-search', ['min_price' => 300, 'max_price' => 100]))
             ->assertOk()
             ->assertSee('role="alert"', false)
             ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->sort()->values()->all() === [2, 4, 5]);

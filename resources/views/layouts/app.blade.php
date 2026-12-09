@@ -28,6 +28,8 @@
                         <a href="{{ route('auctions.create') }}">Create Auction</a>
                         <a href="{{ route('auctions.myAuctions', Auth::id()) }}">My auctions</a>   {{-- US40 --}}
                         <a href="{{ route('users.followedAuctions', Auth::id()) }}">Following</a>   {{-- US42 --}}
+                    @endcan
+                    @can('viewBids', Auth::user())
                         <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
                     @endcan
                     <a href="{{ route('users.notifications', Auth::id()) }}">Notifications</a>   {{-- US32 --}}

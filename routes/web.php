@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('user')
             ->name('auctions.myAuctions');
         Route::get('/users/{user}/bids', [UserController::class, 'myBids'])
+            ->middleware('can:viewBids,user')
             ->whereNumber('user')
             ->name('users.bids');
         Route::get('/users/{user}/notifications', [NotificationController::class, 'index'])   // US32

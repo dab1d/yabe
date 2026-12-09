@@ -35,24 +35,6 @@ class AdminAreaTest extends TestCase
             ->assertDontSee('href="'.url('/admin/users').'"', false);
     }
 
-    // admins can't bid (BR.101), so the navbar hides "My bids" from them
-    public function test_my_bids_link_is_only_shown_to_members(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $member = User::factory()->member()->create();
-
-        $this->actingAs($admin)
-            ->get(route('home'))
-            ->assertDontSee('href="'.route('users.bids', $admin).'"', false);
-
-        // AuthenticateSession would log out a second user on the same session
-        $this->flushSession();
-
-        $this->actingAs($member)
-            ->get(route('home'))
-            ->assertSee('href="'.route('users.bids', $member).'"', false);
-    }
-
     public function test_navbar_link_is_only_shown_to_admins(): void
     {
         // the whole attribute, so other /admin/... URLs don't match

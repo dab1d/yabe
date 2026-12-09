@@ -22,4 +22,10 @@ class UserPolicy
     {
         return $authenticatedUser->isAdmin();
     }
+
+    // BR.101: only members have bids, so admins have no bidding history to see
+    public function viewBids(User $authenticatedUser, User $profile): bool
+    {
+        return $authenticatedUser->id === $profile->id && $profile->isMember();
+    }
 }

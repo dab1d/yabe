@@ -29,9 +29,8 @@ class AdminAreaTest extends TestCase
             ->get(route('admin.index'))
             ->assertOk()
             ->assertViewIs('admin.index')
-            ->assertSeeInOrder(['Find users', 'Create account', 'Manage auctions'])
-            // none of the entry routes exists yet, so no card is a link
-            ->assertDontSee('href="'.url('/admin/users').'"', false);
+            ->assertSeeInOrder(['Find users', 'Create admin account', 'Manage auctions'])
+            ->assertSee('href="'.route('admin.users.create').'"', false);
     }
 
     public function test_navbar_link_is_only_shown_to_admins(): void

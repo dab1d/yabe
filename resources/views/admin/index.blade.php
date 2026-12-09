@@ -15,9 +15,9 @@
         <x-admin-card route="admin.users.index" title="Find users">
             Search accounts, then view, edit, block or delete them.
         </x-admin-card>
-        {{-- US19, US24 --}}
-        <x-admin-card route="admin.users.create" title="Create account">
-            Create a member or an administrator account.
+        {{-- US24 --}}
+        <x-admin-card route="admin.users.create" title="Create admin account">
+            Create a new administrator account.
         </x-admin-card>
     </div>
 

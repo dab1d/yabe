@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -58,6 +59,10 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
+            Route::middleware('can:create,App\Models\User')->group(function () {
+                Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
+                Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
+            });
         });
 
     Route::middleware('can:create,App\Models\Auction')->group(function () {

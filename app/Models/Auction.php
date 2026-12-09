@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class Auction extends Model
 {
@@ -131,6 +132,19 @@ class Auction extends Model
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
+    }
+
+    public static function closeExpired(): int
+    {
+        return static::query()
+            ->where('status', 'active')
+            ->whereRaw('end_date <= CURRENT_TIMESTAMP')
+            ->update([
+                'status' => 'ended',
+                'id_winning_bid' => DB::raw('(SELECT b.id FROM bid b WHERE b.id_auction = auction.id
+                    AND (auction.reserve_price IS NULL OR b.amount >= auction.reserve_price)
+                    ORDER BY b.amount DESC, b.id LIMIT 1)'),
+            ]);
     }
 
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.

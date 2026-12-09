@@ -9,7 +9,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 // US32 on populate.sql: user 7 has 101 (auctionWon, auction 7), user 5 has 103 (auctionWon, auction 8),
-// user 3 owns auctions 1-2 and gets newBid notifications from the bid trigger; users 8 and 9 have none.
+// user 3 owns auctions 1-2 and gets newBid notifications from the bid trigger; user 9 has none.
+// User 8 gets auctionEnded notifications when populate.sql ends auctions 7-8, so the read-state tests use a fresh user.
 class NotificationListTest extends TestCase
 {
     use DatabaseTransactions;
@@ -50,19 +51,20 @@ class NotificationListTest extends TestCase
 
     public function test_owner_can_mark_a_notification_as_read_and_it_is_no_longer_new(): void
     {
-        $notification = Notification::factory()->create(['id_user' => 8]);
+        $user = User::factory()->member()->create();
+        $notification = Notification::factory()->create(['id_user' => $user->id]);
 
-        $this->actingAs(User::findOrFail(8))
-            ->from(route('users.notifications', ['user' => 8]))
+        $this->actingAs($user)
+            ->from(route('users.notifications', $user))
             ->patch(route('notifications.read', $notification))
-            ->assertRedirect(route('users.notifications', ['user' => 8]));
+            ->assertRedirect(route('users.notifications', $user));
 
         $this->assertDatabaseHas('notification', [
             'id' => $notification->id,
             'is_read' => true,
         ]);
 
-        $this->get(route('users.notifications', ['user' => 8]))
+        $this->get(route('users.notifications', $user))
             ->assertOk()
             ->assertDontSee('Unread')
             ->assertDontSee('Mark as read');
@@ -127,11 +129,12 @@ class NotificationListTest extends TestCase
     public function test_read_notification_and_hidden_auction_have_no_badge_or_link(): void
     {
         // auction 10 is stopped, so its page answers 404
+        $user = User::factory()->member()->create();
         Notification::factory()->read()->forAuction(Auction::findOrFail(10), 'auctionStopped')
-            ->create(['id_user' => 8, 'message' => 'Your auction was stopped.']);
+            ->create(['id_user' => $user->id, 'message' => 'Your auction was stopped.']);
 
-        $this->actingAs(User::findOrFail(8))
-            ->get(route('users.notifications', ['user' => 8]))
+        $this->actingAs($user)
+            ->get(route('users.notifications', $user))
             ->assertOk()
             ->assertSee('Auction stopped')
             ->assertDontSee('Unread')

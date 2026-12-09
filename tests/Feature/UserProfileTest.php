@@ -83,7 +83,7 @@ class UserProfileTest extends TestCase
             ->assertSee('placeholder="Your full name"', false)
             ->assertSee('placeholder="you@example.com"', false)
             ->assertSee('placeholder="e.g. /images/avatar.png"', false)
-            ->assertSee('placeholder="Required to change email"', false);
+            ->assertSee('Only needed if you change your e-mail.');
 
         $profileForm = explode('</form>', $response->getContent(), 2)[0];
         $this->assertStringNotContainsString('name="password"', $profileForm);
@@ -103,6 +103,62 @@ class UserProfileTest extends TestCase
             ->assertRedirect(route('users.edit', $user));
 
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
+    }
+
+    public function test_google_user_can_change_email_without_a_current_password(): void
+    {
+        $user = User::factory()->member()->create([
+            'google_id' => 'x',
+            'password_hash' => null,
+        ]);
+        $newEmail = Str::uuid().'@example.test';
+
+        $this->actingAs($user)
+            ->get(route('users.edit', $user))
+            ->assertOk()
+            ->assertSee('Set Password')
+            ->assertDontSee('name="current_password"', false)
+            ->assertDontSee('name="delete_password"', false);
+
+        $this->put(route('users.update', $user), [
+            'name' => $user->name,
+            'email' => $newEmail,
+        ])->assertRedirect(route('users.edit', $user));
+
+        $this->assertSame($newEmail, $user->fresh()->email);
+    }
+
+    public function test_google_user_can_set_a_password_without_a_current_password(): void
+    {
+        $user = User::factory()->member()->create([
+            'google_id' => 'x',
+            'password_hash' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('users.password', $user), [
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertRedirect(route('users.edit', $user));
+
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
+    }
+
+    public function test_google_user_can_delete_their_account_without_a_current_password(): void
+    {
+        $user = User::factory()->member()->create([
+            'google_id' => 'x',
+            'password_hash' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('users.destroy', $user))
+            ->assertRedirect(route('home'));
+
+        $this->assertGuest();
+        $this->assertSame(User::DELETED_NAME, $user->fresh()->name);
+        $this->assertTrue($user->fresh()->is_blocked);
     }
 
     // AuthenticateSession (US04) logs out sessions whose stored hash is stale: the one that changed it must survive

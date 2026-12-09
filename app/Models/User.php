@@ -57,6 +57,24 @@ class User extends Authenticatable
         return $this->hasOne(AuthenticatedUser::class, 'id_user');
     }
 
+    public static function createMember(array $attributes): ?self
+    {
+        try {
+            return DB::transaction(function () use ($attributes): self {
+                $user = self::create($attributes);
+                $user->authenticatedUser()->create();
+
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23505') {
+                throw $exception;
+            }
+
+            return null;
+        }
+    }
+
     // BR.101: members are authenticated_user rows; admins aren't, so they can't sell or bid
     public function isMember(): bool
     {

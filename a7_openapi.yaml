@@ -55,6 +55,43 @@ paths:
             Location:
               schema:
                 type: string
+  /auth/google/redirect:
+    get:
+      operationId: R113
+      summary: Start Google sign-in
+      description: 'Redirects the visitor to Google OAuth. Permission: PUB. User stories: US11.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      responses:
+        '302':
+          description: Redirect to Google OAuth.
+          headers:
+            Location:
+              schema:
+                type: string
+  /auth/google/callback:
+    get:
+      operationId: R114
+      summary: Complete Google sign-in
+      description: 'Finds or creates a user from the verified Google identity and redirects to the home page, or to the login form on failure. Permission: PUB. User stories: US11.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      parameters:
+        - in: query
+          name: code
+          schema:
+            type: string
+        - in: query
+          name: state
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirects to the home page after successful sign-in, or to the login form on failure.
+          headers:
+            Location:
+              schema:
+                type: string
   /logout:
     post:
       operationId: R103

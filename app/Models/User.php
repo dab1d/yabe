@@ -81,6 +81,37 @@ class User extends Authenticatable
         return $this->authenticatedUser()->exists();
     }
 
+    public function admin(): HasOne
+    {
+        return $this->hasOne(Admin::class, 'id_user');
+    }
+
+    // M05: admins are rows in the admin table
+    public function isAdmin(): bool
+    {
+        return $this->admin()->exists();
+    }
+
+    // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
+    // Returns null when the e-mail is already taken.
+    public static function createAdmin(array $attributes): ?self
+    {
+        try {
+            return DB::transaction(function () use ($attributes): self {
+                $user = self::create($attributes);
+                $user->admin()->create();
+
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23505') {
+                throw $exception;
+            }
+
+            return null;
+        }
+    }
+
     public function auctions(): HasMany
     {
         return $this->hasMany(Auction::class, 'id_owner');

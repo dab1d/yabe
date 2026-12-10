@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-// US24 (FR.041): an admin creates another admin account (R503, R504)
+// US19 / US24: admins can create member or admin accounts (R503, R504)
 class AdminAccountController extends Controller
 {
     public function create(): View
@@ -22,13 +23,18 @@ class AdminAccountController extends Controller
             'email' => User::normalizeEmail($request->input('email')),
         ]);
 
-        $validated = $request->validate(User::accountRules());
+        $validated = $request->validate(array_merge([
+            'account_type' => ['required', Rule::in(['member', 'admin'])],
+        ], User::accountRules()));
 
-        $user = User::createAdmin([
+        $attributes = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password_hash' => $validated['password'],
-        ]);
+        ];
+        $user = $validated['account_type'] === 'admin'
+            ? User::createAdmin($attributes)
+            : User::createMember($attributes);
 
         if (! $user) {
             return back()
@@ -38,6 +44,8 @@ class AdminAccountController extends Controller
 
         // unlike sign-up, the admin stays logged in as themselves
         return redirect()->route('admin.index')
-            ->with('success', 'The administrator account was created.');
+            ->with('success', $validated['account_type'] === 'admin'
+                ? 'The administrator account was created.'
+                : 'The user account was created.');
     }
 }

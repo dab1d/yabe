@@ -25,6 +25,15 @@ class Notification extends Model
 
     protected $table = 'notification';
 
+    protected $fillable = [
+        'message',
+        'is_read',
+        'type',
+        'id_user',
+        'creation_date',
+        'snoozed_until',
+    ];
+
     // creation_date is set by the database
     public $timestamps = false;
 

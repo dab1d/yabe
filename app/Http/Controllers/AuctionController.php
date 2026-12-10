@@ -142,14 +142,14 @@ class AuctionController extends Controller
             ->pluck('id');
 
         foreach ($recipients as $id) {
-            $notification = Notification::forceCreate([
+            $notification = Notification::create([
                 'message' => "A new bid has been placed on the auction \"{$auction->title}\".",
                 'is_read' => false,
                 'type' => 'newBid',
                 'id_user' => $id,
             ]);
 
-            BidNotification::forceCreate([
+            BidNotification::create([
                 'id_notification' => $notification->id,
                 'id_bid' => $bid->id,
             ]);

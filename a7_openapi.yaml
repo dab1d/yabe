@@ -13,6 +13,8 @@ tags:
     description: Auction browsing, search, creation, and deletion.
   - name: 'M03: Bidding History'
     description: Read-only access to the bidding history of an auction.
+  - name: 'M05: User Administration and Static Pages'
+    description: Platform administration, including creating administrator accounts.
 paths:
   /login:
     get:
@@ -49,6 +51,43 @@ paths:
       responses:
         '302':
           description: Redirects to the home page after successful sign-in, or back to the login form on failure.
+          headers:
+            Location:
+              schema:
+                type: string
+  /auth/google/redirect:
+    get:
+      operationId: R113
+      summary: Start Google sign-in
+      description: 'Redirects the visitor to Google OAuth. Permission: PUB. User stories: US11.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      responses:
+        '302':
+          description: Redirect to Google OAuth.
+          headers:
+            Location:
+              schema:
+                type: string
+  /auth/google/callback:
+    get:
+      operationId: R114
+      summary: Complete Google sign-in
+      description: 'Finds or creates a user from the verified Google identity and redirects to the home page, or to the login form on failure. Permission: PUB. User stories: US11.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      parameters:
+        - in: query
+          name: code
+          schema:
+            type: string
+        - in: query
+          name: state
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirects to the home page after successful sign-in, or to the login form on failure.
           headers:
             Location:
               schema:
@@ -487,6 +526,66 @@ paths:
                   - bids
         '404':
           description: Auction not found or not publicly visible.
+  /admin/users/create:
+    get:
+      operationId: R503
+      summary: Create admin account form
+      description: 'Shows the form to create an administrator account. Permission: ADM. User stories: US24.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Admin account creation page.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
+        '403':
+          description: The user is not an administrator.
+  /admin/users:
+    post:
+      operationId: R504
+      summary: Create an admin account
+      description: 'Creates an administrator account; the creating admin stays signed in as themselves. Permission: ADM. User stories: US24.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 250
+                email:
+                  type: string
+                  format: email
+                  maxLength: 250
+                password:
+                  type: string
+                  format: password
+                  minLength: 4
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+                - name
+                - email
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: Redirects to the admin area after creating the account, back to the form on failure (e.g. e-mail already in use), or to the login form when the user is not authenticated.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
 components:
   schemas:
     AuctionForm:

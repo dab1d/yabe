@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
@@ -39,23 +37,13 @@ class RegisterController extends Controller
 
         $validated = $request->validate(User::accountRules());
 
-        try {
-            $user = DB::transaction(function () use ($validated): User {
-                $user = User::create([
-                    'name' => $validated['name'],
-                    'email' => $validated['email'],
-                    'password_hash' => $validated['password'],
-                ]);
+        $user = User::createMember([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password_hash' => $validated['password'],
+        ]);
 
-                $user->authenticatedUser()->create();
-
-                return $user;
-            });
-        } catch (QueryException $exception) {
-            if ($exception->getCode() !== '23505') {
-                throw $exception;
-            }
-
+        if (! $user) {
             return back()
                 ->withErrors(['email' => 'An account with this email already exists.'])
                 ->withInput($request->except(['password', 'password_confirmation']));

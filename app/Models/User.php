@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -56,10 +57,59 @@ class User extends Authenticatable
         return $this->hasOne(AuthenticatedUser::class, 'id_user');
     }
 
+    public static function createMember(array $attributes): ?self
+    {
+        try {
+            return DB::transaction(function () use ($attributes): self {
+                $user = self::create($attributes);
+                $user->authenticatedUser()->create();
+
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23505') {
+                throw $exception;
+            }
+
+            return null;
+        }
+    }
+
     // BR.101: members are authenticated_user rows; admins aren't, so they can't sell or bid
     public function isMember(): bool
     {
         return $this->authenticatedUser()->exists();
+    }
+
+    public function admin(): HasOne
+    {
+        return $this->hasOne(Admin::class, 'id_user');
+    }
+
+    // M05: admins are rows in the admin table
+    public function isAdmin(): bool
+    {
+        return $this->admin()->exists();
+    }
+
+    // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
+    // Returns null when the e-mail is already taken.
+    public static function createAdmin(array $attributes): ?self
+    {
+        try {
+            return DB::transaction(function () use ($attributes): self {
+                $user = self::create($attributes);
+                $user->admin()->create();
+
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23505') {
+                throw $exception;
+            }
+
+            return null;
+        }
     }
 
     public function auctions(): HasMany

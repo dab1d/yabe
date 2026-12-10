@@ -40,4 +40,16 @@ class AdminAccountController extends Controller
         return redirect()->route('admin.index')
             ->with('success', 'The administrator account was created.');
     }
+
+    public function destroy(User $user): RedirectResponse
+    {
+        if (! $user->anonymize()) {
+            return back()->withErrors([
+                'delete_account' => 'This account cannot be deleted while it has active auctions or is the highest bidder on one.',
+            ]);
+        }
+
+        return redirect()->route('admin.index')
+            ->with('success', 'The user account was deleted.');
+    }
 }

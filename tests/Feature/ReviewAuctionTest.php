@@ -57,12 +57,38 @@ class ReviewAuctionTest extends TestCase
         $this->assertSame($before, DB::table('review')->count());
     }
 
+    public function test_comment_has_a_maximum_length(): void
+    {
+        $before = DB::table('review')->count();
+
+        $this->actingAs(User::findOrFail(3))
+            ->from(route('auctions.show', 8))
+            ->submit(8, 5, str_repeat('a', 2001))
+            ->assertRedirect(route('auctions.show', 8))
+            ->assertSessionHasErrors('comment');
+
+        $this->assertSame($before, DB::table('review')->count());
+    }
+
+    public function test_missing_comment_is_stored_as_an_empty_string(): void
+    {
+        $this->actingAs(User::findOrFail(3))
+            ->submit(8, 4, null)
+            ->assertRedirect(route('auctions.show', 8))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('review', [
+            'id_author' => 3,
+            'id_auction' => 8,
+            'comment' => '',
+        ]);
+    }
+
     public function test_owner_cannot_review_their_own_auction(): void
     {
         $this->actingAs(User::findOrFail(6))
             ->submit(8)
-            ->assertRedirect(route('auctions.show', 8))
-            ->assertSessionHasErrors('rating');
+            ->assertForbidden();
 
         $this->assertDatabaseMissing('review', ['id_author' => 6, 'id_auction' => 8]);
     }
@@ -71,8 +97,7 @@ class ReviewAuctionTest extends TestCase
     {
         $this->actingAs(User::findOrFail(4))
             ->submit(1)
-            ->assertRedirect(route('auctions.show', 1))
-            ->assertSessionHasErrors('rating');
+            ->assertForbidden();
 
         $this->assertDatabaseMissing('review', ['id_author' => 4, 'id_auction' => 1]);
     }
@@ -81,8 +106,7 @@ class ReviewAuctionTest extends TestCase
     {
         $this->actingAs(User::findOrFail(4))
             ->submit(8)
-            ->assertRedirect(route('auctions.show', 8))
-            ->assertSessionHasErrors('rating');
+            ->assertForbidden();
 
         $this->assertDatabaseMissing('review', ['id_author' => 4, 'id_auction' => 8]);
     }
@@ -91,13 +115,21 @@ class ReviewAuctionTest extends TestCase
     {
         $this->actingAs(User::findOrFail(5))
             ->submit(8)
-            ->assertRedirect(route('auctions.show', 8))
-            ->assertSessionHasErrors('rating');
+            ->assertForbidden();
 
         $this->assertSame(1, DB::table('review')->where([
             'id_author' => 5,
             'id_auction' => 8,
         ])->count());
+    }
+
+    public function test_admin_cannot_review_an_auction(): void
+    {
+        $this->actingAs(User::findOrFail(1))
+            ->submit(8)
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('review', ['id_author' => 1, 'id_auction' => 8]);
     }
 
     public function test_review_form_is_only_shown_to_eligible_bidders(): void

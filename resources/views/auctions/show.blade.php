@@ -117,7 +117,7 @@
                 <form method="POST" action="{{ route('auctions.reviews.store', $auction) }}" class="form mt-4">
                     @csrf
                     <x-input name="rating" label="Rating (1-5)" type="number" min="1" max="5" step="1" required />
-                    <x-textarea name="comment" label="Comment (optional)" rows="4" />
+                    <x-textarea name="comment" label="Comment (optional)" rows="4" maxlength="2000" />
                     <button type="submit" class="btn">Submit review</button>
                 </form>
             </details>

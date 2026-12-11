@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('auction')
         ->name('auctions.report');
     Route::post('/auctions/{auction}/reviews', [ReviewController::class, 'store'])
+        ->middleware('can:review,auction')
         ->whereNumber('auction')
         ->name('auctions.reviews.store');
     Route::put('/auctions/{auction}', [AuctionController::class, 'update'])

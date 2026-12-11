@@ -15,7 +15,7 @@ class ReviewController extends Controller
     {
         $data = $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
-            'comment' => ['nullable', 'string'],
+            'comment' => ['nullable', 'string', 'max:2000'],
         ]);
 
         try {
@@ -24,7 +24,7 @@ class ReviewController extends Controller
                     'id_author' => Auth::id(),
                     'id_auction' => $auction->id,
                     'rating' => $data['rating'],
-                    'comment' => $data['comment'] ?? null,
+                    'comment' => $data['comment'] ?? '',
                 ]);
             });
         } catch (QueryException $exception) {

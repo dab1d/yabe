@@ -23,9 +23,10 @@ class AdminAccountController extends Controller
             'email' => User::normalizeEmail($request->input('email')),
         ]);
 
-        $validated = $request->validate(array_merge([
+        $validated = $request->validate([
             'account_type' => ['required', Rule::in(['member', 'admin'])],
-        ], User::accountRules()));
+            ...User::accountRules(),
+        ]);
 
         $attributes = [
             'name' => $validated['name'],

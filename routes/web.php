@@ -69,7 +69,9 @@ Route::middleware('auth')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
             });
+            Route::get('/users', [AdminAccountController::class, 'index'])->name('users.index');
             Route::delete('/users/{user}', [AdminAccountController::class, 'destroy'])
+                ->middleware('can:delete,user')
                 ->whereNumber('user')
                 ->name('users.destroy'); // R509
         });
@@ -134,7 +136,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::delete('/users/{user}', [UserController::class, 'destroy'])   // US04
-        ->middleware('can:delete,user')
+        ->middleware('can:deleteOwn,user')
         ->whereNumber('user')
         ->name('users.destroy');
 });

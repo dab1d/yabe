@@ -2,8 +2,7 @@
 
 @section('title', 'Admin')
 
-{{-- Entry points of the admin area (EAP M05). Per-user actions (view, edit, block, delete,
-     permissions) live on each user's page, reached from "Find users". --}}
+{{-- Entry points of the admin area (EAP M05). --}}
 @section('content')
 <section class="mx-auto max-w-5xl px-4 py-10">
     <h1 class="text-3xl">Admin</h1>
@@ -13,7 +12,7 @@
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {{-- US17–US23, US25 --}}
         <x-admin-card route="admin.users.index" title="Find users">
-            Search accounts, then view, edit, block or delete them.
+            Browse member accounts and delete them.
         </x-admin-card>
         {{-- US24 --}}
         <x-admin-card route="admin.users.create" title="Create admin account">

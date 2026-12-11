@@ -157,6 +157,11 @@ class User extends Authenticatable
                 $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
             }
 
+            $this->refresh();
+            if ($this->name === self::DELETED_NAME && $this->email === "deleted_{$this->id}@deleted.invalid") {
+                return true;
+            }
+
             if ($this->auctions()->where('status', 'active')->exists() || $this->leadsActiveAuction()) {
                 return false;
             }

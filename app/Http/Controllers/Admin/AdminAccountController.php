@@ -11,6 +11,17 @@ use Illuminate\View\View;
 // US24 (FR.041): an admin creates another admin account (R503, R504)
 class AdminAccountController extends Controller
 {
+    public function index(): View
+    {
+        return view('admin.users.index', [
+            'users' => User::query()
+                ->whereHas('authenticatedUser')
+                ->where('name', '!=', User::DELETED_NAME)
+                ->orderBy('name')
+                ->paginate(20),
+        ]);
+    }
+
     public function create(): View
     {
         return view('admin.users.create');

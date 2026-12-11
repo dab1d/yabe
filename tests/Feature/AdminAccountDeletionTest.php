@@ -39,6 +39,30 @@ class AdminAccountDeletionTest extends TestCase
         $this->assertNotSame(User::DELETED_NAME, $this->target->fresh()->name);
     }
 
+    public function test_admin_cannot_delete_another_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $otherAdmin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $otherAdmin))
+            ->assertForbidden();
+
+        $this->assertNotSame(User::DELETED_NAME, $otherAdmin->fresh()->name);
+    }
+
+    public function test_admin_cannot_delete_their_own_account(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $admin))
+            ->assertForbidden();
+
+        $this->assertNotSame(User::DELETED_NAME, $admin->fresh()->name);
+        $this->assertAuthenticatedAs($admin);
+    }
+
     public function test_admin_anonymizes_account_and_keeps_shared_history(): void
     {
         $auction = Auction::factory()
@@ -77,6 +101,20 @@ class AdminAccountDeletionTest extends TestCase
             'id_bidder' => $this->target->id,
         ]);
         $this->assertDatabaseHas('auction', ['id' => $auction->id]);
+    }
+
+    public function test_deleting_an_already_anonymized_account_is_idempotent(): void
+    {
+        $this->target->anonymize();
+        $passwordHash = $this->target->fresh()->password_hash;
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $this->target))
+            ->assertRedirect(route('admin.index'))
+            ->assertSessionHas('success', 'The user account was deleted.');
+
+        $this->assertSame($passwordHash, $this->target->fresh()->password_hash);
     }
 
     public function test_active_auction_prevents_admin_deletion(): void

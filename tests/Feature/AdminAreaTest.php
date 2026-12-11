@@ -30,7 +30,22 @@ class AdminAreaTest extends TestCase
             ->assertOk()
             ->assertViewIs('admin.index')
             ->assertSeeInOrder(['Find users', 'Create admin account', 'Manage auctions'])
+            ->assertSee('href="'.route('admin.users.index').'"', false)
             ->assertSee('href="'.route('admin.users.create').'"', false);
+    }
+
+    public function test_admin_can_reach_member_accounts_and_delete_action(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $member = User::factory()->member()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertViewIs('admin.users.index')
+            ->assertSee($member->name)
+            ->assertSee($member->email)
+            ->assertSee('action="'.route('admin.users.destroy', $member).'"', false);
     }
 
     public function test_navbar_link_is_only_shown_to_admins(): void

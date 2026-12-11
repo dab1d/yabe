@@ -83,7 +83,7 @@ class AdminAccountDeletionTest extends TestCase
         $this->flushSession()
             ->actingAs($admin)
             ->delete(route('admin.users.destroy', $this->target))
-            ->assertRedirect(route('admin.index'))
+            ->assertRedirect(route('admin.users.index'))
             ->assertSessionHas('success');
 
         $this->assertAuthenticatedAs($admin);
@@ -103,7 +103,7 @@ class AdminAccountDeletionTest extends TestCase
         $this->assertDatabaseHas('auction', ['id' => $auction->id]);
     }
 
-    public function test_deleting_an_already_anonymized_account_is_idempotent(): void
+    public function test_admin_cannot_delete_an_already_anonymized_account(): void
     {
         $this->target->anonymize();
         $passwordHash = $this->target->fresh()->password_hash;
@@ -111,8 +111,7 @@ class AdminAccountDeletionTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('admin.users.destroy', $this->target))
-            ->assertRedirect(route('admin.index'))
-            ->assertSessionHas('success', 'The user account was deleted.');
+            ->assertForbidden();
 
         $this->assertSame($passwordHash, $this->target->fresh()->password_hash);
     }
@@ -128,7 +127,7 @@ class AdminAccountDeletionTest extends TestCase
             ->actingAs($admin)
             ->from(route('admin.index'))
             ->delete(route('admin.users.destroy', $this->target))
-            ->assertRedirect(route('admin.index'))
+            ->assertRedirect(route('admin.users.index'))
             ->assertSessionHasErrors('delete_account');
 
         $this->assertNotSame(User::DELETED_NAME, $this->target->fresh()->name);

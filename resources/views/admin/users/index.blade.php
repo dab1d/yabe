@@ -23,7 +23,7 @@
                         <h2 class="text-lg">{{ $user->name }}</h2>
                         <p class="text-sm text-neutral-600">{{ $user->email }}</p>
                     </div>
-                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}">
+                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">
                         @csrf
                         @method('DELETE')
                         <button class="btn-danger" type="submit">Delete account</button>

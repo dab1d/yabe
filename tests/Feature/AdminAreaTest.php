@@ -45,7 +45,25 @@ class AdminAreaTest extends TestCase
             ->assertViewIs('admin.users.index')
             ->assertSee($member->name)
             ->assertSee($member->email)
-            ->assertSee('action="'.route('admin.users.destroy', $member).'"', false);
+            ->assertSee('action="'.route('admin.users.destroy', $member).'"', false)
+            ->assertSee("return confirm('Delete this account? This action cannot be undone.')", false);
+    }
+
+    public function test_admin_user_list_hides_anonymized_accounts_not_real_users_named_deleted_user(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $realUser = User::factory()->member()->create([
+            'name' => User::DELETED_NAME,
+            'email' => 'real-deleted-name@example.com',
+        ]);
+        $anonymizedUser = User::factory()->member()->create();
+        $anonymizedUser->anonymize();
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee($realUser->email)
+            ->assertDontSee($anonymizedUser->email);
     }
 
     public function test_navbar_link_is_only_shown_to_admins(): void

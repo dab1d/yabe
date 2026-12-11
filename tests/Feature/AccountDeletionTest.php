@@ -49,6 +49,7 @@ class AccountDeletionTest extends TestCase
 
         $this->user->refresh();
         $this->assertSame(User::DELETED_NAME, $this->user->name);
+        $this->assertTrue($this->user->isAnonymized());
         $this->assertTrue($this->user->is_blocked);
         $this->get(route('users.show', $this->user))->assertOk()->assertDontSee('Blocked');
         $this->assertNotSame($oldEmail, $this->user->email);

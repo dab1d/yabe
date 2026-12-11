@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -81,6 +82,16 @@ class User extends Authenticatable
         return $this->authenticatedUser()->exists();
     }
 
+    public function isAnonymized(): bool
+    {
+        return $this->email === "deleted_{$this->id}@deleted.invalid";
+    }
+
+    public function scopeNotAnonymized(Builder $query): Builder
+    {
+        return $query->whereRaw("users.email <> ('deleted_' || users.id || '@deleted.invalid')");
+    }
+
     public function admin(): HasOne
     {
         return $this->hasOne(Admin::class, 'id_user');
@@ -158,7 +169,7 @@ class User extends Authenticatable
             }
 
             $this->refresh();
-            if ($this->name === self::DELETED_NAME && $this->email === "deleted_{$this->id}@deleted.invalid") {
+            if ($this->isAnonymized()) {
                 return true;
             }
 

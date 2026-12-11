@@ -71,7 +71,7 @@ Route::middleware('auth')->group(function () {
             });
             Route::get('/users', [AdminAccountController::class, 'index'])->name('users.index');
             Route::delete('/users/{user}', [AdminAccountController::class, 'destroy'])
-                ->middleware('can:delete,user')
+                ->middleware('can:deleteAsAdmin,user')
                 ->whereNumber('user')
                 ->name('users.destroy'); // R509
         });

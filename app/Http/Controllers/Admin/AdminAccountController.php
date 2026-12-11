@@ -16,7 +16,7 @@ class AdminAccountController extends Controller
         return view('admin.users.index', [
             'users' => User::query()
                 ->whereHas('authenticatedUser')
-                ->where('name', '!=', User::DELETED_NAME)
+                ->notAnonymized()
                 ->orderBy('name')
                 ->paginate(20),
         ]);
@@ -55,12 +55,12 @@ class AdminAccountController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         if (! $user->anonymize()) {
-            return back()->withErrors([
+            return redirect()->route('admin.users.index')->withErrors([
                 'delete_account' => 'This account cannot be deleted while it has active auctions or is the highest bidder on one.',
             ]);
         }
 
-        return redirect()->route('admin.index')
+        return redirect()->route('admin.users.index')
             ->with('success', 'The user account was deleted.');
     }
 }

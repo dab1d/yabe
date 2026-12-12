@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Auction;
+use App\Models\Item;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -28,7 +29,7 @@ class AuctionSearch
         $q = $q === '' ? null : mb_substr($q, 0, 255);
 
         $validator = ValidatorFactory::make($request->query(), self::rules($request));
-        $filters = Arr::only($validator->valid(), ['category', 'min_price', 'max_price', 'status']);
+        $filters = Arr::only($validator->valid(), ['category', 'condition', 'min_price', 'max_price', 'status']);
 
         $listing = Auction::filter($filters)->with('highestBid');
         $auctions = $q === null
@@ -48,6 +49,7 @@ class AuctionSearch
         $rules = [
             // integer and max are checked first, so a bad id never reaches the database
             'category' => ['nullable', 'bail', 'integer', 'min:1', 'max:2147483647', 'exists:category,id'],
+            'condition' => ['nullable', 'in:'.implode(',', Item::CONDITIONS)],
             'min_price' => ['nullable', 'numeric', 'min:0'],
             'max_price' => ['nullable', 'numeric', 'min:0'],
             'status' => ['nullable', 'in:'.implode(',', Auction::PUBLIC_STATUSES)],

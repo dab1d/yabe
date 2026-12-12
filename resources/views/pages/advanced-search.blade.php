@@ -6,7 +6,7 @@
 
     <section class="mx-auto max-w-6xl px-4 py-10 text-center">
         <h1 class="text-4xl md:text-5xl">Advanced Search</h1>
-        <p class="mt-2 text-sm text-neutral-600">Combine keywords with the category, price and status filters.</p>
+        <p class="mt-2 text-sm text-neutral-600">Combine keywords with the category, condition, price and status filters.</p>
 
         {{-- US37 + US13: keyword search and search by exact identifier (R201, public) --}}
         <form method="GET" action="{{ route('advanced-search') }}" role="search" class="mt-8">
@@ -18,7 +18,7 @@
                 <a href="{{ route('advanced-search') }}" class="text-sm text-neutral-600 underline hover:text-neutral-900">Clear search</a>
             @endif
 
-            {{-- US16: filters combine with the search (same GET form) --}}
+            {{-- US15 + US16: filters combine with the search (same GET form) --}}
             <fieldset class="mx-auto mt-6 flex max-w-3xl flex-wrap items-end justify-center gap-4 text-sm">
                 <legend class="sr-only">Filter auctions</legend>
 
@@ -28,6 +28,16 @@
                         <option value="">All categories</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->id }}" @selected(($filters['category'] ?? null) == $category->id)>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+
+                <label class="flex flex-col gap-1">
+                    Condition
+                    <select name="condition" class="rounded border border-neutral-300 px-3 py-2">
+                        <option value="">Any condition</option>
+                        @foreach ($conditions as $condition)
+                            <option value="{{ $condition }}" @selected(($filters['condition'] ?? null) === $condition)>{{ ucfirst($condition) }}</option>
                         @endforeach
                     </select>
                 </label>

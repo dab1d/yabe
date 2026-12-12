@@ -67,6 +67,10 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
+            Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
+                ->middleware('can:block,user')
+                ->whereNumber('user')
+                ->name('users.block');
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504

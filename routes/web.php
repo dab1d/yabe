@@ -132,6 +132,15 @@ Route::middleware('auth')->group(function () {
             ->name('users.password');
     });
 
+    Route::middleware('can:deposit,user')->group(function () {   // US45
+        Route::get('/users/{user}/credit', [UserController::class, 'credit'])   // R306
+            ->whereNumber('user')
+            ->name('users.credit');
+        Route::post('/users/{user}/deposits', [UserController::class, 'deposit'])   // R307
+            ->whereNumber('user')
+            ->name('users.deposits.store');
+    });
+
     Route::delete('/users/{user}', [UserController::class, 'destroy'])   // US04
         ->middleware('can:delete,user')
         ->whereNumber('user')

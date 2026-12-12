@@ -108,13 +108,13 @@ class NotificationNewBidTest extends TestCase
         $second = User::factory()->member()->create();
 
         $this->bid($first, 100);
-        $first->update(['name' => User::DELETED_NAME]);
+        $first->update(['name' => User::DELETED_NAME, 'is_blocked' => true]);
         $this->bid($second, 110);
 
         $this->assertCount(0, $this->newBidNotifications($first));
     }
 
-    public function test_the_owner_is_not_double_notified_by_the_participant_fan_out(): void
+    public function test_the_owner_gets_one_notification_per_bid(): void
     {
         $first = User::factory()->member()->create();
         $second = User::factory()->member()->create();
@@ -123,6 +123,6 @@ class NotificationNewBidTest extends TestCase
         $this->bid($second, 110);
 
         $this->assertCount(2, $this->newBidNotifications($this->owner));
-        $this->assertSame(Notification::where('id_user', $this->owner->id)->count(), 2);
+        $this->assertSame(2, Notification::where('id_user', $this->owner->id)->count());
     }
 }

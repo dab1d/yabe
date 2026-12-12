@@ -552,25 +552,48 @@ CREATE TRIGGER process_deposit_trigger
     FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
 
 -- NOTIFICATION TRIGGERS
--- Automatically notify the auction owner when a new bid is placed.
+-- Notify the auction owner and the other bidders when a new bid is placed.
 CREATE OR REPLACE FUNCTION notify_new_bid() RETURNS TRIGGER AS $$
 DECLARE
     v_owner INTEGER;
-    v_notif_id INTEGER;
+    v_title TEXT;
 BEGIN
-    SELECT id_owner INTO v_owner FROM auction WHERE id = NEW.id_auction;
-    
+    SELECT id_owner, title INTO v_owner, v_title FROM auction WHERE id = NEW.id_auction;
+
     IF v_owner = NEW.id_bidder THEN
         RETURN NEW;
     END IF;
 
-    INSERT INTO notification (message, creation_date, is_read, type, id_user)
-    VALUES ('A new bid has been placed on your auction.', CURRENT_TIMESTAMP, FALSE, 'newBid', v_owner)
-    RETURNING id INTO v_notif_id;
-    
+    WITH recipients AS (
+        SELECT v_owner AS id_user
+        UNION ALL
+        SELECT participants.id_user
+        FROM (
+            SELECT DISTINCT bid.id_bidder AS id_user
+            FROM bid
+            JOIN users ON users.id = bid.id_bidder
+            WHERE bid.id_auction = NEW.id_auction
+              AND bid.id_bidder IS NOT NULL
+              AND bid.id_bidder <> NEW.id_bidder
+              AND users.is_blocked = FALSE
+        ) AS participants
+    ),
+    active_recipients AS (
+        SELECT recipients.id_user
+        FROM recipients
+        JOIN users ON users.id = recipients.id_user
+        WHERE users.is_blocked = FALSE
+    ),
+    created_notifications AS (
+        INSERT INTO notification (message, creation_date, is_read, type, id_user)
+        SELECT format('A new bid has been placed on the auction "%s".', v_title), CURRENT_TIMESTAMP, FALSE, 'newBid'::NotificationType, id_user
+        FROM active_recipients
+        RETURNING id
+    )
     INSERT INTO bid_notification (id_notification, id_bid)
-    VALUES (v_notif_id, NEW.id);
-    
+    SELECT id, NEW.id
+    FROM created_notifications;
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -607,10 +630,16 @@ BEGIN
         ) AS participants
         LEFT JOIN bid AS winner ON winner.id = NEW.id_winning_bid
     ),
+    active_recipients AS (
+        SELECT recipients.id_user, recipients.message, recipients.type
+        FROM recipients
+        JOIN users ON users.id = recipients.id_user
+        WHERE users.is_blocked = FALSE
+    ),
     created_notifications AS (
         INSERT INTO notification (message, creation_date, is_read, type, id_user)
         SELECT message, CURRENT_TIMESTAMP, FALSE, type, id_user
-        FROM recipients
+        FROM active_recipients
         RETURNING id
     )
     INSERT INTO auction_notification (id_notification, id_auction)

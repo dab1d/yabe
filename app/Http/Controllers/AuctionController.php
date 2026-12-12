@@ -3,11 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auction;
-use App\Models\Bid;
-use App\Models\BidNotification;
 use App\Models\Category;
-use App\Models\Notification;
-use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -75,8 +71,7 @@ class AuctionController extends Controller
                     return 'You are already the highest bidder.';
                 }
 
-                $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
-                $this->notifyParticipants($auction, $bid);
+                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
             });
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e) ?? throw $e;
@@ -127,33 +122,6 @@ class AuctionController extends Controller
         return response()->json([
             'bids' => $this->bidsFor($auction),
         ]);
-    }
-
-    // US48: users get notification on new bid for the auction.
-    // The bidder, the owner, blocked and anonymized accounts are skipped.
-    private function notifyParticipants(Auction $auction, Bid $bid): void
-    {
-        $recipients = User::query()
-            ->whereIn('id', $auction->bids()->whereNotNull('id_bidder')->distinct()->pluck('id_bidder'))
-            ->where('id', '!=', $bid->id_bidder)
-            ->where('id', '!=', $auction->id_owner)
-            ->where('is_blocked', false)
-            ->where('name', '!=', User::DELETED_NAME)
-            ->pluck('id');
-
-        foreach ($recipients as $id) {
-            $notification = Notification::create([
-                'message' => "A new bid has been placed on the auction \"{$auction->title}\".",
-                'is_read' => false,
-                'type' => 'newBid',
-                'id_user' => $id,
-            ]);
-
-            BidNotification::create([
-                'id_notification' => $notification->id,
-                'id_bid' => $bid->id,
-            ]);
-        }
     }
 
     // Same rules for creating (store) and editing (update) an auction

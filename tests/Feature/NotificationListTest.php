@@ -122,7 +122,7 @@ class NotificationListTest extends TestCase
             ->get(route('users.notifications', ['user' => 3]))
             ->assertOk()
             ->assertSee('New bid')
-            ->assertSee('A new bid has been placed on your auction.')
+            ->assertSee('A new bid has been placed on the auction "Seiko Presage Automatic".')
             ->assertSee(route('auctions.show', 1));
     }
 

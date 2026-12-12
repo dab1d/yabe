@@ -9,11 +9,6 @@ class BidNotification extends Model
 {
     protected $table = 'bid_notification';
 
-    protected $fillable = [
-        'id_notification',
-        'id_bid',
-    ];
-
     protected $primaryKey = 'id_notification';
 
     public $incrementing = false;

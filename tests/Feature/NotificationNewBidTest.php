@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Events\NewBidNotification;
 use App\Models\Auction;
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class NotificationNewBidTest extends TestCase
@@ -124,5 +127,48 @@ class NotificationNewBidTest extends TestCase
 
         $this->assertCount(2, $this->newBidNotifications($this->owner));
         $this->assertSame(2, Notification::where('id_user', $this->owner->id)->count());
+    }
+
+    public function test_a_new_bid_broadcasts_a_private_notification_to_the_owner(): void
+    {
+        Event::fake([NewBidNotification::class]);
+
+        $bidder = User::factory()->member()->create();
+        $this->bid($bidder, 100);
+
+        Event::assertDispatched(
+            NewBidNotification::class,
+            fn (NewBidNotification $event) => $event->notification->id_user === $this->owner->id
+        );
+        Event::assertNotDispatched(
+            NewBidNotification::class,
+            fn (NewBidNotification $event) => $event->notification->id_user === $bidder->id
+        );
+
+        $event = Event::dispatched(NewBidNotification::class)->first()[0];
+        $channels = $event->broadcastOn();
+
+        $this->assertCount(1, $channels);
+        $this->assertInstanceOf(PrivateChannel::class, $channels[0]);
+        $this->assertSame('private-App.Models.User.'.$this->owner->id, $channels[0]->name);
+    }
+
+    public function test_a_new_bid_broadcasts_to_the_owner_and_previous_bidders_only(): void
+    {
+        Event::fake([NewBidNotification::class]);
+
+        $first = User::factory()->member()->create();
+        $second = User::factory()->member()->create();
+
+        $this->bid($first, 100);
+        $this->bid($second, 110);
+
+        $recipients = Event::dispatched(NewBidNotification::class)
+            ->map(fn (array $dispatch) => $dispatch[0]->notification->id_user)
+            ->all();
+
+        // First bid notifies the owner; the second notifies the owner and the first bidder.
+        $this->assertEqualsCanonicalizing([$this->owner->id, $this->owner->id, $first->id], $recipients);
+        $this->assertNotContains($second->id, $recipients);
     }
 }

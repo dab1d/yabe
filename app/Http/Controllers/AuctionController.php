@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\NewBidNotification;
 use App\Models\Auction;
+use App\Models\Bid;
+use App\Models\BidNotification;
 use App\Models\Category;
+use App\Models\Notification;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Throwable;
 
 class AuctionController extends Controller
 {
@@ -62,8 +67,10 @@ class AuctionController extends Controller
 
         $show = redirect()->route('auctions.show', $auction);
 
+        $bid = null;
+
         try {
-            $error = DB::transaction(function () use ($auction, $data) {
+            $error = DB::transaction(function () use ($auction, $data, &$bid) {
                 // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
                 Auction::lockForUpdate()->find($auction->id);
 
@@ -71,15 +78,40 @@ class AuctionController extends Controller
                     return 'You are already the highest bidder.';
                 }
 
-                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
+                $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
+
+                return null;
             });
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e) ?? throw $e;
         }
 
+        // US48: broadcast the notifications the trigger wrote, only after the bid commits.
+        if (!$error && $bid) {
+            $this->broadcastNewBidNotifications($bid);
+        }
+
         return $error
             ? $show->withErrors(['amount' => $error])
             : $show->withSuccess('Your bid was placed!');
+    }
+
+    // The trigger creates one notification per recipient; push each on that user's private channel.
+    private function broadcastNewBidNotifications(Bid $bid): void
+    {
+        Notification::query()
+            ->whereIn('id', BidNotification::query()
+                ->where('id_bid', $bid->id)
+                ->select('id_notification'))
+            ->with(['bid.auction'])
+            ->get()
+            ->each(function (Notification $notification) {
+                try {
+                    NewBidNotification::dispatch($notification);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
     }
 
     public function store(Request $request): RedirectResponse

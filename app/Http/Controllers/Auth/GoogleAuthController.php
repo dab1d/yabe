@@ -51,7 +51,9 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('home'))
-            ->withSuccess('You have logged in successfully!');
+            ->withSuccess($user->wasRecentlyCreated
+                ? 'Your account was created successfully.'
+                : 'You have logged in successfully!');
     }
 
     private function createGoogleMember(SocialiteUser $googleUser, string $googleId): ?User

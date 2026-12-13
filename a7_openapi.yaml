@@ -586,6 +586,44 @@ paths:
                 type: string
         '403':
           description: The user is not an administrator.
+  /admin/auctions:
+    get:
+      operationId: R512
+      summary: Manage auctions
+      description: 'Lists the auctions in every status, newest first, 20 per page. Invalid filters are ignored. Permission: ADM. User stories: US59.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: query
+          name: q
+          description: Keywords, exact title or reference code (e.g. "#1").
+          schema:
+            type: string
+            maxLength: 255
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, ended, draft, stopped]
+        - in: query
+          name: category
+          description: Category ID.
+          schema:
+            type: integer
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Auction management page.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
+        '403':
+          description: The user is not an administrator.
 components:
   schemas:
     AuctionForm:

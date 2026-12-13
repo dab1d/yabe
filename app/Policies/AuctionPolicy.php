@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Auction;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 class AuctionPolicy
 {
@@ -43,10 +42,7 @@ class AuctionPolicy
             && $user->id !== $auction->id_owner
             && $auction->status === 'ended'
             && $auction->bids()->where('id_bidder', $user->id)->exists()
-            && ! DB::table('review')->where([
-                'id_author' => $user->id,
-                'id_auction' => $auction->id,
-            ])->exists();
+            && ! $auction->reviews()->where('id_author', $user->id)->exists();
     }
 
     // US56 / BR06: only the owner, and only while the auction has no bids

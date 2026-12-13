@@ -20,9 +20,8 @@ class ReviewController extends Controller
 
         try {
             DB::transaction(function () use ($auction, $data): void {
-                DB::table('review')->insert([
+                $auction->reviews()->create([
                     'id_author' => Auth::id(),
-                    'id_auction' => $auction->id,
                     'rating' => $data['rating'],
                     'comment' => $data['comment'] ?? '',
                 ]);

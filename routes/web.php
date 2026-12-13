@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Admin\AdminAuctionController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -11,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +22,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/features', 'pages.features')->name('features');
 Route::view('/contacts', 'pages.contacts')->name('contacts');   // US31
+Route::get('/advanced-search', [SearchController::class, 'index'])->name('advanced-search');
 
 // Public auction pages
 Route::get('/auctions/{auction}', [AuctionController::class, 'show'])
@@ -66,6 +70,8 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
+            Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');   // R501
+            Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504

@@ -31,6 +31,13 @@ class GoogleAuthTest extends TestCase
             ->assertRedirect('https://accounts.google.test/oauth');
     }
 
+    public function test_register_form_links_to_google(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee(route('auth.google.redirect'));
+    }
+
     public function test_existing_google_id_signs_in_without_creating_another_user(): void
     {
         $user = User::factory()->member()->create(['google_id' => 'existing-google-id']);
@@ -43,10 +50,24 @@ class GoogleAuthTest extends TestCase
         $this->mockGoogleCallback($googleUser);
 
         $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('success', 'You have logged in successfully!');
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame($userCount, User::count());
+    }
+
+    public function test_google_account_without_password_cannot_sign_in_with_a_password(): void
+    {
+        $user = User::factory()->member()->create([
+            'google_id' => 'google-only-id',
+            'password_hash' => null,
+        ]);
+
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
     }
 
     public function test_new_google_identity_creates_a_member_account(): void
@@ -62,9 +83,11 @@ class GoogleAuthTest extends TestCase
         $this->mockGoogleCallback($googleUser);
 
         $this->get(route('auth.google.callback', ['state' => 'oauth-state', 'code' => 'oauth-code']))
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('success', 'Your account was created successfully.');
 
         $user = User::where('google_id', $googleId)->sole();
+        $this->assertNull($user->password_hash);
         $this->assertSame(strtolower($email), $user->email);
         $this->assertDatabaseHas('authenticated_user', ['id_user' => $user->id]);
         $this->assertAuthenticatedAs($user);
@@ -130,6 +153,7 @@ class GoogleAuthTest extends TestCase
     {
         $user = User::factory()->member()->create();
         $passwordHash = $user->password_hash;
+        $userCount = User::count();
         $googleId = 'google-'.fake()->uuid();
         $this->mockGoogleCallback($this->googleUser([
             'id' => $googleId,
@@ -142,6 +166,7 @@ class GoogleAuthTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
+        $this->assertSame($userCount, User::count());
         $this->assertNull($user->fresh()->google_id);
         $this->assertSame($passwordHash, $user->fresh()->password_hash);
     }

@@ -20,17 +20,19 @@ class Auction extends Model
     protected $table = 'auction';
     public $timestamps = false;
 
+    public const STATUSES = ['active', 'ended', 'draft', 'stopped'];
+
     // Draft and stopped auctions are never shown to the public.
     public const PUBLIC_STATUSES = ['active', 'ended'];
 
     // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
     private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
 
-    // US16: category, price range and status filters (only active auctions when no status is given).
+    // US16: category, price range and status filters. Filters that are not given are skipped.
     public function scopeFilter(Builder $query, array $filters): void
     {
         // plain comparison on auction.status, so the (status, end_date) index can be used
-        $query->where('auction.status', $filters['status'] ?? 'active')
+        $query->when($filters['status'] ?? null, fn ($q, $status) => $q->where('auction.status', $status))
             ->when($filters['category'] ?? null, fn ($q, $id) => $q->whereHas('item', fn ($item) => $item->where('id_category', $id)))
             // isset, not truthiness: a price of "0" is a real filter
             ->when(isset($filters['min_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$filters['min_price']]))

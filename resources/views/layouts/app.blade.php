@@ -5,6 +5,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        @auth
+            {{-- US48: public Reverb key and port for the notification WebSocket --}}
+            <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
+            <meta name="reverb-port" content="{{ config('broadcasting.reverb_client.port') }}">
+            <meta name="reverb-user" content="{{ Auth::id() }}">
+        @endauth
+
         <title>@yield('title', config('app.name', 'Laravel'))</title>
 
         <!-- Styles -->
@@ -13,6 +20,7 @@
         @stack('styles')
 
         <!-- Scripts -->
+        <script src="{{ asset('js/pusher.min.js') }}" defer></script>
         <script src="{{ asset('js/app.js') }}" defer></script>
         @stack('scripts')
     </head>
@@ -29,7 +37,11 @@
                     @can('viewBids', Auth::user())
                         <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
                     @endcan
-                    <a href="{{ route('users.notifications', Auth::id()) }}">Notifications</a>   {{-- US32 --}}
+                    @php($unreadNotifications = Auth::user()->notifications()->where('is_read', false)->count())
+                    <a href="{{ route('users.notifications', Auth::id()) }}" class="flex items-center gap-1">
+                        Notifications
+                        <span id="notification-badge" data-count="{{ $unreadNotifications }}" @if ($unreadNotifications === 0) hidden @endif class="badge">{{ $unreadNotifications }}</span>
+                    </a>   {{-- US32, US48 --}}
                     @can('admin', App\Models\User::class)
                         <a href="{{ route('admin.index') }}">Admin</a>      {{-- M05 --}}
                     @endcan

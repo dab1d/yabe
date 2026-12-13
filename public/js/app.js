@@ -13,6 +13,75 @@ function addEventListeners() {
   if (document.querySelector('#bid-history[data-poll]')) {
     setInterval(refreshBidHistory, BID_HISTORY_REFRESH_MS);
   }
+
+  setupReverb();
+}
+
+/**
+ * US48: subscribe to the authenticated user's private Reverb channel and
+ * update the notification indicator (and open list) without reloading.
+ */
+function setupReverb() {
+  const key = document.querySelector('meta[name="reverb-key"]');
+  const user = document.querySelector('meta[name="reverb-user"]');
+  if (!key || !user || !key.content || !window.Pusher) return;
+
+  const csrf = document.querySelector('meta[name="csrf-token"]');
+  const portMeta = document.querySelector('meta[name="reverb-port"]');
+  const port = Number(portMeta?.content) || Number(window.location.port) || 8080;
+
+  const pusher = new Pusher(key.content, {
+    wsHost: window.location.hostname,
+    wsPort: port,
+    wssPort: port,
+    forceTLS: window.location.protocol === 'https:',
+    enabledTransports: ['ws', 'wss'],
+    // Reverb speaks the Pusher protocol; the cluster value is unused.
+    cluster: 'mt1',
+    authEndpoint: '/broadcasting/auth',
+    auth: {
+      headers: {
+        'X-CSRF-TOKEN': csrf ? csrf.content : '',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    },
+  });
+
+  pusher
+    .subscribe(`private-App.Models.User.${user.content}`)
+    .bind('notification.newBid', handleNewBidNotification);
+}
+
+function handleNewBidNotification() {
+  incrementNotificationBadge();
+  refreshNotificationList();
+}
+
+function incrementNotificationBadge() {
+  const badge = document.getElementById('notification-badge');
+  if (!badge) return;
+
+  const count = (Number(badge.dataset.count) || 0) + 1;
+  badge.dataset.count = count;
+  badge.textContent = count;
+  badge.hidden = false;
+}
+
+// R401 keeps serving the list; fetch it and swap the section in place.
+async function refreshNotificationList() {
+  const section = document.getElementById('notifications');
+  if (!section) return;
+
+  try {
+    const response = await fetch(window.location.href, { headers: { 'Accept': 'text/html' } });
+    if (!response.ok) return;
+
+    const html = await response.text();
+    const fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('notifications');
+    if (fresh) section.replaceWith(fresh);
+  } catch (err) {
+    console.error('Failed to refresh notifications:', err);
+  }
 }
 
 const BID_HISTORY_REFRESH_MS = 10000;

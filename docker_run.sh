@@ -27,6 +27,24 @@ printf '%s\n' '* * * * * cd /var/www && /usr/local/bin/php artisan schedule:run 
     | crontab -u www-data -
 cron
 
+# Start Reverb on loopback. nginx proxies the browser connections through /app/.
+php artisan reverb:start --host=127.0.0.1 --port=8080 &
+REVERB_PID=$!
+
+# Wait until Reverb accepts connections before serving traffic.
+for _ in $(seq 1 20); do
+    if php -r '$s=@fsockopen("127.0.0.1",8080); if($s){fclose($s);exit(0);} exit(1);'; then
+        break
+    fi
+
+    if ! kill -0 "$REVERB_PID" 2>/dev/null; then
+        echo "Reverb failed to start. Check the container logs above." >&2
+        exit 1
+    fi
+
+    sleep 0.5
+done
+
 # Start PHP-FPM in background
 php-fpm -D
 

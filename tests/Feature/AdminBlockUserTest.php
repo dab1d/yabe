@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Auction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Tests\TestCase;
 
 class AdminBlockUserTest extends TestCase
@@ -83,21 +84,41 @@ class AdminBlockUserTest extends TestCase
 
         $this->actingAs($blocked)
             ->post(route('auctions.bid', $auction), ['amount' => '100.00'])
-            ->assertForbidden();
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
 
         $this->assertDatabaseMissing('bid', [
             'id_auction' => $auction->id,
             'id_bidder' => $blocked->id,
         ]);
 
-        $this->flushSession()->actingAs($blocked)
+        $this->actingAs($blocked)
             ->get(route('auctions.create'))
-            ->assertForbidden();
-        $this->flushSession()->actingAs($blocked)
+            ->assertRedirect(route('login'));
+        $this->actingAs($blocked)
             ->post(route('auctions.store'))
-            ->assertForbidden();
+            ->assertRedirect(route('login'));
 
         $this->assertSame(0, $blocked->auctions()->count());
+    }
+
+    public function test_blocking_ends_an_open_session_on_the_next_request(): void
+    {
+        $member = User::factory()->member()->create();
+        $admin = User::factory()->admin()->create();
+
+        $this->post(route('login'), ['email' => $member->email, 'password' => 'password']);
+        $this->get(route('auctions.create'))->assertOk();
+
+        $this->withoutMiddleware(AuthenticateSession::class)
+            ->actingAs($admin)
+            ->post(route('admin.users.block', $member))
+            ->assertSessionHas('success');
+        $this->assertTrue($member->fresh()->is_blocked);
+
+        $this->app['auth']->forgetGuards();
+        $this->get(route('auctions.create'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_block_button_is_only_shown_to_admins(): void

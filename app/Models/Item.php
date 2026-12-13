@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 // Item leiloado (tabela item): cada auction tem exatamente um.
 class Item extends Model
 {
+    // Values of the ItemCondition enum in database/schema.sql.
+    public const CONDITIONS = ['new', 'used', 'refurbished'];
+
     protected $table = 'item';
 
     public $timestamps = false;
@@ -18,6 +21,11 @@ class Item extends Model
     public function auction(): BelongsTo
     {
         return $this->belongsTo(Auction::class, 'id_auction');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'id_category');
     }
 
     public function images(): HasMany

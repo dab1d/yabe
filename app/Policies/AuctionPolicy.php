@@ -36,6 +36,15 @@ class AuctionPolicy
         return $user->isMember() && $user->id !== $auction->id_owner && $auction->isPublic();
     }
 
+    public function review(User $user, Auction $auction): bool
+    {
+        return $user->isMember()
+            && $user->id !== $auction->id_owner
+            && $auction->status === 'ended'
+            && $auction->bids()->where('id_bidder', $user->id)->exists()
+            && ! $auction->reviews()->where('id_author', $user->id)->exists();
+    }
+
     // US56 / BR06: only the owner, and only while the auction has no bids
     public function update(User $user, Auction $auction): bool
     {

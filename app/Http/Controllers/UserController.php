@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -130,5 +132,39 @@ class UserController extends Controller
                 ->orderByDesc('id')
                 ->get(),
         ]);
+    }
+
+    public function credit(User $user): View
+    {
+        return view('users.credit', ['user' => $user]);
+    }
+
+    public function deposit(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['bail', 'required', 'numeric', 'decimal:0,2', 'between:0.01,9999999999.99'],
+        ]);
+
+        try {
+            DB::statement(<<<'SQL'
+                WITH new_transaction AS (
+                    INSERT INTO "transaction" (amount, id_user)
+                    VALUES (?, ?)
+                    RETURNING id
+                )
+                INSERT INTO deposit (id_transaction)
+                SELECT id FROM new_transaction
+                SQL, [$validated['amount'], $user->id]);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '22003') {
+                throw $exception;
+            }
+
+            return back()->withInput()->withErrors([
+                'amount' => 'This deposit would exceed the maximum account balance.',
+            ]);
+        }
+
+        return redirect()->route('users.credit', $user)->with('success', 'Credit added successfully.');
     }
 }

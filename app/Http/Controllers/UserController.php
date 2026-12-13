@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -146,15 +145,7 @@ class UserController extends Controller
         ]);
 
         try {
-            DB::statement(<<<'SQL'
-                WITH new_transaction AS (
-                    INSERT INTO "transaction" (amount, id_user)
-                    VALUES (?, ?)
-                    RETURNING id
-                )
-                INSERT INTO deposit (id_transaction)
-                SELECT id FROM new_transaction
-                SQL, [$validated['amount'], $user->id]);
+            $user->authenticatedUser()->firstOrFail()->deposit((string) $validated['amount']);
         } catch (QueryException $exception) {
             if ($exception->getCode() !== '22003') {
                 throw $exception;

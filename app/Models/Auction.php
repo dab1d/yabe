@@ -28,12 +28,18 @@ class Auction extends Model
     // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
     private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
 
-    // US16: category, price range and status filters. Filters that are not given are skipped.
+    // US15 + US16: category, condition, price range and status filters.
     public function scopeFilter(Builder $query, array $filters): void
     {
         // plain comparison on auction.status, so the (status, end_date) index can be used
         $query->when($filters['status'] ?? null, fn ($q, $status) => $q->where('auction.status', $status))
-            ->when($filters['category'] ?? null, fn ($q, $id) => $q->whereHas('item', fn ($item) => $item->where('id_category', $id)))
+            // category and condition both live on item, so one subquery applies them together
+            ->when(
+                ($filters['category'] ?? null) || ($filters['condition'] ?? null),
+                fn ($q) => $q->whereHas('item', fn ($item) => $item
+                    ->when($filters['category'] ?? null, fn ($i, $id) => $i->where('id_category', $id))
+                    ->when($filters['condition'] ?? null, fn ($i, $condition) => $i->where('condition', $condition)))
+            )
             // isset, not truthiness: a price of "0" is a real filter
             ->when(isset($filters['min_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$filters['min_price']]))
             ->when(isset($filters['max_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' <= ?', [$filters['max_price']]));

@@ -14,18 +14,12 @@ class UserPolicy
     // US04 / BR09: members delete only their own account; admin deletion uses deleteAsAdmin.
     public function delete(User $authenticatedUser, User $profile): bool
     {
-        return $this->deleteOwn($authenticatedUser, $profile)
-            || ($profile->isMember() && $authenticatedUser->isAdmin());
+        return $authenticatedUser->id === $profile->id && $profile->isMember();
     }
 
     public function deleteAsAdmin(User $admin, User $profile): bool
     {
         return $admin->isAdmin() && $profile->isMember() && ! $profile->isAnonymized();
-    }
-
-    public function deleteOwn(User $authenticatedUser, User $profile): bool
-    {
-        return $authenticatedUser->id === $profile->id && $profile->isMember();
     }
 
     // M05: only admins reach the admin area

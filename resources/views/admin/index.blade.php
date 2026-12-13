@@ -15,7 +15,7 @@
             Browse member accounts and delete them.
         </x-admin-card>
         {{-- US24 --}}
-        <x-admin-card route="admin.users.create" title="Create admin account">
+        <x-admin-card route="admin.users.create" title="Create account">
             Create a new administrator account.
         </x-admin-card>
     </div>

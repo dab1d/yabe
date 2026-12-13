@@ -20,6 +20,9 @@ class User extends Authenticatable
 
     public const DELETED_NAME = 'Deleted user';
 
+    private const ANONYMIZED_EMAIL_PREFIX = 'deleted_';
+    private const ANONYMIZED_EMAIL_SUFFIX = '@deleted.invalid';
+
     protected $table = 'users';
 
     public $timestamps = false;
@@ -84,12 +87,20 @@ class User extends Authenticatable
 
     public function isAnonymized(): bool
     {
-        return $this->email === "deleted_{$this->id}@deleted.invalid";
+        return $this->email === self::anonymizedEmail($this->id);
     }
 
     public function scopeNotAnonymized(Builder $query): Builder
     {
-        return $query->whereRaw("users.email <> ('deleted_' || users.id || '@deleted.invalid')");
+        return $query->whereRaw(
+            'users.email <> CONCAT(CAST(? AS TEXT), users.id, CAST(? AS TEXT))',
+            [self::ANONYMIZED_EMAIL_PREFIX, self::ANONYMIZED_EMAIL_SUFFIX]
+        );
+    }
+
+    private static function anonymizedEmail(int $userId): string
+    {
+        return self::ANONYMIZED_EMAIL_PREFIX.$userId.self::ANONYMIZED_EMAIL_SUFFIX;
     }
 
     public function admin(): HasOne
@@ -186,7 +197,7 @@ class User extends Authenticatable
 
             $this->update([
                 'name' => self::DELETED_NAME,
-                'email' => "deleted_{$this->id}@deleted.invalid", // email is NOT NULL UNIQUE
+                'email' => self::anonymizedEmail($this->id), // email is NOT NULL UNIQUE
                 'password_hash' => Str::random(64), // nobody can log in, and AuthenticateSession ends the other sessions
                 'google_id' => null,
                 'profile_picture' => null, // once avatar upload (#6) exists, also delete the file from disk

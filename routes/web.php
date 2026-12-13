@@ -136,7 +136,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::delete('/users/{user}', [UserController::class, 'destroy'])   // US04
-        ->middleware('can:deleteOwn,user')
+        ->middleware('can:delete,user')
         ->whereNumber('user')
         ->name('users.destroy');
 });

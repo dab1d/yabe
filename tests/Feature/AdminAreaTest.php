@@ -29,7 +29,7 @@ class AdminAreaTest extends TestCase
             ->get(route('admin.index'))
             ->assertOk()
             ->assertViewIs('admin.index')
-            ->assertSeeInOrder(['Find users', 'Create admin account', 'Manage auctions'])
+            ->assertSeeInOrder(['Find users', 'Create account', 'Manage auctions'])
             ->assertSee('href="'.route('admin.users.index').'"', false)
             ->assertSee('href="'.route('admin.users.create').'"', false);
     }

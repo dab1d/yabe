@@ -10,6 +10,7 @@
     <x-input name="password_confirmation" label="Confirm Password" type="password" placeholder="Enter your password again" required autocomplete="new-password" />
 
     <button type="submit" class="btn">Register</button>
+    <a class="text-center text-sm underline" href="{{ route('auth.google.redirect') }}">Sign up with Google</a>
     <a class="text-center text-sm underline" href="{{ route('login') }}">Already have an account? Sign in</a>
 </form>
 @endsection

@@ -15,6 +15,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureUserNotBlocked;
 use Illuminate\Support\Facades\Route;
 
 // Public pages
@@ -58,7 +59,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated actions
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
         ->middleware('can:markAsRead,notification')
@@ -71,6 +72,10 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');   // R501
+            Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
+                ->middleware('can:block,user')
+                ->whereNumber('user')
+                ->name('users.block');
             Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503

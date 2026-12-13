@@ -23,6 +23,12 @@ class UserPolicy
         return $authenticatedUser->isAdmin();
     }
 
+    // US21 / FR.043: only admins block accounts (the target state is checked by the controller)
+    public function block(User $authenticatedUser, User $profile): bool
+    {
+        return $authenticatedUser->isAdmin();
+    }
+
     // US24: only admins create accounts from the admin area
     public function create(User $authenticatedUser): bool
     {

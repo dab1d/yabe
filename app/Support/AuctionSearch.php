@@ -31,7 +31,8 @@ class AuctionSearch
         $validator = ValidatorFactory::make($request->query(), self::rules($request));
         $filters = Arr::only($validator->valid(), ['category', 'condition', 'min_price', 'max_price', 'status']);
 
-        $listing = Auction::filter($filters)->with('highestBid');
+        // the public only sees active auctions until a status is chosen
+        $listing = Auction::filter([...$filters, 'status' => $filters['status'] ?? 'active'])->with('highestBid');
         $auctions = $q === null
             ? $listing->orderBy('end_date')->orderBy('id')->get()
             : $listing->search($q)->get();
@@ -44,7 +45,7 @@ class AuctionSearch
         return $this->auctions->firstWhere('exact_match');
     }
 
-    private static function rules(Request $request): array
+    public static function rules(Request $request, array $statuses = Auction::PUBLIC_STATUSES): array
     {
         $rules = [
             // integer and max are checked first, so a bad id never reaches the database
@@ -52,7 +53,7 @@ class AuctionSearch
             'condition' => ['nullable', 'in:'.implode(',', Item::CONDITIONS)],
             'min_price' => ['nullable', 'numeric', 'min:0'],
             'max_price' => ['nullable', 'numeric', 'min:0'],
-            'status' => ['nullable', 'in:'.implode(',', Auction::PUBLIC_STATUSES)],
+            'status' => ['nullable', 'in:'.implode(',', $statuses)],
         ];
 
         // max < min can only be checked when a min price was given

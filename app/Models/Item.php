@@ -23,6 +23,11 @@ class Item extends Model
         return $this->belongsTo(Auction::class, 'id_auction');
     }
 
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'id_category');
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(Image::class, 'id_item');

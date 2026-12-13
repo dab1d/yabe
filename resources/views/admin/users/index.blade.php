@@ -26,7 +26,7 @@
             <article class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
                 <div>
                     <h2 class="text-xl">
-                        <a class="underline" href="{{ route('users.show', $user) }}">{{ $user->name }}</a>
+                        <a class="underline" href="{{ route('admin.users.show', $user) }}">{{ $user->name }}</a>
                     </h2>
                     <p class="text-sm text-neutral-600">{{ $user->email }}</p>
                 </div>

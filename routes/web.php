@@ -70,6 +70,9 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');   // R501
+            Route::get('/users/{user}', [AdminUserController::class, 'show'])   // R502
+                ->whereNumber('user')
+                ->name('users.show');
             Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503

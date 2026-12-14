@@ -81,6 +81,10 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
             });
+            Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])
+                ->middleware('can:deleteAsAdmin,user')
+                ->whereNumber('user')
+                ->name('users.destroy'); // R509
         });
 
     Route::middleware('can:create,App\Models\Auction')->group(function () {

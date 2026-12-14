@@ -11,10 +11,16 @@ class UserPolicy
         return $authenticatedUser->id === $profile->id;
     }
 
-    // US04 / BR09: members delete only their own account (admins deleting accounts is US23)
+    // US04 / BR09: members delete only their own account; admin deletion uses deleteAsAdmin.
     public function delete(User $authenticatedUser, User $profile): bool
     {
         return $authenticatedUser->id === $profile->id && $profile->isMember();
+    }
+
+    public function deleteAsAdmin(User $admin, User $profile): bool
+    {
+        // Auction-state eligibility is a domain invariant checked atomically by User::anonymize().
+        return $admin->isAdmin() && $profile->isMember() && ! $profile->isAnonymized();
     }
 
     // M05: only admins reach the admin area

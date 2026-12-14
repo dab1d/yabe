@@ -94,8 +94,35 @@ class AdminUserDetailsTest extends TestCase
         $this->showAsAdmin($user)
             ->assertOk()
             ->assertSee([User::DELETED_NAME, $user->email])
-            ->assertSeeTextInOrder(['Sign-in method:', 'None'])
+            ->assertSeeTextInOrder([User::DELETED_NAME, 'Deleted', 'Sign-in method:', 'None'])
             ->assertDontSee('Blocked');
+    }
+
+    public function test_blocked_member_named_like_a_deleted_account_is_shown_as_blocked(): void
+    {
+        $user = User::factory()->member()->create(['name' => User::DELETED_NAME, 'is_blocked' => true]);
+
+        $this->showAsAdmin($user)
+            ->assertOk()
+            ->assertSeeTextInOrder(['Blocked', 'Sign-in method:', 'Password'])
+            ->assertDontSeeText('None');
+
+        $this->get(route('users.show', $user))->assertSee('Blocked');
+    }
+
+    public function test_the_email_of_deleted_accounts_cannot_be_used_by_a_real_account(): void
+    {
+        $user = User::factory()->member()->create();
+
+        $this->actingAs($user)
+            ->put(route('users.update', $user), [
+                'name' => $user->name,
+                'email' => "deleted_{$user->id}@DELETED.invalid",
+                'current_password' => 'password',
+            ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertFalse($user->fresh()->isAnonymized());
     }
 
     public function test_admin_account_has_no_activity(): void

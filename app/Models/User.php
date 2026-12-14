@@ -19,6 +19,9 @@ class User extends Authenticatable
 
     public const DELETED_NAME = 'Deleted user';
 
+    // marks deleted accounts; accountRules() rejects it, so no real account can have it
+    private const ANONYMIZED_EMAIL_SUFFIX = '@deleted.invalid';
+
     protected $table = 'users';
 
     public $timestamps = false;
@@ -79,6 +82,11 @@ class User extends Authenticatable
     public function isMember(): bool
     {
         return $this->authenticatedUser()->exists();
+    }
+
+    public function isAnonymized(): bool
+    {
+        return str_ends_with($this->email, self::ANONYMIZED_EMAIL_SUFFIX);
     }
 
     public function admin(): HasOne
@@ -170,7 +178,7 @@ class User extends Authenticatable
 
             $this->update([
                 'name' => self::DELETED_NAME,
-                'email' => "deleted_{$this->id}@deleted.invalid", // email is NOT NULL UNIQUE
+                'email' => "deleted_{$this->id}".self::ANONYMIZED_EMAIL_SUFFIX, // email is NOT NULL UNIQUE
                 'password_hash' => Str::random(64), // nobody can log in, and AuthenticateSession ends the other sessions
                 'google_id' => null,
                 'profile_picture' => null, // once avatar upload (#6) exists, also delete the file from disk
@@ -179,6 +187,19 @@ class User extends Authenticatable
 
             return true;
         }, 3); // REPEATABLE READ can fail on a concurrent update: retry
+    }
+
+    // US18: empty for a deleted account, which keeps a random password that nobody knows
+    public function signInMethods(): array
+    {
+        if ($this->isAnonymized()) {
+            return [];
+        }
+
+        return array_filter([
+            $this->password_hash !== null ? 'Password' : null,
+            $this->google_id !== null ? 'Google' : null,
+        ]);
     }
 
     public function reports(): HasMany
@@ -215,6 +236,7 @@ class User extends Authenticatable
                 'string',
                 'email',
                 'max:250',
+                'doesnt_end_with:'.self::ANONYMIZED_EMAIL_SUFFIX,
                 Rule::unique('users', 'email')->ignore($user),
             ],
             'password' => [

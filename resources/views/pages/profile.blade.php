@@ -25,7 +25,7 @@
         @endcan
 
         {{-- Status badge (deleted accounts are also blocked, but not by an admin) --}}
-        @if ($user->is_blocked && $user->name !== $user::DELETED_NAME)
+        @if ($user->is_blocked && ! $user->isAnonymized())
             <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>
         @endif
 

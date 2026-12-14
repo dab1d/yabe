@@ -34,7 +34,7 @@ class AdminUserController extends Controller
     public function show(User $user): View
     {
         return view('admin.users.show', [
-            'user' => $user->loadCount(['auctions', 'bids', 'reports']),
+            'user' => $user->load(['admin', 'authenticatedUser'])->loadCount(['auctions', 'bids', 'reports']),
             'reviews' => $user->reviewStats(),
             'auctions' => $user->auctions()->latest('start_date')->latest('id')->limit(5)->get(),
             'bids' => $user->bids()->with('auction')->latest('bid_date')->latest('id')->limit(5)->get(),

@@ -49,7 +49,7 @@ class AdminAccountController extends Controller
                 ? 'The administrator account was created.'
                 : 'The user account was created.');
     }
-    
+
     public function block(Request $request, User $user): RedirectResponse
     {
         if ($user->id === $request->user()->id) {
@@ -67,4 +67,5 @@ class AdminAccountController extends Controller
         return redirect()->route('users.show', $user)
             ->with('success', 'The account was blocked.');
     }
+
 }

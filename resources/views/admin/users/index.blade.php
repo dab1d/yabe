@@ -7,6 +7,14 @@
     <h1 class="text-3xl">Find users</h1>
     <p class="mt-2 text-neutral-600">Search accounts by name or e-mail.</p>
 
+    @if (session('success'))
+        <p class="mt-4 text-sm text-green-700" role="status">{{ session('success') }}</p>
+    @endif
+
+    @error('delete_account')
+        <p class="mt-4 text-sm text-red-700" role="alert">{{ $message }}</p>
+    @enderror
+
     <form method="GET" action="{{ route('admin.users.index') }}" role="search" class="mt-8">
         <label for="q" class="sr-only">Search accounts by name or e-mail</label>
         <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Search accounts by name or e-mail…" maxlength="250"
@@ -40,6 +48,16 @@
                         <dd class="inline">{{ $user->is_blocked ? 'Blocked' : 'Active' }}</dd>
                     </div>
                 </dl>
+                @if ($user->authenticated_user_exists && ! $user->isAnonymized())
+                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">
+                        @csrf
+                        @method('DELETE')
+                        @if ($q !== null)
+                            <input type="hidden" name="q" value="{{ $q }}">
+                        @endif
+                        <button class="btn-danger" type="submit">Delete account</button>
+                    </form>
+                @endif
             </article>
         @empty
             <p>No accounts match your search.</p>

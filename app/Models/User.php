@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +21,7 @@ class User extends Authenticatable
 
     public const DELETED_NAME = 'Deleted user';
 
+    private const ANONYMIZED_EMAIL_PREFIX = 'deleted_';
     // marks deleted accounts; accountRules() rejects it, so no real account can have it
     private const ANONYMIZED_EMAIL_SUFFIX = '@deleted.invalid';
 
@@ -89,6 +92,16 @@ class User extends Authenticatable
         return str_ends_with($this->email, self::ANONYMIZED_EMAIL_SUFFIX);
     }
 
+    public function scopeNotAnonymized(Builder $query): Builder
+    {
+        return $query->where('users.email', 'not like', '%'.self::ANONYMIZED_EMAIL_SUFFIX);
+    }
+
+    private static function anonymizedEmail(int $userId): string
+    {
+        return self::ANONYMIZED_EMAIL_PREFIX.$userId.self::ANONYMIZED_EMAIL_SUFFIX;
+    }
+
     public function admin(): HasOne
     {
         return $this->hasOne(Admin::class, 'id_user');
@@ -146,26 +159,42 @@ class User extends Authenticatable
     }
 
     // The balance must still cover the bid when the auction ends (BR07)
-    private function leadsActiveAuction(): bool
+    public function hasActiveAuctions(): bool
+    {
+        return $this->auctions()->where('status', 'active')->exists();
+    }
+
+    public function isLeadingActiveAuction(): bool
     {
         return Auction::where('status', 'active')
             ->whereHas('highestBid', fn ($bid) => $bid->where('id_bidder', $this->id))
             ->exists();
     }
 
-    // US04 / BR09 (TRAN02): anonymizes instead of deleting, so bids, auctions, reviews, reports and
-    // transactions keep their history under DELETED_NAME. False while the user owns or leads an active auction.
+    // US04 / BR09 (TRAN02): preserves shared history and rejects already-anonymized users atomically.
     public function anonymize(): bool
     {
-        $connection = $this->getConnection();
+        $id = $this->getKey();
+        $attributes = [
+            'name' => self::DELETED_NAME,
+            'email' => self::anonymizedEmail($id),
+            'password_hash' => Hash::make(Str::random(64)),
+            'google_id' => null,
+            'profile_picture' => null,
+            'is_blocked' => true,
+        ];
 
-        return $connection->transaction(function () use ($connection): bool {
-            // PostgreSQL rejects this inside a nested transaction, which is how the tests run
-            if ($connection->transactionLevel() === 1) {
-                $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $anonymized = $this->getConnection()->transaction(function () use ($id, $attributes): bool {
+            if ($this->hasActiveAuctions() || $this->isLeadingActiveAuction()) {
+                return false;
             }
 
-            if ($this->auctions()->where('status', 'active')->exists() || $this->leadsActiveAuction()) {
+            $updated = static::query()
+                ->whereKey($id)
+                ->notAnonymized()
+                ->update($attributes);
+
+            if ($updated !== 1) {
                 return false;
             }
 
@@ -176,17 +205,14 @@ class User extends Authenticatable
             $this->authenticatedUser()->update(['credit_balance' => 0]);
             $this->notifications()->delete(); // bid_notification / auction_notification rows cascade
 
-            $this->update([
-                'name' => self::DELETED_NAME,
-                'email' => "deleted_{$this->id}".self::ANONYMIZED_EMAIL_SUFFIX, // email is NOT NULL UNIQUE
-                'password_hash' => Str::random(64), // nobody can log in, and AuthenticateSession ends the other sessions
-                'google_id' => null,
-                'profile_picture' => null, // once avatar upload (#6) exists, also delete the file from disk
-                'is_blocked' => true,
-            ]);
-
             return true;
-        }, 3); // REPEATABLE READ can fail on a concurrent update: retry
+        }, 3);
+
+        if ($anonymized) {
+            $this->forceFill($attributes)->syncOriginal();
+        }
+
+        return $anonymized;
     }
 
     // US18: empty for a deleted account, which keeps a random password that nobody knows

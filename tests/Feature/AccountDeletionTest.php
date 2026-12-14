@@ -49,6 +49,7 @@ class AccountDeletionTest extends TestCase
 
         $this->user->refresh();
         $this->assertSame(User::DELETED_NAME, $this->user->name);
+        $this->assertTrue($this->user->isAnonymized());
         $this->assertTrue($this->user->is_blocked);
         $this->get(route('users.show', $this->user))->assertOk()->assertDontSee('Blocked');
         $this->assertNotSame($oldEmail, $this->user->email);
@@ -62,6 +63,12 @@ class AccountDeletionTest extends TestCase
 
         $this->post(route('login'), ['email' => $oldEmail, 'password' => 'password']);
         $this->assertGuest();
+    }
+
+    public function test_anonymization_returns_false_when_the_account_is_already_anonymized(): void
+    {
+        $this->assertTrue($this->user->anonymize());
+        $this->assertFalse($this->user->anonymize());
     }
 
     public function test_wrong_password_keeps_the_account(): void

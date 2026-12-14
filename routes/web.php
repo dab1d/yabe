@@ -84,6 +84,10 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
             });
+            Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])
+                ->middleware('can:deleteAsAdmin,user')
+                ->whereNumber('user')
+                ->name('users.destroy'); // R509
         });
 
     Route::middleware('can:create,App\Models\Auction')->group(function () {
@@ -147,6 +151,15 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         Route::put('/users/{user}/password', [UserController::class, 'updatePassword'])
             ->whereNumber('user')
             ->name('users.password');
+    });
+
+    Route::middleware('can:deposit,user')->group(function () {   // US45
+        Route::get('/users/{user}/credit', [UserController::class, 'credit'])   // R306
+            ->whereNumber('user')
+            ->name('users.credit');
+        Route::post('/users/{user}/deposits', [UserController::class, 'deposit'])   // R307
+            ->whereNumber('user')
+            ->name('users.deposits.store');
     });
 
     Route::delete('/users/{user}', [UserController::class, 'destroy'])   // US04

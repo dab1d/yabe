@@ -24,6 +24,20 @@
             <a href="{{ route('users.edit', $user) }}" class="btn-secondary">Edit Profile</a>
         @endcan
 
+        {{-- US21 / FR.043: admins block accounts from their profile page --}}
+        @can('block', $user)
+            @if (!$user->is_blocked && auth()->id() !== $user->id)
+                <form method="POST" action="{{ route('admin.users.block', $user) }}">
+                    @csrf
+                    <button type="submit" class="btn-danger">Block account</button>
+                </form>
+            @endif
+        @endcan
+
+        @error('block')
+            <p class="error" role="alert">{{ $message }}</p>
+        @enderror
+
         {{-- Status badge (deleted accounts are also blocked, but not by an admin) --}}
         @if ($user->is_blocked && ! $user->isAnonymized())
             <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>

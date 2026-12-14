@@ -12,8 +12,10 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureUserNotBlocked;
 use Illuminate\Support\Facades\Route;
 
 // Public pages
@@ -57,7 +59,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated actions
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
         ->middleware('can:markAsRead,notification')
@@ -73,6 +75,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/users/{user}', [AdminUserController::class, 'show'])   // R502
                 ->whereNumber('user')
                 ->name('users.show');
+            Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
+                ->middleware('can:block,user')
+                ->whereNumber('user')
+                ->name('users.block');
             Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
@@ -105,6 +111,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:report,auction')
         ->whereNumber('auction')
         ->name('auctions.report');
+    Route::post('/auctions/{auction}/reviews', [ReviewController::class, 'store'])
+        ->middleware('can:review,auction')
+        ->whereNumber('auction')
+        ->name('auctions.reviews.store');
     Route::put('/auctions/{auction}', [AuctionController::class, 'update'])
         ->middleware('can:update,auction')
         ->whereNumber('auction')

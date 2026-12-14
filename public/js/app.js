@@ -32,7 +32,7 @@ function refreshBidHistory() {
 }
 
 function createBidItem(bid) {
-  const date = new Date(bid.bid_date.replace(' ', 'T').replace(/\.\d+$/, '') + 'Z');
+  const date = new Date(bid.bid_date);
  
   const time = document.createElement('time');
   time.dateTime = date.toISOString();

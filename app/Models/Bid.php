@@ -14,6 +14,11 @@ class Bid extends Model
 
     protected $fillable = ['amount', 'id_auction', 'id_bidder'];
 
+    protected function casts(): array
+    {
+        return ['bid_date' => 'datetime'];
+    }
+
     public function auction(): BelongsTo
     {
         return $this->belongsTo(Auction::class, 'id_auction');

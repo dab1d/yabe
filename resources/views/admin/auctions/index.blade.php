@@ -78,7 +78,12 @@
                             'stopped' => 'bg-accent-2/40',
                             default => 'border border-neutral-300',
                         }])>{{ ucfirst($auction->status) }}</span>
-                        {{-- US60 (#80): the management actions go here --}}
+                        @if ($auction->status === 'active')
+                            <form method="POST" action="{{ route('admin.auctions.stop', $auction) }}">
+                                @csrf
+                                <button type="submit" class="btn">Stop auction</button>
+                            </form>
+                        @endif
                     </div>
                 </article>
             @endforeach

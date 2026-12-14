@@ -77,6 +77,9 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
                 ->whereNumber('user')
                 ->name('users.block');
             Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
+            Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
+                ->whereNumber('auction')
+                ->name('auctions.stop'); // R513
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504

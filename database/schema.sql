@@ -626,3 +626,42 @@ CREATE TRIGGER trigger_notify_auction_ended
     FOR EACH ROW
     WHEN (OLD.status = 'active' AND NEW.status = 'ended')
     EXECUTE FUNCTION notify_auction_ended();
+
+-- Notify the owner and every bidder when an administrator stops an active auction.
+CREATE OR REPLACE FUNCTION notify_auction_stopped() RETURNS TRIGGER AS $$
+BEGIN
+    WITH recipients AS (
+        SELECT
+            NEW.id_owner AS id_user,
+            format('Your auction %s has been stopped.', NEW.title) AS message
+        UNION ALL
+        SELECT
+            participants.id_user,
+            format('The auction %s has been stopped.', NEW.title)
+        FROM (
+            SELECT DISTINCT id_bidder AS id_user
+            FROM bid
+            WHERE id_auction = NEW.id
+                AND id_bidder IS NOT NULL
+                AND id_bidder <> NEW.id_owner
+        ) AS participants
+    ),
+    created_notifications AS (
+        INSERT INTO notification (message, creation_date, is_read, type, id_user)
+        SELECT message, CURRENT_TIMESTAMP, FALSE, 'auctionStopped'::NotificationType, id_user
+        FROM recipients
+        RETURNING id
+    )
+    INSERT INTO auction_notification (id_notification, id_auction)
+    SELECT id, NEW.id
+    FROM created_notifications;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_notify_auction_stopped
+    AFTER UPDATE OF status ON auction
+    FOR EACH ROW
+    WHEN (OLD.status = 'active' AND NEW.status = 'stopped')
+    EXECUTE FUNCTION notify_auction_stopped();

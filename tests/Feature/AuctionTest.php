@@ -28,6 +28,9 @@ class AuctionTest extends TestCase
             [180.0, 200.0, 220.0],
             array_map('floatval', $response->json('bids.*.amount'))
         );
+
+        // app.js passes this to new Date(), which needs the timezone
+        $this->assertStringEndsWith('Z', $response->json('bids.0.bid_date'));
     }
 
     public function test_guest_can_view_an_auction_without_bids(): void

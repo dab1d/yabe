@@ -22,6 +22,7 @@ class User extends Authenticatable
     public const DELETED_NAME = 'Deleted user';
 
     private const ANONYMIZED_EMAIL_PREFIX = 'deleted_';
+    // marks deleted accounts; accountRules() rejects it, so no real account can have it
     private const ANONYMIZED_EMAIL_SUFFIX = '@deleted.invalid';
 
     protected $table = 'users';
@@ -214,6 +215,19 @@ class User extends Authenticatable
         return $anonymized;
     }
 
+    // US18: empty for a deleted account, which keeps a random password that nobody knows
+    public function signInMethods(): array
+    {
+        if ($this->isAnonymized()) {
+            return [];
+        }
+
+        return array_filter([
+            $this->password_hash !== null ? 'Password' : null,
+            $this->google_id !== null ? 'Google' : null,
+        ]);
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class, 'id_author');
@@ -248,6 +262,7 @@ class User extends Authenticatable
                 'string',
                 'email',
                 'max:250',
+                'doesnt_end_with:'.self::ANONYMIZED_EMAIL_SUFFIX,
                 Rule::unique('users', 'email')->ignore($user),
             ],
             'password' => [

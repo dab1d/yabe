@@ -32,6 +32,17 @@ class AdminUserController extends Controller
         ]);
     }
 
+    // US18 / FR.042: read-only account details (R502)
+    public function show(User $user): View
+    {
+        return view('admin.users.show', [
+            'user' => $user->load(['admin', 'authenticatedUser'])->loadCount(['auctions', 'bids', 'reports']),
+            'reviews' => $user->reviewStats(),
+            'auctions' => $user->auctions()->latest('start_date')->latest('id')->limit(5)->get(),
+            'bids' => $user->bids()->with('auction')->latest('bid_date')->latest('id')->limit(5)->get(),
+        ]);
+    }
+
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $query = $request->input('q');
@@ -64,8 +75,8 @@ class AdminUserController extends Controller
         $pattern = '%'.addcslashes($q, '\\%_').'%';
 
         $query->where(function ($query) use ($pattern): void {
-            $query->whereRaw("name ILIKE ? ESCAPE '\\'", [$pattern])
-                ->orWhereRaw("email ILIKE ? ESCAPE '\\'", [$pattern]);
+            $query->whereLike('name', $pattern)
+                ->orWhereLike('email', $pattern);
         });
     }
 }

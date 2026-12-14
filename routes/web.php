@@ -91,6 +91,9 @@ Route::middleware('auth')->group(function () {
             Route::delete('/users/{user}/block', [AdminAccountController::class, 'unblock'])   // R508
                 ->middleware('can:block,user')
                 ->name('users.unblock');
+            Route::get('/admins', [AdminAccountController::class, 'indexAdmins'])->name('admins.index');
+            Route::get('/admins/{user}/permissions', [AdminAccountController::class, 'editPermissions'])->whereNumber('user')->name('admins.show');  // R510
+            Route::put('/admins/{user}/permissions', [AdminAccountController::class, 'updatePermissions'])->whereNumber('user')->name('admins.update');  // R511
             Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
                 ->whereNumber('auction')

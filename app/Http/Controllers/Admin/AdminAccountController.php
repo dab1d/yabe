@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -98,4 +100,55 @@ class AdminAccountController extends Controller
             ->with('success', 'The account was unblocked.');
     }
 
+    public function indexAdmins(): View
+    {
+        $admins = User::query()
+            ->whereHas('admin')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.admins.admins', [
+            'admins' => $admins,
+        ]);
+    }
+
+    // US25 / FR.041: admins view and edit another admin's permissions (R510, R511)
+    public function editPermissions(Request $request, User $user): View
+    {
+        abort_unless($user->isAdmin(), 404);
+
+        return view('admin.admins.permissions', [
+            'target' => $user,
+            'canEdit' => $request->user()->id !== $user->id,
+            'permissions' => Admin::PERMISSIONS,
+            'assigned' => $user->adminPermissions()->pluck('permission')->all(),
+        ]);
+    }
+
+    public function updatePermissions(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->isAdmin(), 404);
+        abort_if($user->id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', Rule::in(array_keys(Admin::PERMISSIONS))],
+        ]);
+
+        $permissions = array_values(array_unique($validated['permissions'] ?? []));
+
+        DB::transaction(function () use ($user, $permissions): void {
+            $user->adminPermissions()->delete();
+
+            if ($permissions !== []) {
+                $user->adminPermissions()->createMany(
+                    array_map(fn (string $permission) => ['permission' => $permission], $permissions)
+                );
+            }
+        });
+
+        return redirect()->route('admin.admins.show', $user)
+            ->with('success', 'The permissions were updated.');
+    }
 }

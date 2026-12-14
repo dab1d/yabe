@@ -18,6 +18,10 @@
         <x-admin-card route="admin.users.create" title="Create account">
             Create a new user or administrator account.
         </x-admin-card>
+        {{-- US25 --}}
+        <x-admin-card route="admin.admins.index" title="Manage admins">
+            View administrator accounts and their permissions.
+        </x-admin-card>
     </div>
 
     <h2 class="mt-10 text-xl">Auctions</h2>

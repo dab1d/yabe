@@ -19,6 +19,25 @@
     <x-input name="password" label="Password" type="password" placeholder="At least 4 characters" required autocomplete="new-password" />
     <x-input name="password_confirmation" label="Confirm Password" type="password" placeholder="Enter the password again" required autocomplete="new-password" />
 
+    <fieldset class="mt-2">
+        <legend class="font-semibold">Administrator permissions</legend>
+        <p class="text-sm text-neutral-600">Only applies when the account type is Administrator.</p>
+        @error('permissions')
+            <span id="permissions-error" class="error" role="alert">{{ $message }}</span>
+        @enderror
+        <div class="mt-2 space-y-4">
+            @foreach ($permissions as $value => $label)
+                <label class="flex items-center gap-2">
+                    <input type="checkbox"
+                           name="permissions[]"
+                           value="{{ $value }}"
+                           @checked(in_array($value, old('permissions', []), true))>
+                    <span>{{ $label }}</span>
+                </label>
+            @endforeach
+        </div>
+    </fieldset>
+
     <button type="submit" class="btn">Create account</button>
     <a class="text-center text-sm underline" href="{{ route('admin.index') }}">Back to admin</a>
 </form>

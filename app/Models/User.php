@@ -180,12 +180,18 @@ class User extends Authenticatable
 
     // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
     // Returns null when the e-mail is already taken.
-    public static function createAdmin(array $attributes): ?self
+    public static function createAdmin(array $attributes, array $permissions = []): ?self
     {
         try {
-            return DB::transaction(function () use ($attributes): self {
+            return DB::transaction(function () use ($attributes, $permissions): self {
                 $user = self::create($attributes);
                 $user->admin()->create();
+
+                if ($permissions !== []) {
+                    $user->adminPermissions()->createMany(
+                        array_map(fn (string $permission) => ['permission' => $permission], $permissions)
+                    );
+                }
 
                 return $user;
             });

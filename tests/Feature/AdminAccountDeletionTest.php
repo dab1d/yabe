@@ -125,10 +125,33 @@ class AdminAccountDeletionTest extends TestCase
 
         $this->flushSession()
             ->actingAs($admin)
-            ->from(route('admin.index'))
             ->delete(route('admin.users.destroy', $this->target))
             ->assertRedirect(route('admin.users.index'))
-            ->assertSessionHasErrors('delete_account');
+            ->assertSessionHasErrors([
+                'delete_account' => 'This account cannot be deleted while it owns active auctions.',
+            ]);
+
+        $this->assertNotSame(User::DELETED_NAME, $this->target->fresh()->name);
+    }
+
+    public function test_highest_bidder_prevents_admin_deletion_with_a_distinct_error(): void
+    {
+        $auction = Auction::factory()
+            ->withItem('Zorblax lamp')
+            ->create(['id_owner' => User::factory()->member()->create()->id]);
+        Bid::create([
+            'amount' => $auction->start_price,
+            'id_auction' => $auction->id,
+            'id_bidder' => $this->target->id,
+        ]);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $this->target))
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHasErrors([
+                'delete_account' => 'This account cannot be deleted while its user is the highest bidder in an active auction.',
+            ]);
 
         $this->assertNotSame(User::DELETED_NAME, $this->target->fresh()->name);
     }

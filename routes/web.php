@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Admin\AdminAuctionController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -10,7 +12,10 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureUserNotBlocked;
 use Illuminate\Support\Facades\Route;
 
 // Public pages
@@ -18,6 +23,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::view('/about', 'pages.about')->name('about');
 Route::view('/features', 'pages.features')->name('features');
 Route::view('/contacts', 'pages.contacts')->name('contacts');   // US31
+Route::get('/advanced-search', [SearchController::class, 'index'])->name('advanced-search');
 
 // Public auction pages
 Route::get('/auctions/{auction}', [AuctionController::class, 'show'])
@@ -53,7 +59,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated actions
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
         ->middleware('can:markAsRead,notification')
@@ -65,12 +71,17 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
+            Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');   // R501
+            Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
+                ->middleware('can:block,user')
+                ->whereNumber('user')
+                ->name('users.block');
+            Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
             });
-            Route::get('/users', [AdminAccountController::class, 'index'])->name('users.index');
-            Route::delete('/users/{user}', [AdminAccountController::class, 'destroy'])
+            Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])
                 ->middleware('can:deleteAsAdmin,user')
                 ->whereNumber('user')
                 ->name('users.destroy'); // R509
@@ -101,6 +112,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:report,auction')
         ->whereNumber('auction')
         ->name('auctions.report');
+    Route::post('/auctions/{auction}/reviews', [ReviewController::class, 'store'])
+        ->middleware('can:review,auction')
+        ->whereNumber('auction')
+        ->name('auctions.reviews.store');
     Route::put('/auctions/{auction}', [AuctionController::class, 'update'])
         ->middleware('can:update,auction')
         ->whereNumber('auction')

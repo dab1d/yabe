@@ -12,11 +12,11 @@
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {{-- US17–US23, US25 --}}
         <x-admin-card route="admin.users.index" title="Find users">
-            Browse member accounts and delete them.
+            Search accounts, then view, edit, block or delete them.
         </x-admin-card>
-        {{-- US24 --}}
+        {{-- US19 / US24 --}}
         <x-admin-card route="admin.users.create" title="Create account">
-            Create a new administrator account.
+            Create a new user or administrator account.
         </x-admin-card>
     </div>
 

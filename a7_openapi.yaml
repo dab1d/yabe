@@ -59,7 +59,7 @@ paths:
     get:
       operationId: R113
       summary: Start Google sign-in
-      description: 'Redirects the visitor to Google OAuth. Permission: PUB. User stories: US11.'
+      description: 'Redirects the visitor to Google OAuth. Permission: PUB. User stories: US10, US11.'
       tags:
         - 'M01: Authentication and Profiles'
       responses:
@@ -73,7 +73,7 @@ paths:
     get:
       operationId: R114
       summary: Complete Google sign-in
-      description: 'Finds or creates a user from the verified Google identity and redirects to the home page, or to the login form on failure. Permission: PUB. User stories: US11.'
+      description: 'Finds or creates a user from the verified Google identity and redirects to the home page, or to the login form on failure. Permission: PUB. User stories: US10, US11.'
       tags:
         - 'M01: Authentication and Profiles'
       parameters:
@@ -584,6 +584,44 @@ paths:
             Location:
               schema:
                 type: string
+        '403':
+          description: The user is not an administrator.
+  /admin/auctions:
+    get:
+      operationId: R512
+      summary: Manage auctions
+      description: 'Lists the auctions in every status, newest first, 20 per page. Invalid filters are ignored. Permission: ADM. User stories: US59.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: query
+          name: q
+          description: Keywords, exact title or reference code (e.g. "#1").
+          schema:
+            type: string
+            maxLength: 255
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, ended, draft, stopped]
+        - in: query
+          name: category
+          description: Category ID.
+          schema:
+            type: integer
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Auction management page.
+        '302':
+          description: Redirects to the login form when the user is not authenticated.
         '403':
           description: The user is not an administrator.
 components:

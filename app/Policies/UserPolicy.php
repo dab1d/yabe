@@ -19,11 +19,18 @@ class UserPolicy
 
     public function deleteAsAdmin(User $admin, User $profile): bool
     {
+        // Auction-state eligibility is a domain invariant checked atomically by User::anonymize().
         return $admin->isAdmin() && $profile->isMember() && ! $profile->isAnonymized();
     }
 
     // M05: only admins reach the admin area
     public function admin(User $authenticatedUser): bool
+    {
+        return $authenticatedUser->isAdmin();
+    }
+
+    // US21 / FR.043: only admins block accounts (the target state is checked by the controller)
+    public function block(User $authenticatedUser, User $profile): bool
     {
         return $authenticatedUser->isAdmin();
     }

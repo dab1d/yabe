@@ -6,22 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-// US24 (FR.041): an admin creates another admin account (R503, R504)
+// US19 / US24: admins can create member or admin accounts (R503, R504)
 class AdminAccountController extends Controller
 {
-    public function index(): View
-    {
-        return view('admin.users.index', [
-            'users' => User::query()
-                ->whereHas('authenticatedUser')
-                ->notAnonymized()
-                ->orderBy('name')
-                ->paginate(20),
-        ]);
-    }
-
     public function create(): View
     {
         return view('admin.users.create');
@@ -33,13 +23,19 @@ class AdminAccountController extends Controller
             'email' => User::normalizeEmail($request->input('email')),
         ]);
 
-        $validated = $request->validate(User::accountRules());
+        $validated = $request->validate([
+            'account_type' => ['required', Rule::in(['member', 'admin'])],
+            ...User::accountRules(),
+        ]);
 
-        $user = User::createAdmin([
+        $attributes = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password_hash' => $validated['password'],
-        ]);
+        ];
+        $user = $validated['account_type'] === 'admin'
+            ? User::createAdmin($attributes)
+            : User::createMember($attributes);
 
         if (! $user) {
             return back()
@@ -49,18 +45,27 @@ class AdminAccountController extends Controller
 
         // unlike sign-up, the admin stays logged in as themselves
         return redirect()->route('admin.index')
-            ->with('success', 'The administrator account was created.');
+            ->with('success', $validated['account_type'] === 'admin'
+                ? 'The administrator account was created.'
+                : 'The user account was created.');
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function block(Request $request, User $user): RedirectResponse
     {
-        if (! $user->anonymize()) {
-            return redirect()->route('admin.users.index')->withErrors([
-                'delete_account' => 'This account cannot be deleted while it has active auctions or is the highest bidder on one.',
-            ]);
+        if ($user->id === $request->user()->id) {
+            return redirect()->route('users.show', $user)
+                ->withErrors(['block' => 'You cannot block your own account.']);
         }
 
-        return redirect()->route('admin.users.index')
-            ->with('success', 'The user account was deleted.');
+        if ($user->is_blocked) {
+            return redirect()->route('users.show', $user)
+                ->withErrors(['block' => 'This account is already blocked.']);
+        }
+
+        $user->update(['is_blocked' => true]);
+
+        return redirect()->route('users.show', $user)
+            ->with('success', 'The account was blocked.');
     }
+
 }

@@ -11,9 +11,10 @@ class SearchFiltersTest extends TestCase
 {
     public function test_guest_sees_filter_form_and_auctions(): void
     {
-        $this->get(route('home'))
+        $this->get(route('advanced-search'))
             ->assertOk()
             ->assertSee('name="category"', false)
+            ->assertSee('name="condition"', false)
             ->assertSee('name="min_price"', false)
             ->assertSee('name="max_price"', false)
             ->assertSee('name="status"', false)
@@ -59,6 +60,31 @@ class SearchFiltersTest extends TestCase
             ->assertDontSee('Seiko Presage Automatic');
     }
 
+    public function test_condition_filter_shows_only_that_condition(): void
+    {
+        // only the Dumbbells are new among the active auctions
+        $this->get(route('home', ['condition' => 'new']))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [11])
+            ->assertSee('Dumbbell Set 2x20kg')
+            ->assertDontSee('Seiko Presage Automatic');
+
+        // every active auction is used
+        $this->get(route('home', ['condition' => 'used']))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->sort()->values()->all() === [1, 2, 3, 4, 5, 6]);
+
+        // the only refurbished item is the ended mixer, hidden by the default active status
+        $this->get(route('home', ['condition' => 'refurbished']))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->isEmpty());
+
+        $this->get(route('home', ['condition' => 'refurbished', 'status' => 'ended']))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [7])
+            ->assertSee('KitchenAid Stand Mixer');
+    }
+
     public function test_filters_combine_with_each_other_and_with_search(): void
     {
         $this->get(route('home', ['status' => 'ended', 'category' => 7, 'max_price' => 100]))
@@ -78,6 +104,15 @@ class SearchFiltersTest extends TestCase
         $this->get(route('home', ['category' => 6, 'min_price' => 1000]))
             ->assertOk()
             ->assertSee('No auctions match the selected filters.');
+
+        // condition combines with the other filters too: the mixer is the only refurbished item
+        $this->get(route('home', ['status' => 'ended', 'condition' => 'refurbished']))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [7]);
+
+        $this->get(route('home', ['status' => 'ended', 'category' => 7, 'condition' => 'used']))
+            ->assertOk()
+            ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->all() === [12]);
     }
 
     public function test_invalid_filters_are_ignored_without_errors(): void
@@ -91,10 +126,12 @@ class SearchFiltersTest extends TestCase
             ['category' => 'abc'],
             ['category' => '99999999999'],
             ['category' => ['1']],
+            ['condition' => 'broken'],
+            ['condition' => ['new']],
         ];
 
         foreach ($invalid as $query) {
-            $this->get(route('home', $query))
+            $this->get(route('advanced-search', $query))
                 ->assertOk()
                 ->assertSee('role="alert"', false)
                 ->assertViewHas('auctions', fn ($auctions) => $auctions->count() === 7)
@@ -103,7 +140,7 @@ class SearchFiltersTest extends TestCase
         }
 
         // max < min: max is dropped, min still applies
-        $this->get(route('home', ['min_price' => 300, 'max_price' => 100]))
+        $this->get(route('advanced-search', ['min_price' => 300, 'max_price' => 100]))
             ->assertOk()
             ->assertSee('role="alert"', false)
             ->assertViewHas('auctions', fn ($auctions) => $auctions->pluck('id')->sort()->values()->all() === [2, 4, 5]);
@@ -111,7 +148,7 @@ class SearchFiltersTest extends TestCase
 
     public function test_empty_filter_fields_are_not_errors(): void
     {
-        $this->get('/?q=&category=&min_price=&max_price=&status=active')
+        $this->get('/?q=&category=&condition=&min_price=&max_price=&status=active')
             ->assertOk()
             ->assertDontSee('role="alert"', false)
             ->assertViewHas('auctions', fn ($auctions) => $auctions->count() === 7);

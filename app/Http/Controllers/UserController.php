@@ -84,9 +84,21 @@ class UserController extends Controller
             'delete_password' => $user->password_hash !== null ? ['required', 'current_password'] : ['nullable'],
         ]);
 
+        if ($user->hasActiveAuctions()) {
+            return back()->withErrors([
+                'delete_account' => 'You cannot delete your account while you own active auctions.',
+            ]);
+        }
+
+        if ($user->isLeadingActiveAuction()) {
+            return back()->withErrors([
+                'delete_account' => 'You cannot delete your account while you are the highest bidder in an active auction.',
+            ]);
+        }
+
         if (! $user->anonymize()) {
             return back()->withErrors([
-                'delete_account' => 'You cannot delete your account while you have active auctions or are the highest bidder on one.',
+                'delete_account' => 'Your account changed while it was being deleted. Refresh the page and try again.',
             ]);
         }
 

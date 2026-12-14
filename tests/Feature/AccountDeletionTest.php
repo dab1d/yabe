@@ -65,6 +65,12 @@ class AccountDeletionTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_anonymization_returns_false_when_the_account_is_already_anonymized(): void
+    {
+        $this->assertTrue($this->user->anonymize());
+        $this->assertFalse($this->user->anonymize());
+    }
+
     public function test_wrong_password_keeps_the_account(): void
     {
         $this->deleteAccount($this->user, $this->user, 'wrong')->assertSessionHasErrors('delete_password');

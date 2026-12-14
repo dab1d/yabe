@@ -30,4 +30,17 @@ class AuthenticatedUser extends Model
     {
         return $this->belongsTo(User::class, 'id_user');
     }
+
+    public function deposit(string $amount): void
+    {
+        $this->getConnection()->statement(<<<'SQL'
+            WITH new_transaction AS (
+                INSERT INTO "transaction" (amount, id_user)
+                VALUES (?, ?)
+                RETURNING id
+            )
+            INSERT INTO deposit (id_transaction)
+            SELECT id FROM new_transaction
+            SQL, [$amount, $this->getKey()]);
+    }
 }

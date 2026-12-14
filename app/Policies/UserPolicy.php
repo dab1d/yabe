@@ -46,4 +46,9 @@ class UserPolicy
     {
         return $authenticatedUser->id === $profile->id && $profile->isMember();
     }
+
+    public function deposit(User $authenticatedUser, User $profile): bool
+    {
+        return $authenticatedUser->id === $profile->id && $profile->isMember();
+    }
 }

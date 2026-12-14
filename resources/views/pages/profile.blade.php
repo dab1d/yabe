@@ -85,6 +85,10 @@
                         <dd class="text-neutral-900">{{ number_format($user->authenticatedUser->credit_balance, 2) }}€</dd>
                     @endif
                 </dl>
+
+                @can('deposit', $user)
+                    <a href="{{ route('users.credit', $user) }}" class="btn-secondary mt-4 inline-block">Add Credit</a>
+                @endcan
             </div>
         @endcan
 

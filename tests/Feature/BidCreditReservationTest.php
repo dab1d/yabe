@@ -18,16 +18,37 @@ class BidCreditReservationTest extends TestCase
     {
         $bidder = User::factory()->member(100)->create();
         $other = User::factory()->member(100)->create();
-        [$first, $second] = Auction::factory()->count(2)->withItem('Test item')->create()->all();
+        [$first, $second] = Auction::factory()->count(2)->create()->all();
 
         $this->bid($first, $bidder, 70);
-        $this->actingAs($bidder)->post(route('auctions.bid', $second), ['amount' => 60])
-            ->assertSessionHasErrors(['amount' => 'Insufficient available credit balance to place this bid.']);
+        try {
+            DB::transaction(fn () => $this->bid($second, $bidder, 60));
+            $this->fail('The second bid should have been rejected.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('Insufficient available credit balance', $e->getMessage());
+        }
         $this->assertSame(0, $second->bids()->count());
 
         $this->bid($first, $other, 71);
         $this->bid($second, $bidder, 100);
         $this->assertBalance($bidder, 100, 100);
+    }
+
+    public function test_the_database_rejects_another_bid_from_the_leader_without_changing_the_reservation(): void
+    {
+        $bidder = User::factory()->member(100)->create();
+        $auction = Auction::factory()->create();
+        $this->bid($auction, $bidder, 70);
+
+        try {
+            DB::transaction(fn () => $this->bid($auction, $bidder, 80));
+            $this->fail('The leader should not be able to bid again.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('You are already the highest bidder.', $e->getMessage());
+        }
+
+        $this->assertSame(1, $auction->bids()->count());
+        $this->assertBalance($bidder, 100, 70);
     }
 
     public function test_withdrawal_cannot_spend_reserved_credit_and_stopping_releases_it(): void

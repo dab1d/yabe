@@ -6,6 +6,7 @@ use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -35,6 +36,17 @@ class AuctionBidTest extends TestCase
     {
         return $this->actingAs($user)
             ->post(route('auctions.bid', $auction ?? $this->auction), ['amount' => $amount]);
+    }
+
+    private function rejectedBid(User $user, mixed $amount, ?Auction $auction = null)
+    {
+        // Roll back to a savepoint after the rejected INSERT, keeping the test transaction usable.
+        DB::beginTransaction();
+        try {
+            return $this->bid($user, $amount, $auction);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     // Saves a bid straight in the database (the triggers still check it)
@@ -121,7 +133,7 @@ class AuctionBidTest extends TestCase
             $this->existingBid($isTopBidder ? $bidder : User::factory()->member()->create(), 100);
         }
 
-        $this->bid($bidder, $amount)->assertSessionHasErrors(['amount' => $message]);
+        $this->rejectedBid($bidder, $amount)->assertSessionHasErrors(['amount' => $message]);
 
         $this->assertSame($hasBid ? 1 : 0, $this->auction->bids()->count());
     }
@@ -158,7 +170,7 @@ class AuctionBidTest extends TestCase
     {
         $closed = Auction::factory()->create(['status' => $status, 'id_owner' => $this->owner->id]);
 
-        $response = $this->bid(User::factory()->member()->create(), 100, $closed);
+        $response = $this->rejectedBid(User::factory()->member()->create(), 100, $closed);
 
         $status === 'ended'
             ? $response->assertSessionHasErrors(['amount' => 'Bids can only be placed on active auctions that have not ended.'])

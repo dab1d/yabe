@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Auction;
 use App\Models\Category;
-use DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -64,18 +63,7 @@ class AuctionController extends Controller
         $show = redirect()->route('auctions.show', $auction);
 
         try {
-            $bid = DB::transaction(function () use ($auction, $data) {
-                // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
-                Auction::lockForUpdate()->find($auction->id);
-
-                if ($auction->bids()->orderByDesc('amount')->value('id_bidder') === Auth::id()) {
-                    throw new DomainException('You are already the highest bidder.');
-                }
-
-                return $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
-            });
-        } catch (DomainException $e) {
-            return $show->withErrors(['amount' => $e->getMessage()]);
+            $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e);
             if ($error === null) {

@@ -292,13 +292,12 @@ CREATE TRIGGER check_review
     EXECUTE FUNCTION check_review();
 
 -- BR04 and BR07: a bid must target an open auction, respect the minimum
--- increment and be covered by the bidder's credit balance.
+-- increment and be covered by available credit. The current leader cannot bid again.
 CREATE OR REPLACE FUNCTION b_check_bid() RETURNS TRIGGER AS $$
 DECLARE
     v_auction auction%ROWTYPE;
     v_highest NUMERIC(12,2);
     v_leader INTEGER;
-    v_additional NUMERIC(12,2);
 BEGIN
     SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction FOR UPDATE;
 
@@ -311,6 +310,11 @@ BEGIN
     WHERE b.id_auction = NEW.id_auction
     ORDER BY b.amount DESC
     LIMIT 1;
+
+    IF v_leader = NEW.id_bidder THEN
+        RAISE EXCEPTION 'You are already the highest bidder.';
+    END IF;
+
     IF v_highest IS NULL THEN
         IF NEW.amount < v_auction.start_price THEN
             RAISE EXCEPTION 'The first bid must be at least the start price.';
@@ -329,15 +333,14 @@ BEGIN
         RAISE EXCEPTION 'A new bid must have a bidder.';
     END IF;
 
-    v_additional := NEW.amount - CASE WHEN v_leader = NEW.id_bidder THEN v_highest ELSE 0 END;
     UPDATE authenticated_user
-    SET reserved_balance = reserved_balance + v_additional
-    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= v_additional;
+    SET reserved_balance = reserved_balance + NEW.amount
+    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= NEW.amount;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Insufficient available credit balance to place this bid.';
     END IF;
 
-    IF v_leader IS NOT NULL AND v_leader <> NEW.id_bidder THEN
+    IF v_leader IS NOT NULL THEN
         UPDATE authenticated_user
         SET reserved_balance = reserved_balance - v_highest
         WHERE id_user = v_leader;

@@ -553,6 +553,24 @@ CREATE TRIGGER process_deposit_trigger
 
 -- NOTIFICATION TRIGGERS
 -- Notify the auction owner and the other bidders when a new bid is placed.
+CREATE OR REPLACE FUNCTION notification_recipients(p_auction INTEGER, p_exclude_user INTEGER DEFAULT NULL)
+RETURNS TABLE (id_user INTEGER) AS $$
+    SELECT r.id_user
+    FROM (
+        SELECT auction.id_owner AS id_user
+        FROM auction
+        WHERE auction.id = p_auction
+        UNION
+        SELECT bid.id_bidder AS id_user
+        FROM bid
+        WHERE bid.id_auction = p_auction
+          AND bid.id_bidder IS NOT NULL
+    ) AS r
+    JOIN users ON users.id = r.id_user
+    WHERE users.is_blocked = FALSE
+      AND (p_exclude_user IS NULL OR r.id_user <> p_exclude_user);
+$$ LANGUAGE sql;
+
 CREATE OR REPLACE FUNCTION notify_new_bid() RETURNS TRIGGER AS $$
 DECLARE
     v_owner INTEGER;
@@ -564,30 +582,10 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    WITH recipients AS (
-        SELECT v_owner AS id_user
-        UNION ALL
-        SELECT participants.id_user
-        FROM (
-            SELECT DISTINCT bid.id_bidder AS id_user
-            FROM bid
-            JOIN users ON users.id = bid.id_bidder
-            WHERE bid.id_auction = NEW.id_auction
-              AND bid.id_bidder IS NOT NULL
-              AND bid.id_bidder <> NEW.id_bidder
-              AND users.is_blocked = FALSE
-        ) AS participants
-    ),
-    active_recipients AS (
-        SELECT recipients.id_user
-        FROM recipients
-        JOIN users ON users.id = recipients.id_user
-        WHERE users.is_blocked = FALSE
-    ),
-    created_notifications AS (
+    WITH created_notifications AS (
         INSERT INTO notification (message, creation_date, is_read, type, id_user)
         SELECT format('A new bid has been placed on the auction "%s".', v_title), CURRENT_TIMESTAMP, FALSE, 'newBid'::NotificationType, id_user
-        FROM active_recipients
+        FROM notification_recipients(NEW.id_auction, NEW.id_bidder)
         RETURNING id
     )
     INSERT INTO bid_notification (id_notification, id_bid)
@@ -605,36 +603,23 @@ CREATE TRIGGER trigger_notify_new_bid
 -- Notify the owner and bidders whenever an active auction is closed.
 CREATE OR REPLACE FUNCTION notify_auction_ended() RETURNS TRIGGER AS $$
 BEGIN
-    WITH recipients AS (
+    WITH active_recipients AS (
         SELECT
-            NEW.id_owner AS id_user,
-            format('Your auction %s has ended.', NEW.title) AS message,
-            'auctionEnded'::NotificationType AS type
-        UNION ALL
-        SELECT
-            participants.id_user,
+            recipients.id_user,
             CASE
-                WHEN participants.id_user = winner.id_bidder
+                WHEN recipients.id_user = winner.id_bidder
                     THEN format('You won the auction %s.', NEW.title)
+                WHEN recipients.id_user = NEW.id_owner
+                    THEN format('Your auction %s has ended.', NEW.title)
                 ELSE format('The auction %s has ended.', NEW.title)
-            END,
+            END AS message,
             CASE
-                WHEN participants.id_user = winner.id_bidder
+                WHEN recipients.id_user = winner.id_bidder
                     THEN 'auctionWon'::NotificationType
                 ELSE 'auctionEnded'::NotificationType
-            END
-        FROM (
-            SELECT DISTINCT id_bidder AS id_user
-            FROM bid
-            WHERE id_auction = NEW.id AND id_bidder IS NOT NULL
-        ) AS participants
+            END AS type
+        FROM notification_recipients(NEW.id, NULL) AS recipients
         LEFT JOIN bid AS winner ON winner.id = NEW.id_winning_bid
-    ),
-    active_recipients AS (
-        SELECT recipients.id_user, recipients.message, recipients.type
-        FROM recipients
-        JOIN users ON users.id = recipients.id_user
-        WHERE users.is_blocked = FALSE
     ),
     created_notifications AS (
         INSERT INTO notification (message, creation_date, is_read, type, id_user)

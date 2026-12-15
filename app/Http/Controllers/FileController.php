@@ -2,65 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class FileController extends Controller
 {
-    static $default = 'default.jpg';
-
     static $diskName = 'public'; // declared in config/filesystems.php
 
     static $systemTypes = [
         'profile' => ['png', 'jpg', 'jpeg', 'gif'],
-        'auction' => ['png', 'jpg', 'jpeg', 'gif'],
-        'post' => ['mp3', 'mp4', 'gif', 'png', 'jpg', 'jpeg'],
     ];
-    private static function isValidType(string $type): bool
+
+    static function store(string $type, UploadedFile $file): string
     {
-        return array_key_exists($type, self::$systemTypes);
+        return $file->store($type, self::$diskName);
     }
 
-    private static function defaultAsset(string $type): string
+    static function delete(?string $path): void
     {
-        return asset($type . '/' . self::$default);
-    }
-
-    private static function getFileName(string $type, int $id): ?string
-    {
-        return match ($type) {
-            'profile' => User::find($id)?->profile_picture,
-            default => null,
-        };
-    }
-
-    static function get(string $type, int $userId): string
-    {
-        // Validation: upload type
-        if (!self::isValidType($type)) {
-            return self::defaultAsset($type);
+        if ($path) {
+            Storage::disk(self::$diskName)->delete($path);
         }
-
-        // Validation: file exists
-        $fileName = self::getFileName($type, $userId);
-
-        if ($fileName) {
-            return asset($type . '/' . $fileName);
-        }
-
-        // Not found: returns default asset
-        return self::defaultAsset($type);
     }
-    // ...
 }
-/*
-class ProfileUploader extends FileController {
-    //
-}
-
-class AuctionsUploader extends FileController {
-    //
-}
-class PostUploader extends FileController {
-    //
-} */
-

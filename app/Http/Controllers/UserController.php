@@ -170,4 +170,23 @@ class UserController extends Controller
 
         return redirect()->route('users.credit', $user)->with('success', 'Credit added successfully.');
     }
+
+    public function storeProfilePicture(Request $request, User $user): RedirectResponse
+    {
+        $request->validate([
+            'profile_picture' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $old = $user->profile_picture;
+
+        $user->update([
+            'profile_picture' => FileController::store('profile', $request->file('profile_picture')),
+        ]);
+
+        FileController::delete($old);
+
+        return redirect()
+            ->route('users.show', $user)
+            ->with('success', 'Profile picture updated.');
+    }
 }

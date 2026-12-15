@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\FileController;
 
 class User extends Authenticatable
@@ -55,9 +56,11 @@ class User extends Authenticatable
         ];
     }
 
-    public function getProfilePicture(): string
+    public function avatarUrl(): string
     {
-        return FileController::get('profile', $this ->id);
+        return $this->profile_picture
+               ? Storage::url($this->profile_picture)
+               : asset('images/default-avatar.jpg');
     }
     public function getAuthPasswordName(): string
     {
@@ -202,11 +205,12 @@ class User extends Authenticatable
             PasswordResetToken::where('id_user', $this->id)->delete();
             $this->authenticatedUser()->update(['credit_balance' => 0]);
             $this->notifications()->delete(); // bid_notification / auction_notification rows cascade
-
             return true;
         }, 3);
 
         if ($anonymized) {
+            if($this->profile_picture) Storage::disk('public')->delete($this->profile_picture);
+
             $this->forceFill($attributes)->syncOriginal();
         }
 

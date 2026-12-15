@@ -56,9 +56,9 @@ class AdminStopAuctionTest extends TestCase
         $this->assertSame('stopped', $auction->fresh()->status);
 
         $recipients = [
-            $owner->id => "Your auction {$auction->title} has been stopped.",
-            $firstBidder->id => "The auction {$auction->title} has been stopped.",
-            $secondBidder->id => "The auction {$auction->title} has been stopped.",
+            $owner->id => 'An auction you own or participate in was stopped by an administrator.',
+            $firstBidder->id => 'An auction you own or participate in was stopped by an administrator.',
+            $secondBidder->id => 'An auction you own or participate in was stopped by an administrator.',
         ];
 
         foreach ($recipients as $userId => $message) {
@@ -115,6 +115,7 @@ class AdminStopAuctionTest extends TestCase
             ->get(route('admin.auctions.index'))
             ->assertOk()
             ->assertSee(route('admin.auctions.stop', $active))
+            ->assertSee("return confirm('Stop this auction? This action cannot be undone.')", false)
             ->assertDontSee(route('admin.auctions.stop', $stopped));
     }
 }

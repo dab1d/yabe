@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Auction;
 use App\Models\Category;
+use App\Services\Admin\StopAuctionService;
 use App\Support\AuctionSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,15 +16,10 @@ use Illuminate\View\View;
 // US59: admins see every auction, in any status (R512)
 class AdminAuctionController extends Controller
 {
-    // US60: stop only active auctions; the database trigger notifies the owner and bidders.
-    public function stop(Auction $auction): RedirectResponse
+    // US60: stop only active auctions and notify the owner and bidders (R513).
+    public function stop(Auction $auction, StopAuctionService $stopAuction): RedirectResponse
     {
-        $stopped = Auction::query()
-            ->whereKey($auction->getKey())
-            ->where('status', 'active')
-            ->update(['status' => 'stopped']);
-
-        if ($stopped !== 1) {
+        if (! $stopAuction->execute($auction->getKey())) {
             return back()->withErrors([
                 'auction' => 'Only active auctions can be stopped.',
             ]);

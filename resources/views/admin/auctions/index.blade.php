@@ -79,7 +79,7 @@
                             default => 'border border-neutral-300',
                         }])>{{ ucfirst($auction->status) }}</span>
                         @if ($auction->status === 'active')
-                            <form method="POST" action="{{ route('admin.auctions.stop', $auction) }}">
+                            <form method="POST" action="{{ route('admin.auctions.stop', $auction) }}" onsubmit="return confirm('Stop this auction? This action cannot be undone.')">
                                 @csrf
                                 <button type="submit" class="btn">Stop auction</button>
                             </form>

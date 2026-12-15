@@ -97,7 +97,6 @@
                     :title="$a->title"
                     :price="number_format($a->currentPrice(), 2) . '€'"
                     :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
-                :image="$a->item?->images->first()?->url()"
                     :exact="(bool) $a->exact_match"
                 />
             @empty

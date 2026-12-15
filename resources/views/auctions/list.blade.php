@@ -12,7 +12,6 @@
                 :title="$auction->title"
                 :price="number_format($auction->currentPrice(), 2) . '€'"
                 :ends="\Carbon\Carbon::parse($auction->end_date)->diffForHumans()"
-                :image="$auction->item?->images->first()?->url()"
             />
         @empty
             <p>{{ $empty }}</p>

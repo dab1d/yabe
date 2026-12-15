@@ -60,6 +60,11 @@ class Notification extends Model
         $query->orderByDesc('creation_date')->orderByDesc('id');
     }
 
+    public function scopeWithAuctionRelations(Builder $query): void
+    {
+        $query->with(['auction', 'bid.auction']);
+    }
+
     public function label(): string
     {
         return self::LABELS[$this->type] ?? $this->type;

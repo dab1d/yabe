@@ -72,6 +72,9 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');   // R501
+            Route::get('/users/{user}', [AdminUserController::class, 'show'])   // R502
+                ->whereNumber('user')
+                ->name('users.show');
             Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
                 ->middleware('can:block,user')
                 ->whereNumber('user')
@@ -151,6 +154,9 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         Route::put('/users/{user}/password', [UserController::class, 'updatePassword'])
             ->whereNumber('user')
             ->name('users.password');
+        Route::post('/users/{user}/profile-picture', [UserController::class, 'storeProfilePicture'])
+            ->whereNumber('user')
+            ->name('users.profilePicture.store');
     });
 
     Route::middleware('can:deposit,user')->group(function () {   // US45

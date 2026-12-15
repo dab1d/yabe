@@ -29,7 +29,9 @@ CREATE TABLE users (
 
 CREATE TABLE authenticated_user (
     id_user INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-    credit_balance MoneyValue NOT NULL DEFAULT 0 CHECK (credit_balance >= 0)
+    credit_balance MoneyValue NOT NULL DEFAULT 0 CHECK (credit_balance >= 0),
+    reserved_balance MoneyValue NOT NULL DEFAULT 0,
+    CHECK (reserved_balance >= 0 AND reserved_balance <= credit_balance)
 );
 
 CREATE TABLE admin (
@@ -290,12 +292,12 @@ CREATE TRIGGER check_review
     EXECUTE FUNCTION check_review();
 
 -- BR04 and BR07: a bid must target an open auction, respect the minimum
--- increment and be covered by the bidder's credit balance.
+-- increment and be covered by available credit. The current leader cannot bid again.
 CREATE OR REPLACE FUNCTION b_check_bid() RETURNS TRIGGER AS $$
 DECLARE
     v_auction auction%ROWTYPE;
     v_highest NUMERIC(12,2);
-    v_balance NUMERIC(12,2);
+    v_leader INTEGER;
 BEGIN
     SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction FOR UPDATE;
 
@@ -303,7 +305,16 @@ BEGIN
         RAISE EXCEPTION 'Bids can only be placed on active auctions that have not ended.';
     END IF;
 
-    SELECT MAX(amount) INTO v_highest FROM bid WHERE id_auction = NEW.id_auction;
+    SELECT b.amount, b.id_bidder INTO v_highest, v_leader
+    FROM bid AS b
+    WHERE b.id_auction = NEW.id_auction
+    ORDER BY b.amount DESC
+    LIMIT 1;
+
+    IF v_leader = NEW.id_bidder THEN
+        RAISE EXCEPTION 'You are already the highest bidder.';
+    END IF;
+
     IF v_highest IS NULL THEN
         IF NEW.amount < v_auction.start_price THEN
             RAISE EXCEPTION 'The first bid must be at least the start price.';
@@ -312,11 +323,27 @@ BEGIN
         RAISE EXCEPTION 'A bid must exceed the highest bid by at least the minimum increment.';
     END IF;
 
-    IF NEW.id_bidder IS NOT NULL THEN
-        SELECT credit_balance INTO v_balance FROM authenticated_user WHERE id_user = NEW.id_bidder;
-        IF v_balance < NEW.amount THEN
-            RAISE EXCEPTION 'Insufficient credit balance to place this bid.';
-        END IF;
+    -- Lock both accounts in ID order when the reservation moves between bidders.
+    PERFORM au.id_user FROM authenticated_user AS au
+    WHERE au.id_user IN (NEW.id_bidder, v_leader)
+    ORDER BY au.id_user
+    FOR NO KEY UPDATE;
+
+    IF NEW.id_bidder IS NULL THEN
+        RAISE EXCEPTION 'A new bid must have a bidder.';
+    END IF;
+
+    UPDATE authenticated_user
+    SET reserved_balance = reserved_balance + NEW.amount
+    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= NEW.amount;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Insufficient available credit balance to place this bid.';
+    END IF;
+
+    IF v_leader IS NOT NULL THEN
+        UPDATE authenticated_user
+        SET reserved_balance = reserved_balance - v_highest
+        WHERE id_user = v_leader;
     END IF;
     RETURN NEW;
 END $$
@@ -333,6 +360,22 @@ CREATE OR REPLACE FUNCTION a_check_winning_bid() RETURNS TRIGGER AS $$
 DECLARE
     v_amount NUMERIC(12,2);
 BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        IF OLD.status = 'active' AND NEW.status = 'ended' THEN
+            -- The auction row is locked; choose the winner from the latest bids.
+            SELECT b.id INTO NEW.id_winning_bid
+            FROM bid AS b
+            WHERE b.id_auction = NEW.id
+              AND (NEW.reserve_price IS NULL OR b.amount >= NEW.reserve_price)
+            ORDER BY b.amount DESC
+            LIMIT 1;
+        ELSIF OLD.status IN ('ended', 'stopped')
+            AND (NEW.status <> OLD.status OR NEW.id_winning_bid IS DISTINCT FROM OLD.id_winning_bid)
+            AND EXISTS (SELECT 1 FROM bid WHERE id_auction = OLD.id) THEN
+            RAISE EXCEPTION 'A closed auction with bids cannot be reopened or have its winner changed.';
+        END IF;
+    END IF;
+
     IF NEW.id_winning_bid IS NOT NULL THEN
         IF NEW.status <> 'ended' THEN
             RAISE EXCEPTION 'A winning bid can only be set when the auction has ended.';
@@ -353,6 +396,30 @@ CREATE TRIGGER a_check_winning_bid
     BEFORE INSERT OR UPDATE ON auction
     FOR EACH ROW
     EXECUTE FUNCTION a_check_winning_bid();
+
+CREATE OR REPLACE FUNCTION release_closed_auction_credit() RETURNS TRIGGER AS $$
+DECLARE
+    v_leader INTEGER;
+    v_amount NUMERIC(12,2);
+BEGIN
+    SELECT b.id_bidder, b.amount INTO v_leader, v_amount
+    FROM bid AS b
+    WHERE b.id_auction = NEW.id
+    ORDER BY b.amount DESC
+    LIMIT 1;
+
+    UPDATE authenticated_user
+    SET reserved_balance = reserved_balance - v_amount
+    WHERE id_user = v_leader;
+    RETURN NULL;
+END $$
+LANGUAGE plpgsql;
+
+CREATE TRIGGER release_closed_auction_credit
+    AFTER UPDATE ON auction
+    FOR EACH ROW
+    WHEN (OLD.status = 'active' AND NEW.status IN ('ended', 'stopped') AND NEW.id_winning_bid IS NULL)
+    EXECUTE FUNCTION release_closed_auction_credit();
 
 -- BR06: an auction with bids cannot be deleted, edited or switched to draft.
 -- end_date, status 'ended'/'stopped' and id_winning_bid stay writable because
@@ -430,7 +497,7 @@ DECLARE
     v_balance NUMERIC(12,2);
 BEGIN
     IF NEW.is_active THEN
-        SELECT credit_balance INTO v_balance FROM authenticated_user WHERE id_user = NEW.id_user;
+        SELECT credit_balance - reserved_balance INTO v_balance FROM authenticated_user WHERE id_user = NEW.id_user;
         IF v_balance < NEW.max_amount THEN
             RAISE EXCEPTION 'Insufficient credit balance to activate this auto bid.';
         END IF;
@@ -514,21 +581,33 @@ CREATE OR REPLACE FUNCTION process_financial_transaction() RETURNS TRIGGER AS $$
 DECLARE
     v_amount NUMERIC(12,2);
     v_user INTEGER;
-    v_balance NUMERIC(12,2);
 BEGIN
     SELECT amount, id_user INTO v_amount, v_user 
     FROM transaction WHERE id = NEW.id_transaction;
     
-    SELECT credit_balance INTO v_balance 
-    FROM authenticated_user WHERE id_user = v_user;
-
-    IF TG_TABLE_NAME = 'withdrawal' OR TG_TABLE_NAME = 'payment' THEN
-        IF v_balance < v_amount THEN
-            RAISE EXCEPTION 'Insufficient funds to complete the transaction (BR07).';
+    IF TG_TABLE_NAME = 'withdrawal' THEN
+        UPDATE authenticated_user
+        SET credit_balance = credit_balance - v_amount
+        WHERE id_user = v_user AND credit_balance - reserved_balance >= v_amount;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Insufficient available funds to complete the withdrawal (BR07).';
         END IF;
-        UPDATE authenticated_user 
-        SET credit_balance = credit_balance - v_amount 
-        WHERE id_user = v_user;
+    ELSIF TG_TABLE_NAME = 'payment' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM auction AS a
+            JOIN bid AS b ON b.id = a.id_winning_bid
+            WHERE a.id = NEW.id_auction AND a.status = 'ended'
+              AND b.id_bidder = v_user AND b.amount = v_amount
+        ) THEN
+            RAISE EXCEPTION 'Payment must match the winning bidder and amount.';
+        END IF;
+        UPDATE authenticated_user
+        SET credit_balance = credit_balance - v_amount,
+            reserved_balance = reserved_balance - v_amount
+        WHERE id_user = v_user AND reserved_balance >= v_amount;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'The winning bid has no funds reserved for payment.';
+        END IF;
     ELSIF TG_TABLE_NAME = 'deposit' THEN
         UPDATE authenticated_user 
         SET credit_balance = credit_balance + v_amount 
@@ -552,25 +631,46 @@ CREATE TRIGGER process_deposit_trigger
     FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
 
 -- NOTIFICATION TRIGGERS
--- Automatically notify the auction owner when a new bid is placed.
+-- Notify the auction owner and the other bidders when a new bid is placed.
+CREATE OR REPLACE FUNCTION notification_recipients(p_auction INTEGER, p_exclude_user INTEGER DEFAULT NULL)
+RETURNS TABLE (id_user INTEGER) AS $$
+    SELECT r.id_user
+    FROM (
+        SELECT auction.id_owner AS id_user
+        FROM auction
+        WHERE auction.id = p_auction
+        UNION
+        SELECT bid.id_bidder AS id_user
+        FROM bid
+        WHERE bid.id_auction = p_auction
+          AND bid.id_bidder IS NOT NULL
+    ) AS r
+    JOIN users ON users.id = r.id_user
+    WHERE users.is_blocked = FALSE
+      AND (p_exclude_user IS NULL OR r.id_user <> p_exclude_user);
+$$ LANGUAGE sql;
+
 CREATE OR REPLACE FUNCTION notify_new_bid() RETURNS TRIGGER AS $$
 DECLARE
     v_owner INTEGER;
-    v_notif_id INTEGER;
+    v_title TEXT;
 BEGIN
-    SELECT id_owner INTO v_owner FROM auction WHERE id = NEW.id_auction;
-    
+    SELECT id_owner, title INTO v_owner, v_title FROM auction WHERE id = NEW.id_auction;
+
     IF v_owner = NEW.id_bidder THEN
         RETURN NEW;
     END IF;
 
-    INSERT INTO notification (message, creation_date, is_read, type, id_user)
-    VALUES ('A new bid has been placed on your auction.', CURRENT_TIMESTAMP, FALSE, 'newBid', v_owner)
-    RETURNING id INTO v_notif_id;
-    
+    WITH created_notifications AS (
+        INSERT INTO notification (message, creation_date, is_read, type, id_user)
+        SELECT format('A new bid has been placed on the auction "%s".', v_title), CURRENT_TIMESTAMP, FALSE, 'newBid'::NotificationType, id_user
+        FROM notification_recipients(NEW.id_auction, NEW.id_bidder)
+        RETURNING id
+    )
     INSERT INTO bid_notification (id_notification, id_bid)
-    VALUES (v_notif_id, NEW.id);
-    
+    SELECT id, NEW.id
+    FROM created_notifications;
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -582,45 +682,31 @@ CREATE TRIGGER trigger_notify_new_bid
 -- Notify the owner and bidders whenever an active auction ends or is stopped.
 CREATE OR REPLACE FUNCTION notify_auction_status_change() RETURNS TRIGGER AS $$
 BEGIN
-    WITH recipients AS (
+    WITH active_recipients AS (
         SELECT
-            NEW.id_owner AS id_user,
+            recipients.id_user,
             CASE
                 WHEN NEW.status = 'stopped'
                     THEN 'An auction you own or participate in was stopped by an administrator.'
-                ELSE format('Your auction %s has ended.', NEW.title)
+                WHEN recipients.id_user = winner.id_bidder
+                    THEN format('You won the auction %s.', NEW.title)
+                WHEN recipients.id_user = NEW.id_owner
+                    THEN format('Your auction %s has ended.', NEW.title)
+                ELSE format('The auction %s has ended.', NEW.title)
             END AS message,
             CASE
                 WHEN NEW.status = 'stopped' THEN 'auctionStopped'::NotificationType
-                ELSE 'auctionEnded'::NotificationType
-            END AS type
-        UNION
-        SELECT
-            participants.id_user,
-            CASE
-                WHEN NEW.status = 'stopped'
-                    THEN 'An auction you own or participate in was stopped by an administrator.'
-                WHEN participants.id_user = winner.id_bidder
-                    THEN format('You won the auction %s.', NEW.title)
-                ELSE format('The auction %s has ended.', NEW.title)
-            END,
-            CASE
-                WHEN NEW.status = 'stopped' THEN 'auctionStopped'::NotificationType
-                WHEN participants.id_user = winner.id_bidder
+                WHEN recipients.id_user = winner.id_bidder
                     THEN 'auctionWon'::NotificationType
                 ELSE 'auctionEnded'::NotificationType
-            END
-        FROM (
-            SELECT DISTINCT id_bidder AS id_user
-            FROM bid
-            WHERE id_auction = NEW.id AND id_bidder IS NOT NULL
-        ) AS participants
+            END AS type
+        FROM notification_recipients(NEW.id, NULL) AS recipients
         LEFT JOIN bid AS winner ON winner.id = NEW.id_winning_bid
     ),
     created_notifications AS (
         INSERT INTO notification (message, creation_date, is_read, type, id_user)
         SELECT message, CURRENT_TIMESTAMP, FALSE, type, id_user
-        FROM recipients
+        FROM active_recipients
         RETURNING id
     )
     INSERT INTO auction_notification (id_notification, id_auction)

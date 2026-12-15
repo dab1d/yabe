@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Auction;
 use App\Models\Category;
+use App\Models\Item;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +33,7 @@ class AuctionController extends Controller
     public function show(Auction $auction): View
     {
         $this->ensurePublic($auction);
+        $auction->loadMissing(['item.images', 'item.category', 'owner']);
 
         return view('auctions.show', [
             'auction' => $auction,
@@ -63,32 +65,31 @@ class AuctionController extends Controller
         $show = redirect()->route('auctions.show', $auction);
 
         try {
-            $error = DB::transaction(function () use ($auction, $data) {
-                // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
-                Auction::lockForUpdate()->find($auction->id);
-
-                if ($auction->bids()->orderByDesc('amount')->value('id_bidder') === Auth::id()) {
-                    return 'You are already the highest bidder.';
-                }
-
-                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
-            });
+            $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
         } catch (QueryException $e) {
-            $error = $this->ruleViolation($e) ?? throw $e;
+            $error = $this->ruleViolation($e);
+            if ($error === null) {
+                throw $e;
+            }
+
+            return $show->withErrors(['amount' => $error]);
         }
 
-        return $error
-            ? $show->withErrors(['amount' => $error])
-            : $show->withSuccess('Your bid was placed!');
+        $bid->notifyRecipients();
+
+        return $show->withSuccess('Your bid was placed!');
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->auctionRules());
+        $files = $request->file('images', []);
 
-        $auction = DB::transaction(function () use ($data) {
+        $auction = DB::transaction(function () use ($data, $files) {
             $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
-            $auction->item()->create($this->itemFields($data));
+            $item = $auction->item()->create($this->itemFields($data));
+
+            $this->storeImages($item, $files);
 
             return $auction;
         });
@@ -100,10 +101,19 @@ class AuctionController extends Controller
     public function update(Request $request, Auction $auction): RedirectResponse
     {
         $data = $request->validate($this->auctionRules());
+        $files = $request->file('images', []);
 
-        DB::transaction(function () use ($auction, $data) {
+        DB::transaction(function () use ($auction, $data, $files) {
             $auction->update($this->auctionFields($data));
-            $auction->item->update($this->itemFields($data));
+
+            $item = $auction->item;
+            $item->update($this->itemFields($data));
+
+            if ($removeIds = array_map('intval', $data['remove_images'] ?? [])) {
+                $this->deleteImages($item->images()->whereIn('id', $removeIds)->get());
+            }
+
+            $this->storeImages($item, $files);
         });
 
         return redirect()->route('auctions.show', $auction)->withSuccess('Auction updated!');
@@ -111,6 +121,7 @@ class AuctionController extends Controller
 
     public function destroy(Auction $auction) : RedirectResponse
     {
+        $this->deleteImages($auction->item?->images()->get() ?? collect());
         $auction->delete();
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }
@@ -139,6 +150,10 @@ class AuctionController extends Controller
             'item_description' => ['required', 'string'],
             'condition'        => ['required', 'in:new,used,refurbished'],
             'id_category'      => ['required', 'integer', 'exists:category,id'],
+            'images'           => ['nullable', 'array', 'max:6'],
+            'images.*'         => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:2048'],
+            'remove_images'    => ['nullable', 'array'],
+            'remove_images.*'  => ['integer'],
         ];
     }
 
@@ -167,6 +182,21 @@ class AuctionController extends Controller
         ];
     }
 
+    private function storeImages(Item $item, array $files): void
+    {
+        foreach (array_filter($files) as $file) {
+            $item->images()->create(['path' => FileController::store('auction', $file)]);
+        }
+    }
+
+    private function deleteImages(\Illuminate\Support\Collection $images): void
+    {
+        foreach ($images as $image) {
+            FileController::delete($image->path);
+            $image->delete();
+        }
+    }
+
     private function ensurePublic(Auction $auction): void
     {
         abort_unless($auction->isPublic(), 404);
@@ -175,8 +205,9 @@ class AuctionController extends Controller
     private function bidsFor(Auction $auction): Collection
     {
         return $auction->bids()
+            ->with('bidder:id,name')
             ->orderBy('bid_date')
             ->orderBy('id')
-            ->get(['id', 'amount', 'bid_date']);
+            ->get(['id', 'amount', 'bid_date', 'id_bidder']);
     }
 }

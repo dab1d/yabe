@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Events\AuctionStoppedNotification;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class AdminStopAuctionTest extends TestCase
@@ -36,6 +38,8 @@ class AdminStopAuctionTest extends TestCase
 
     public function test_admin_stops_active_auction_and_notifies_owner_and_distinct_bidders(): void
     {
+        Event::fake([AuctionStoppedNotification::class]);
+
         $owner = User::factory()->member()->create();
         $firstBidder = User::factory()->member()->create();
         $secondBidder = User::factory()->member()->create();
@@ -86,6 +90,15 @@ class AdminStopAuctionTest extends TestCase
             ]);
         }
 
+        Event::assertDispatched(AuctionStoppedNotification::class, count($recipients));
+        foreach (array_keys($recipients) as $userId) {
+            Event::assertDispatched(
+                AuctionStoppedNotification::class,
+                fn (AuctionStoppedNotification $event) => $event->userId === (int) $userId
+                    && $event->broadcastOn()[0]->name === 'private-App.Models.User.'.$userId
+            );
+        }
+
         $this->flushSession()
             ->actingAs($secondBidder)
             ->post(route('auctions.bid', $auction), ['amount' => 18])
@@ -96,6 +109,7 @@ class AdminStopAuctionTest extends TestCase
 
     public function test_only_active_auctions_can_be_stopped(): void
     {
+        Event::fake([AuctionStoppedNotification::class]);
         $admin = User::factory()->admin()->create();
 
         foreach (['draft', 'ended', 'stopped'] as $status) {
@@ -109,6 +123,8 @@ class AdminStopAuctionTest extends TestCase
 
             $this->assertSame($status, $auction->fresh()->status);
         }
+
+        Event::assertNotDispatched(AuctionStoppedNotification::class);
     }
 
     public function test_stop_action_is_shown_only_for_active_auctions(): void

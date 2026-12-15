@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\AuctionStoppedNotification;
 use App\Http\Controllers\Controller;
 use App\Models\Auction;
 use App\Models\Category;
+use App\Models\Notification;
 use App\Support\AuctionSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,11 @@ class AdminAuctionController extends Controller
                 'auction' => 'Only active auctions can be stopped.',
             ]);
         }
+
+        $auction->notifications()
+            ->where('notification.type', 'auctionStopped')
+            ->get()
+            ->each(fn (Notification $notification) => AuctionStoppedNotification::dispatch((int) $notification->id_user));
 
         return back()->withSuccess('Auction stopped.');
     }

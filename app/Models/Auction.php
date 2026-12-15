@@ -5,9 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 class Auction extends Model
@@ -122,6 +123,14 @@ class Auction extends Model
         'id_owner'
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'datetime',
+            'end_date' => 'datetime',
+        ];
+    }
+
     public function item(): HasOne
     {
         return $this->hasOne(Item::class, 'id_auction');
@@ -142,6 +151,18 @@ class Auction extends Model
         return $this->hasMany(Review::class, 'id_auction');
     }
 
+    public function notifications(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            Notification::class,
+            AuctionNotification::class,
+            'id_auction',
+            'id',
+            'id',
+            'id_notification'
+        );
+    }
+
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
@@ -152,12 +173,7 @@ class Auction extends Model
         return static::query()
             ->where('status', 'active')
             ->whereRaw('end_date <= CURRENT_TIMESTAMP')
-            ->update([
-                'status' => 'ended',
-                'id_winning_bid' => DB::raw('(SELECT b.id FROM bid b WHERE b.id_auction = auction.id
-                    AND (auction.reserve_price IS NULL OR b.amount >= auction.reserve_price)
-                    ORDER BY b.amount DESC, b.id LIMIT 1)'),
-            ]);
+            ->update(['status' => 'ended']);
     }
 
     public function stop(): bool

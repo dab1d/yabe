@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Events\NewBidNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Throwable;
 
 class Bid extends Model
 {
@@ -14,6 +16,11 @@ class Bid extends Model
 
     protected $fillable = ['amount', 'id_auction', 'id_bidder'];
 
+    protected function casts(): array
+    {
+        return ['bid_date' => 'datetime'];
+    }
+
     public function auction(): BelongsTo
     {
         return $this->belongsTo(Auction::class, 'id_auction');
@@ -22,5 +29,23 @@ class Bid extends Model
     public function bidder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_bidder');
+    }
+
+    public function notifyRecipients(): void
+    {
+        Notification::query()
+            ->whereIn('id', BidNotification::query()
+                ->where('id_bid', $this->id)
+                ->select('id_notification'))
+            ->distinct()
+            ->pluck('id_user')
+            ->unique()
+            ->each(function ($userId) {
+                try {
+                    NewBidNotification::dispatch((int) $userId);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
     }
 }

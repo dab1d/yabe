@@ -245,6 +245,17 @@ Verify that the required PHP extensions, including mbstring, openssl, pdo_pgsql,
 
 All commands should run without errors.
 
+## Real-time notifications
+
+Install the Composer and npm dependencies, copy `.env.example` to `.env`, and set `REVERB_CLIENT_PORT=8080` for a direct local connection. Run the application and Reverb in separate terminals:
+
+```bash
+php artisan serve
+php artisan reverb:start
+```
+
+In deployments, configure `BROADCAST_CONNECTION=reverb` and matching `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` values for both Laravel and Reverb. The browser uses `REVERB_CLIENT_PORT`; for Docker, leave it unset or set it to the public application port because Nginx proxies WebSocket traffic there. Local direct connections use port `8080`.
+
 
 ---
 

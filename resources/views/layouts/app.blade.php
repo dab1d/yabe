@@ -43,6 +43,9 @@
             @auth
                 {{-- One flex item, so the name and Logout stay together when the header wraps --}}
                 <div class="flex items-center gap-4">
+                    @can('deposit',Auth::user())
+                    <a href="{{route('users.credit', Auth::id())}}"> {{ number_format((float) Auth::user()->authenticatedUser->credit_balance, 2) }}€</a>
+                    @endcan
                     <a href="{{ route('users.show', Auth::id()) }}" class="hover:underline">{{ Auth::user()->name }}</a>   {{-- US08 --}}
                     {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">

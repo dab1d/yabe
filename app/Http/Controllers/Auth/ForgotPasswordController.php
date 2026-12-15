@@ -52,7 +52,7 @@ class ForgotPasswordController extends Controller
     {
         $data = $request->validate([
             'token' => ['required', 'string'],
-            'password' => User::accountRules()['password'],
+            'password' => User::passwordRules(),
         ]);
 
         return DB::transaction(function () use ($data) {

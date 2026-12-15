@@ -41,13 +41,17 @@ function createBidItem(bid) {
     hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
   });
  
+  const bidder = document.createElement('span');
+  bidder.className = 'font-medium';
+  bidder.textContent = bid.bidder?.name ?? 'Deleted user';
+
   const amount = document.createElement('span');
   amount.className = 'font-semibold';
   amount.textContent = `${Number(bid.amount).toFixed(2)}€`;
  
   const item = document.createElement('li');
-  item.className = 'flex justify-between border-b py-3';
-  item.append(time, amount);
+  item.className = 'flex justify-between gap-2 border-b py-3 text-sm';
+  item.append(bidder, amount, time);
   return item;
 }
 

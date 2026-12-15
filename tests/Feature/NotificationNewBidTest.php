@@ -138,11 +138,11 @@ class NotificationNewBidTest extends TestCase
 
         Event::assertDispatched(
             NewBidNotification::class,
-            fn (NewBidNotification $event) => $event->notification->id_user === $this->owner->id
+            fn (NewBidNotification $event) => $event->userId === $this->owner->id
         );
         Event::assertNotDispatched(
             NewBidNotification::class,
-            fn (NewBidNotification $event) => $event->notification->id_user === $bidder->id
+            fn (NewBidNotification $event) => $event->userId === $bidder->id
         );
 
         $event = Event::dispatched(NewBidNotification::class)->first()[0];
@@ -164,11 +164,41 @@ class NotificationNewBidTest extends TestCase
         $this->bid($second, 110);
 
         $recipients = Event::dispatched(NewBidNotification::class)
-            ->map(fn (array $dispatch) => $dispatch[0]->notification->id_user)
+            ->map(fn (array $dispatch) => $dispatch[0]->userId)
             ->all();
 
         // First bid notifies the owner; the second notifies the owner and the first bidder.
         $this->assertEqualsCanonicalizing([$this->owner->id, $this->owner->id, $first->id], $recipients);
         $this->assertNotContains($second->id, $recipients);
+    }
+
+    public function test_users_can_authorize_only_their_own_private_notification_channel(): void
+    {
+        config([
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb.key' => 'test-key',
+            'broadcasting.connections.reverb.secret' => 'test-secret',
+            'broadcasting.connections.reverb.app_id' => '1',
+        ]);
+        require base_path('routes/channels.php');
+
+        $owner = User::factory()->member()->create();
+        $other = User::factory()->member()->create();
+
+        $this->actingAs($owner)
+            ->postJson('/broadcasting/auth', [
+                'socket_id' => '1234.5678',
+                'channel_name' => 'private-App.Models.User.'.$owner->id,
+            ])
+            ->assertOk()
+            ->assertJsonStructure(['auth']);
+
+        $this->flushSession()
+            ->actingAs($other)
+            ->postJson('/broadcasting/auth', [
+                'socket_id' => '1234.5678',
+                'channel_name' => 'private-App.Models.User.'.$owner->id,
+            ])
+            ->assertForbidden();
     }
 }

@@ -10,6 +10,7 @@
             <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
             <meta name="reverb-port" content="{{ config('broadcasting.reverb_client.port') }}">
             <meta name="reverb-user" content="{{ Auth::id() }}">
+            <meta name="notifications-url" content="{{ route('users.notifications', Auth::id()) }}">
         @endauth
 
         <title>@yield('title', config('app.name', 'Laravel'))</title>
@@ -37,7 +38,6 @@
                     @can('viewBids', Auth::user())
                         <a href="{{ route('users.bids', Auth::id()) }}">My bids</a>
                     @endcan
-                    @php($unreadNotifications = Auth::user()->notifications()->where('is_read', false)->count())
                     <a href="{{ route('users.notifications', Auth::id()) }}" class="flex items-center gap-1">
                         Notifications
                         <span id="notification-badge" data-count="{{ $unreadNotifications }}" @if ($unreadNotifications === 0) hidden @endif class="badge">{{ $unreadNotifications }}</span>

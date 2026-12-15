@@ -24,11 +24,14 @@ function addEventListeners() {
 function setupReverb() {
   const key = document.querySelector('meta[name="reverb-key"]');
   const user = document.querySelector('meta[name="reverb-user"]');
-  if (!key || !user || !key.content || !window.Pusher) return;
+  const notificationsUrl = document.querySelector('meta[name="notifications-url"]');
+  if (!key || !user || !notificationsUrl || !key.content || !window.Pusher) return;
 
   const csrf = document.querySelector('meta[name="csrf-token"]');
   const portMeta = document.querySelector('meta[name="reverb-port"]');
-  const port = Number(portMeta?.content) || Number(window.location.port) || 8080;
+  const port = Number(portMeta?.content)
+    || Number(window.location.port)
+    || (window.location.protocol === 'https:' ? 443 : 80);
 
   const pusher = new Pusher(key.content, {
     wsHost: window.location.hostname,
@@ -53,32 +56,36 @@ function setupReverb() {
 }
 
 function handleNewBidNotification() {
-  incrementNotificationBadge();
-  refreshNotificationList();
+  refreshNotifications();
 }
 
-function incrementNotificationBadge() {
+function setNotificationBadge(count) {
   const badge = document.getElementById('notification-badge');
   if (!badge) return;
 
-  const count = (Number(badge.dataset.count) || 0) + 1;
   badge.dataset.count = count;
   badge.textContent = count;
-  badge.hidden = false;
+  badge.hidden = count === 0;
 }
 
-// R401 keeps serving the list; fetch it and swap the section in place.
-async function refreshNotificationList() {
-  const section = document.getElementById('notifications');
-  if (!section) return;
+async function refreshNotifications() {
+  const url = document.querySelector('meta[name="notifications-url"]')?.content;
+  if (!url) return;
 
   try {
-    const response = await fetch(window.location.href, { headers: { 'Accept': 'text/html' } });
+    const response = await fetch(url, {
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    });
     if (!response.ok) return;
 
-    const html = await response.text();
-    const fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('notifications');
-    if (fresh) section.replaceWith(fresh);
+    const { unread, html } = await response.json();
+    setNotificationBadge(unread);
+
+    const content = document.getElementById('notifications-content');
+    if (content) content.innerHTML = html;
   } catch (err) {
     console.error('Failed to refresh notifications:', err);
   }

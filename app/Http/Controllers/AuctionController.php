@@ -65,23 +65,19 @@ class AuctionController extends Controller
         $show = redirect()->route('auctions.show', $auction);
 
         try {
-            $error = DB::transaction(function () use ($auction, $data) {
-                // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
-                Auction::lockForUpdate()->find($auction->id);
-
-                if ($auction->bids()->orderByDesc('amount')->value('id_bidder') === Auth::id()) {
-                    return 'You are already the highest bidder.';
-                }
-
-                $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
-            });
+            $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
         } catch (QueryException $e) {
-            $error = $this->ruleViolation($e) ?? throw $e;
+            $error = $this->ruleViolation($e);
+            if ($error === null) {
+                throw $e;
+            }
+
+            return $show->withErrors(['amount' => $error]);
         }
 
-        return $error
-            ? $show->withErrors(['amount' => $error])
-            : $show->withSuccess('Your bid was placed!');
+        $bid->notifyRecipients();
+
+        return $show->withSuccess('Your bid was placed!');
     }
 
     public function store(Request $request): RedirectResponse

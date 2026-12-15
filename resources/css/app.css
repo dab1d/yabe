@@ -56,6 +56,10 @@
     .btn-danger {
         @apply rounded bg-red-700 px-4 py-2 text-white hover:bg-red-800;
     }
+    /* Unread notifications counter in the header (US48) */
+    .badge {
+        @apply inline-flex min-w-5 items-center justify-center rounded-full bg-neutral-900 px-1.5 text-xs text-white;
+    }
 }
 
 /* Home category marquee: pauses on hover/focus (WCAG 2.2.2) */

@@ -4,16 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
     // R401 / US32: the owner's notifications, newest first (filter and order use notification_user_idx).
-    public function index(User $user): View
+    public function index(Request $request, User $user): View|JsonResponse
     {
+        $notifications = $user->notifications()->latestFirst()->withAuctionRelations()->get();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'unread' => $user->notifications()->where('is_read', false)->count(),
+                'html' => view('notifications.list', ['notifications' => $notifications])->render(),
+            ]);
+        }
+
         return view('notifications.index', [
-            'notifications' => $user->notifications()->latestFirst()->with(['auction', 'bid.auction'])->get(),
+            'notifications' => $notifications,
         ]);
     }
 

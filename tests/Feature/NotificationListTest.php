@@ -122,7 +122,7 @@ class NotificationListTest extends TestCase
             ->get(route('users.notifications', ['user' => 3]))
             ->assertOk()
             ->assertSee('New bid')
-            ->assertSee('A new bid has been placed on your auction.')
+            ->assertSee('A new bid has been placed on the auction "Seiko Presage Automatic".')
             ->assertSee(route('auctions.show', 1));
     }
 
@@ -148,6 +148,22 @@ class NotificationListTest extends TestCase
             ->assertOk()
             ->assertViewHas('notifications', fn ($notifications) => $notifications->isEmpty())
             ->assertSee('You have no notifications yet.');
+    }
+
+    public function test_json_request_returns_the_list_fragment_and_unread_count(): void
+    {
+        $user = User::factory()->member()->create();
+        Notification::factory()->create(['id_user' => $user->id, 'message' => 'Fresh notification']);
+        Notification::factory()->read()->create(['id_user' => $user->id, 'message' => 'Already read']);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('users.notifications', $user))
+            ->assertOk()
+            ->assertJsonStructure(['unread', 'html']);
+
+        $this->assertSame(1, $response->json('unread'));
+        $this->assertStringContainsString('Fresh notification', $response->json('html'));
+        $this->assertStringContainsString('Already read', $response->json('html'));
     }
 
     public function test_navbar_links_to_own_notifications_only_when_signed_in(): void

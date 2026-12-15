@@ -160,6 +160,20 @@ class Auction extends Model
             ]);
     }
 
+    public function stop(): bool
+    {
+        $stopped = $this->newQuery()
+            ->whereKey($this->getKey())
+            ->where('status', 'active')
+            ->update(['status' => 'stopped']) === 1;
+
+        if ($stopped) {
+            $this->status = 'stopped';
+        }
+
+        return $stopped;
+    }
+
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.
     public function currentPrice(): float
     {

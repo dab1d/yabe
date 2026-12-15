@@ -48,9 +48,11 @@ class AdminStopAuctionTest extends TestCase
         Bid::create(['amount' => 16, 'id_auction' => $auction->id, 'id_bidder' => $secondBidder->id]);
         Bid::create(['amount' => 17, 'id_auction' => $auction->id, 'id_bidder' => $firstBidder->id]);
 
+        $returnUrl = route('admin.auctions.index', ['q' => 'Irregular auction', 'status' => 'active']);
         $this->actingAs(User::factory()->admin()->create())
+            ->from($returnUrl)
             ->post(route('admin.auctions.stop', $auction))
-            ->assertRedirect(route('admin.auctions.index'))
+            ->assertRedirect($returnUrl)
             ->assertSessionHas('success', 'Auction stopped.');
 
         $this->assertSame('stopped', $auction->fresh()->status);
@@ -61,10 +63,21 @@ class AdminStopAuctionTest extends TestCase
             $secondBidder->id => 'An auction you own or participate in was stopped by an administrator.',
         ];
 
+        $notifications = Notification::query()
+            ->join('auction_notification', 'auction_notification.id_notification', '=', 'notification.id')
+            ->where('auction_notification.id_auction', $auction->id)
+            ->where('notification.type', 'auctionStopped')
+            ->get(['notification.*']);
+
+        $expectedRecipientIds = array_map('intval', array_keys($recipients));
+        sort($expectedRecipientIds);
+        $this->assertSame(
+            $expectedRecipientIds,
+            $notifications->pluck('id_user')->map(fn ($id) => (int) $id)->sort()->values()->all()
+        );
+
         foreach ($recipients as $userId => $message) {
-            $notification = Notification::where('id_user', $userId)
-                ->where('type', 'auctionStopped')
-                ->sole();
+            $notification = $notifications->sole(fn ($notification) => (int) $notification->id_user === (int) $userId);
 
             $this->assertSame($message, $notification->message);
             $this->assertDatabaseHas('auction_notification', [
@@ -72,13 +85,6 @@ class AdminStopAuctionTest extends TestCase
                 'id_auction' => $auction->id,
             ]);
         }
-
-        $this->assertSame(
-            3,
-            Notification::where('type', 'auctionStopped')
-                ->whereIn('id_user', array_keys($recipients))
-                ->count()
-        );
 
         $this->flushSession()
             ->actingAs($secondBidder)

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class User extends Authenticatable
 {
@@ -63,24 +64,6 @@ class User extends Authenticatable
         return $this->hasOne(AuthenticatedUser::class, 'id_user');
     }
 
-    public static function createMember(array $attributes): ?self
-    {
-        try {
-            return DB::transaction(function () use ($attributes): self {
-                $user = self::create($attributes);
-                $user->authenticatedUser()->create();
-
-                return $user;
-            });
-        } catch (QueryException $exception) {
-            if ($exception->getCode() !== '23505') {
-                throw $exception;
-            }
-
-            return null;
-        }
-    }
-
     // BR.101: members are authenticated_user rows; admins aren't, so they can't sell or bid
     public function isMember(): bool
     {
@@ -113,14 +96,24 @@ class User extends Authenticatable
         return $this->admin()->exists();
     }
 
+    public static function createMember(array $attributes): ?self
+    {
+        return self::createWith('authenticatedUser', $attributes);
+    }
+
     // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
     // Returns null when the e-mail is already taken.
     public static function createAdmin(array $attributes): ?self
     {
+        return self::createWith('admin', $attributes);
+    }
+
+    private static function createWith(string $relation, array $attributes): ?self
+    {
         try {
-            return DB::transaction(function () use ($attributes): self {
+            return DB::transaction(function () use ($relation, $attributes): self {
                 $user = self::create($attributes);
-                $user->admin()->create();
+                $user->{$relation}()->create();
 
                 return $user;
             });
@@ -252,6 +245,16 @@ class User extends Authenticatable
         return is_string($email) ? strtolower($email) : $email;
     }
 
+    public static function passwordRules(bool $required = true): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'string',
+            Password::min(8)->mixedCase()->numbers()->max(72),
+            'confirmed',
+        ];
+    }
+
     public static function accountRules(?User $user = null): array
     {
         return [
@@ -265,12 +268,7 @@ class User extends Authenticatable
                 'doesnt_end_with:'.self::ANONYMIZED_EMAIL_SUFFIX,
                 Rule::unique('users', 'email')->ignore($user),
             ],
-            'password' => [
-                $user ? 'nullable' : 'required',
-                'string',
-                'min:4',
-                'confirmed',
-            ],
+            'password' => self::passwordRules($user === null),
         ];
     }
 }

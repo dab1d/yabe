@@ -65,7 +65,7 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'current_password' => $user->password_hash !== null ? ['required', 'current_password'] : ['nullable'],
-            'password' => User::accountRules()['password'],
+            'password' => User::passwordRules(),
         ]);
 
         $user->update(['password_hash' => $validated['password']]);

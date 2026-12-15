@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
@@ -114,7 +115,7 @@ class UserController extends Controller
     public function myAuctions(User $user): View
     {
         return view('auctions.list', [
-            'auctions' => $user->auctions()->with('highestBid')->latest('start_date')->get(),
+            'auctions' => $user->auctions()->with(['highestBid', 'item.images'])->latest('start_date')->get(),
             'title' => 'My auctions',
             'empty' => 'You have not created any auctions yet.',
         ]);
@@ -124,7 +125,7 @@ class UserController extends Controller
     {
         return view('auctions.list', [
             'auctions' => $user->followedAuctions()
-                ->with('highestBid')
+                ->with(['highestBid', 'item.images'])
                 ->public()
                 ->orderBy('auction.end_date')
                 ->orderBy('auction.id')
@@ -170,7 +171,6 @@ class UserController extends Controller
 
         return redirect()->route('users.credit', $user)->with('success', 'Credit added successfully.');
     }
-
     public function storeProfilePicture(Request $request, User $user): RedirectResponse
     {
         $request->validate([
@@ -189,4 +189,5 @@ class UserController extends Controller
             ->route('users.show', $user)
             ->with('success', 'Profile picture updated.');
     }
+
 }

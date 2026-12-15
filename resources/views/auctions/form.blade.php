@@ -11,3 +11,28 @@
 <x-textarea name="item_description" label="Item description" :value="$auction?->item->description" placeholder="Describe item condition and features" required />
 <x-select name="condition" label="Condition" :options="['new' => 'New', 'used' => 'Used', 'refurbished' => 'Refurbished']" :value="$auction?->item->condition" required />
 <x-select name="id_category" label="Category" :options="$category" :value="$auction?->item->id_category" required />
+
+<div>
+    <label for="images">Images</label>
+    <input id="images" type="file" name="images[]" accept="image/*" multiple
+           aria-describedby="images-hint">
+    <span id="images-hint" class="text-sm text-neutral-600">Optional: up to 6 images (JPG, PNG, GIF or WebP), 2 MB each.</span>
+    @error('images')
+        <span class="error" role="alert">{{ $message }}</span>
+    @enderror
+    @error('images.*')
+        <span class="error" role="alert">{{ $message }}</span>
+    @enderror
+
+    @if ($auction?->item?->images->isNotEmpty())
+        <p class="mt-2 text-sm font-semibold">Current images (tick to remove)</p>
+        <div class="flex flex-wrap gap-3">
+            @foreach ($auction->item->images as $image)
+                <label class="flex flex-col items-center gap-1 text-xs">
+                    <img src="{{ $image->url() }}" alt="{{ $auction->item->name }}" class="size-32 rounded object-cover">
+                    <span><input type="checkbox" name="remove_images[]" value="{{ $image->id }}"> Remove</span>
+                </label>
+            @endforeach
+        </div>
+    @endif
+</div>

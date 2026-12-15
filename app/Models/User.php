@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use App\Http\Controllers\FileController;
 
 class User extends Authenticatable
 {
@@ -54,6 +55,10 @@ class User extends Authenticatable
         ];
     }
 
+    public function getProfilePicture(): string
+    {
+        return FileController::get('profile', $this ->id);
+    }
     public function getAuthPasswordName(): string
     {
         return 'password_hash';

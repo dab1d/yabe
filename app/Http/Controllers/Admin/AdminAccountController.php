@@ -68,4 +68,24 @@ class AdminAccountController extends Controller
             ->with('success', 'The account was blocked.');
     }
 
+    // US22 / FR.043: inverse of block (R508)
+    public function unblock(User $user): RedirectResponse
+    {
+        // deleted accounts stay blockeda (BR09)
+        if ($user->isAnonymized()) {
+            return redirect()->route('users.show', $user)
+                ->withErrors(['block' => 'Deleted accounts cannot be unblocked.']);
+        }
+
+        if (! $user->is_blocked) {
+            return redirect()->route('users.show', $user)
+                ->withErrors(['block' => 'This account is not blocked.']);
+        }
+
+        $user->update(['is_blocked' => false]);
+
+        return redirect()->route('users.show', $user)
+            ->with('success', 'The account was unblocked.');
+    }
+
 }

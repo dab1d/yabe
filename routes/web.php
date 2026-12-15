@@ -79,6 +79,9 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
                 ->middleware('can:block,user')
                 ->whereNumber('user')
                 ->name('users.block');
+            Route::delete('/users/{user}/block', [AdminAccountController::class, 'unblock'])   // R508
+                ->middleware('can:block,user')
+                ->name('users.unblock');
             Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503

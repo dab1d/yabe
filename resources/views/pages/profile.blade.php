@@ -24,12 +24,18 @@
             <a href="{{ route('users.edit', $user) }}" class="btn-secondary">Edit Profile</a>
         @endcan
 
-        {{-- US21 / FR.043: admins block accounts from their profile page --}}
+        {{-- US21 / US22 / FR.043: admins block and unblock accounts from their profile page --}}
         @can('block', $user)
             @if (!$user->is_blocked && auth()->id() !== $user->id)
                 <form method="POST" action="{{ route('admin.users.block', $user) }}">
                     @csrf
                     <button type="submit" class="btn-danger">Block account</button>
+                </form>
+            @elseif ($user->is_blocked && ! $user->isAnonymized())
+                <form method="POST" action="{{ route('admin.users.unblock', $user) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn-secondary">Unblock account</button>
                 </form>
             @endif
         @endcan

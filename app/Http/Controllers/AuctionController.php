@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\NewBidNotification;
 use App\Models\Auction;
-use App\Models\Bid;
-use App\Models\BidNotification;
 use App\Models\Category;
-use App\Models\Notification;
+use DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +13,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
-use Throwable;
 
 class AuctionController extends Controller
 {
@@ -67,51 +63,31 @@ class AuctionController extends Controller
 
         $show = redirect()->route('auctions.show', $auction);
 
-        $bid = null;
-
         try {
-            $error = DB::transaction(function () use ($auction, $data, &$bid) {
+            $bid = DB::transaction(function () use ($auction, $data) {
                 // locks the auction until the bid is saved, so two bids from the same user can't both pass this check
                 Auction::lockForUpdate()->find($auction->id);
 
                 if ($auction->bids()->orderByDesc('amount')->value('id_bidder') === Auth::id()) {
-                    return 'You are already the highest bidder.';
+                    throw new DomainException('You are already the highest bidder.');
                 }
 
-                $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
-
-                return null;
+                return $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
             });
+        } catch (DomainException $e) {
+            return $show->withErrors(['amount' => $e->getMessage()]);
         } catch (QueryException $e) {
-            $error = $this->ruleViolation($e) ?? throw $e;
+            $error = $this->ruleViolation($e);
+            if ($error === null) {
+                throw $e;
+            }
+
+            return $show->withErrors(['amount' => $error]);
         }
 
-        // US48: broadcast the notifications the trigger wrote, only after the bid commits.
-        if (!$error && $bid) {
-            $this->broadcastNewBidNotifications($bid);
-        }
+        $bid->notifyRecipients();
 
-        return $error
-            ? $show->withErrors(['amount' => $error])
-            : $show->withSuccess('Your bid was placed!');
-    }
-
-    // The trigger creates one notification per recipient; push each on that user's private channel.
-    private function broadcastNewBidNotifications(Bid $bid): void
-    {
-        Notification::query()
-            ->whereIn('id', BidNotification::query()
-                ->where('id_bid', $bid->id)
-                ->select('id_notification'))
-            ->with(['bid.auction'])
-            ->get()
-            ->each(function (Notification $notification) {
-                try {
-                    NewBidNotification::dispatch($notification);
-                } catch (Throwable $e) {
-                    report($e);
-                }
-            });
+        return $show->withSuccess('Your bid was placed!');
     }
 
     public function store(Request $request): RedirectResponse

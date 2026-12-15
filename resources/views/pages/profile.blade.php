@@ -15,19 +15,6 @@
 
         @can('update', $user)
             <a href="{{ route('users.edit', $user) }}" class="btn-secondary">Edit Profile</a>
-
-            {{-- US06 / FR.023: avatar upload --}}
-            <form method="POST" action="{{ route('users.profilePicture.store', $user) }}"
-                  enctype="multipart/form-data" class="form mt-0 w-full max-w-md">
-                @csrf
-                <label for="profile_picture">Profile picture</label>
-                <input id="profile_picture" type="file" name="profile_picture" accept="image/*" required>
-                <button type="submit" class="btn">Upload photo</button>
-
-                @error('profile_picture')
-                    <span class="error" role="alert">{{ $message }}</span>
-                @enderror
-            </form>
         @endcan
 
         {{-- US21 / FR.043: admins block accounts from their profile page --}}

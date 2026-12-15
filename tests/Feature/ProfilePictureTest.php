@@ -122,6 +122,72 @@ class ProfilePictureTest extends TestCase
         $this->assertNull($user->fresh()->profile_picture);
     }
 
+    public function test_missing_file_is_rejected_and_keeps_the_existing_avatar(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->member()->create();
+
+        $this->actingAs($user)->post(route('users.profilePicture.store', $user), [
+            'profile_picture' => $this->jpeg(),
+        ]);
+        $original = $user->fresh()->profile_picture;
+
+        $this->actingAs($user)
+            ->from(route('users.show', $user))
+            ->post(route('users.profilePicture.store', $user), [])
+            ->assertSessionHasErrors('profile_picture');
+
+        $this->assertSame($original, $user->fresh()->profile_picture);
+        Storage::disk('public')->assertExists($original);
+    }
+
+    public function test_invalid_upload_changes_nothing_and_keeps_the_existing_avatar(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->member()->create();
+
+        $this->actingAs($user)->post(route('users.profilePicture.store', $user), [
+            'profile_picture' => $this->jpeg(),
+        ]);
+        $original = $user->fresh()->profile_picture;
+
+        $this->actingAs($user)
+            ->from(route('users.show', $user))
+            ->post(route('users.profilePicture.store', $user), [
+                'profile_picture' => UploadedFile::fake()->createWithContent('notes.pdf', "%PDF-1.4\n"),
+            ])
+            ->assertSessionHasErrors('profile_picture');
+
+        $this->assertSame($original, $user->fresh()->profile_picture);
+        Storage::disk('public')->assertExists($original);
+    }
+
+    public function test_avatar_can_be_uploaded_through_r117_route(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->member()->create();
+
+        $this->actingAs($user)
+            ->post("/users/{$user->id}/avatar", [
+                'profile_picture' => $this->jpeg(),
+            ])
+            ->assertRedirect(route('users.show', $user));
+
+        $this->assertNotNull($user->fresh()->profile_picture);
+    }
+
+    public function test_edit_profile_page_has_an_avatar_update_form_using_r117(): void
+    {
+        $user = User::factory()->member()->create();
+
+        $this->actingAs($user)
+            ->get(route('users.edit', $user))
+            ->assertOk()
+            ->assertSee('action="'.route('users.profilePicture.store', $user).'"', false)
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('Update Profile Picture');
+    }
+
     public function test_profile_without_a_picture_shows_the_default_avatar(): void
     {
         $user = User::factory()->member()->create(['profile_picture' => null]);

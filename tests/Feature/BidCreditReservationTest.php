@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Auction;
+use App\Models\Bid;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class BidCreditReservationTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_bids_cannot_commit_the_same_credit_twice_and_being_outbid_frees_it(): void
+    {
+        $bidder = User::factory()->member(100)->create();
+        $other = User::factory()->member(100)->create();
+        [$first, $second] = Auction::factory()->count(2)->withItem('Test item')->create()->all();
+
+        $this->bid($first, $bidder, 70);
+        $this->actingAs($bidder)->post(route('auctions.bid', $second), ['amount' => 60])
+            ->assertSessionHasErrors(['amount' => 'Insufficient available credit balance to place this bid.']);
+        $this->assertSame(0, $second->bids()->count());
+
+        $this->bid($first, $other, 71);
+        $this->bid($second, $bidder, 100);
+        $this->assertBalance($bidder, 100, 100);
+    }
+
+    public function test_withdrawal_cannot_spend_reserved_credit_and_stopping_releases_it(): void
+    {
+        $bidder = User::factory()->member(100)->create();
+        $auction = Auction::factory()->create();
+        $this->bid($auction, $bidder, 70);
+
+        try {
+            DB::transaction(fn () => $this->withdraw($bidder, 31));
+            $this->fail('The withdrawal should have been rejected.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('Insufficient available funds', $e->getMessage());
+        }
+
+        $this->withdraw($bidder, 30);
+        $this->assertBalance($bidder, 70, 70);
+        $auction->forceFill(['status' => 'stopped'])->save();
+        $this->withdraw($bidder, 70);
+        $this->assertBalance($bidder, 0, 0);
+    }
+
+    public function test_closing_releases_bids_below_reserve_and_keeps_winning_credit_until_payment(): void
+    {
+        $bidder = User::factory()->member(100)->create();
+        $noWinner = Auction::factory()->create(['reserve_price' => 50]);
+        $winner = Auction::factory()->create();
+        $this->bid($noWinner, $bidder, 30);
+        $winningBid = $this->bid($winner, $bidder, 70);
+
+        $noWinner->forceFill(['status' => 'ended'])->save();
+        $winner->forceFill(['status' => 'ended'])->save();
+        $this->assertNull($noWinner->fresh()->id_winning_bid);
+        $this->assertSame($winningBid->id, $winner->fresh()->id_winning_bid);
+        $this->assertBalance($bidder, 100, 70);
+        $this->assertFalse($bidder->anonymize());
+
+        DB::table('payment')->insert([
+            'id_transaction' => $this->transaction($bidder, 70),
+            'id_auction' => $winner->id,
+        ]);
+        $this->assertBalance($bidder, 30, 0);
+    }
+
+    private function bid(Auction $auction, User $bidder, int $amount): Bid
+    {
+        return $auction->bids()->create(['amount' => $amount, 'id_bidder' => $bidder->id]);
+    }
+
+    private function transaction(User $user, int $amount): int
+    {
+        return DB::table('transaction')->insertGetId(['id_user' => $user->id, 'amount' => $amount]);
+    }
+
+    private function withdraw(User $user, int $amount): void
+    {
+        DB::table('withdrawal')->insert(['id_transaction' => $this->transaction($user, $amount)]);
+    }
+
+    private function assertBalance(User $user, int $total, int $reserved): void
+    {
+        $this->assertDatabaseHas('authenticated_user', [
+            'id_user' => $user->id,
+            'credit_balance' => $total,
+            'reserved_balance' => $reserved,
+        ]);
+    }
+}

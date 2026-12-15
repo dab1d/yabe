@@ -185,6 +185,11 @@ class User extends Authenticatable
         ];
 
         $anonymized = $this->getConnection()->transaction(function () use ($id, $attributes): bool {
+            $balance = $this->authenticatedUser()->lock('FOR NO KEY UPDATE')->first();
+            if ($balance && (float) $balance->reserved_balance > 0) {
+                return false;
+            }
+
             if ($this->hasActiveAuctions() || $this->isLeadingActiveAuction()) {
                 return false;
             }

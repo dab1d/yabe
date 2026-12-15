@@ -132,7 +132,7 @@ class AuctionBidTest extends TestCase
             'below the start price' => [false, false, 1000, 99, 'The first bid must be at least the start price.'],
             'below the increment' => [true, false, 1000, 109.99, 'A bid must exceed the highest bid by at least the minimum increment.'],
             'already the highest bidder' => [true, true, 1000, 200, 'You are already the highest bidder.'],
-            'not enough credit' => [false, false, 50, 100, 'Insufficient credit balance to place this bid.'],
+            'not enough credit' => [false, false, 50, 100, 'Insufficient available credit balance to place this bid.'],
         ];
     }
 

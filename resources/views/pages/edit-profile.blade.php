@@ -16,12 +16,25 @@
 
         <x-input name="name" label="Name" :value="$user->name" placeholder="Your full name" required maxlength="250" autocomplete="name" />
         <x-input name="email" label="E-mail" type="email" :value="$user->email" placeholder="you@example.com" required maxlength="250" inputmode="email" autocomplete="email" />
-        <x-input name="profile_picture" label="Profile Picture" :value="$user->profile_picture" placeholder="e.g. /images/avatar.png" maxlength="2048" autocomplete="photo" />
         @if ($user->password_hash)
             <x-input name="current_password" label="Current Password" type="password" hint="Only needed if you change your e-mail." autocomplete="current-password" />
         @endif
 
         <button type="submit" class="btn mt-2">Save Changes</button>
+    </form>
+
+    {{-- US06, US07 / FR.023: avatar upload --}}
+    <form method="POST" action="{{ route('users.profilePicture.store', $user) }}" enctype="multipart/form-data" class="form mt-0 w-full max-w-none" aria-labelledby="avatar-title">
+        @csrf
+        <h2 id="avatar-title" class="mb-2 text-xl">Profile Picture</h2>
+
+        <label for="avatar">New avatar image</label>
+        <input id="avatar" type="file" name="profile_picture" accept="image/jpeg,image/png,image/webp" required>
+        @error('profile_picture')
+            <span class="error" role="alert">{{ $message }}</span>
+        @enderror
+
+        <button type="submit" class="btn mt-2">Update Profile Picture</button>
     </form>
 
     <form method="POST" action="{{ route('users.password', $user) }}" class="form mt-0 w-full max-w-none" aria-labelledby="password-title">

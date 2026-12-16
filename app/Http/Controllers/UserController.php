@@ -8,8 +8,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -40,13 +42,6 @@ class UserController extends Controller
 
         $validated = $request->validate([
             ...Arr::except(User::accountRules($user), ['password']),
-            // This flow stores the image path; uploading an image is out of scope.
-            'profile_picture' => [
-                'nullable',
-                'string',
-                'max:2048',
-                'regex:#^/?[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$#',
-            ],
             'current_password' => [
                 Rule::requiredIf($user->password_hash !== null && $request->input('email') !== $user->email),
                 'nullable',
@@ -54,11 +49,43 @@ class UserController extends Controller
             ],
         ]);
 
-        $user->fill(Arr::only($validated, ['name', 'email', 'profile_picture']))->save();
+        $user->fill(Arr::only($validated, ['name', 'email']))->save();
 
         return redirect()
             ->route('users.edit', $user)
             ->with('success', 'Profile updated successfully.');
+    }
+
+    public function storeProfilePicture(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'profile_picture' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $path = $validated['profile_picture']->store($user->avatarDirectory(), 'public');
+        if ($path === false) {
+            return back()->withErrors(['profile_picture' => 'The profile picture could not be saved.']);
+        }
+
+        try {
+            $previous = $user->getConnection()->transaction(function () use ($user, $path): ?string {
+                $current = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+                abort_if($current->is_blocked || $current->isAnonymized(), 403);
+
+                $previous = $current->profile_picture;
+                $current->update(['profile_picture' => $path]);
+
+                return $previous;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($path);
+
+            throw $exception;
+        }
+
+        $user->deleteStoredAvatar($previous);
+
+        return redirect()->route('users.show', $user)->with('success', 'Profile picture updated.');
     }
 
     public function updatePassword(Request $request, User $user): RedirectResponse

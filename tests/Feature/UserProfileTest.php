@@ -82,10 +82,10 @@ class UserProfileTest extends TestCase
             ->assertSee('name="current_password"', false)
             ->assertSee('placeholder="Your full name"', false)
             ->assertSee('placeholder="you@example.com"', false)
-            ->assertSee('placeholder="e.g. /images/avatar.png"', false)
             ->assertSee('Only needed if you change your e-mail.');
 
         $profileForm = explode('</form>', $response->getContent(), 2)[0];
+        $this->assertStringNotContainsString('name="profile_picture"', $profileForm);
         $this->assertStringNotContainsString('name="password"', $profileForm);
         $this->assertStringNotContainsString('name="password_confirmation"', $profileForm);
     }
@@ -195,7 +195,7 @@ class UserProfileTest extends TestCase
         $this->assertSame($originalHash, $user->fresh()->password_hash);
     }
 
-    public function test_profile_update_ignores_password_fields(): void
+    public function test_profile_update_ignores_password_and_avatar_fields(): void
     {
         $user = User::findOrFail(3);
         $newEmail = Str::uuid().'@example.test';
@@ -214,7 +214,7 @@ class UserProfileTest extends TestCase
         $user->refresh();
         $this->assertSame('Updated User', $user->name);
         $this->assertSame($newEmail, $user->email);
-        $this->assertSame('/images/avatar.png', $user->profile_picture);
+        $this->assertNull($user->profile_picture);
         $this->assertTrue(Hash::check('1234', $user->password_hash));
     }
 
@@ -297,11 +297,10 @@ class UserProfileTest extends TestCase
             ->put(route('users.update', $user), [
                 'name' => '',
                 'email' => 'not-an-email',
-                'profile_picture' => str_repeat('x', 2049),
                 'current_password' => '1234',
             ])
             ->assertRedirect(route('users.edit', $user))
-            ->assertSessionHasErrors(['name', 'email', 'profile_picture']);
+            ->assertSessionHasErrors(['name', 'email']);
 
         $user->refresh();
         $this->assertSame($originalName, $user->name);
@@ -309,10 +308,10 @@ class UserProfileTest extends TestCase
 
         $this->get(route('users.edit', $user))
             ->assertOk()
-            ->assertSee('profile_picture-error');
+            ->assertSee('name-error');
     }
 
-    public function test_profile_rejects_external_profile_picture_urls(): void
+    public function test_profile_update_ignores_external_profile_picture_urls(): void
     {
         $user = User::findOrFail(3);
         $originalPicture = $user->profile_picture;
@@ -325,7 +324,7 @@ class UserProfileTest extends TestCase
                 'profile_picture' => 'https://tracker.example/pixel.png',
             ])
             ->assertRedirect(route('users.edit', $user))
-            ->assertSessionHasErrors('profile_picture');
+            ->assertSessionHasNoErrors();
 
         $this->assertSame($originalPicture, $user->fresh()->profile_picture);
     }

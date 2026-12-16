@@ -7,15 +7,7 @@
     <div class="flex flex-col items-center gap-6">
 
         {{-- Avatar --}}
-        @if ($user->profile_picture)
-            <img src="{{ asset($user->profile_picture) }}" alt="{{ $user->name }}"
-                 class="size-32 rounded-full object-cover">
-        @else
-            <div class="size-32 rounded-full bg-neutral-200 flex items-center justify-center font-serif text-4xl font-semibold text-neutral-500 select-none"
-                 aria-hidden="true">
-                {{ strtoupper(mb_substr($user->name, 0, 1)) }}
-            </div>
-        @endif
+        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" class="size-32 rounded-full object-cover">
 
         {{-- Name --}}
         <h1 class="text-3xl">{{ $user->name }}</h1>

@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -56,6 +57,31 @@ class User extends Authenticatable
     public function getAuthPasswordName(): string
     {
         return 'password_hash';
+    }
+
+    public function avatarUrl(): string
+    {
+        $path = $this->profile_picture;
+        if (! $path) {
+            return asset('images/default-avatar.jpg');
+        }
+
+        return str_starts_with($path, 'profile/')
+            ? Storage::disk('public')->url($path)
+            : asset($path);
+    }
+
+    public function avatarDirectory(): string
+    {
+        return 'profile/'.$this->getKey();
+    }
+
+    public function deleteStoredAvatar(?string $path): void
+    {
+        if ($path !== null && dirname($path) === $this->avatarDirectory()
+            && preg_match('/^[a-zA-Z0-9]+\.(?:jpg|jpeg|png|webp)$/', basename($path))) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     public function authenticatedUser(): HasOne
@@ -184,7 +210,8 @@ class User extends Authenticatable
             'is_blocked' => true,
         ];
 
-        $anonymized = $this->getConnection()->transaction(function () use ($id, $attributes): bool {
+        $previousAvatar = null;
+        $anonymized = $this->getConnection()->transaction(function () use ($id, $attributes, &$previousAvatar): bool {
             $balance = $this->authenticatedUser()->lock('FOR NO KEY UPDATE')->first();
             if ($balance && (float) $balance->reserved_balance > 0) {
                 return false;
@@ -194,14 +221,13 @@ class User extends Authenticatable
                 return false;
             }
 
-            $updated = static::query()
-                ->whereKey($id)
-                ->notAnonymized()
-                ->update($attributes);
-
-            if ($updated !== 1) {
+            $current = static::query()->whereKey($id)->notAnonymized()->lockForUpdate()->first();
+            if ($current === null) {
                 return false;
             }
+
+            $previousAvatar = $current->profile_picture;
+            static::query()->whereKey($id)->update($attributes);
 
             // ON DELETE CASCADE doesn't cover these: the authenticated_user row is kept
             $this->autoBids()->delete();
@@ -214,6 +240,7 @@ class User extends Authenticatable
         }, 3);
 
         if ($anonymized) {
+            $this->deleteStoredAvatar($previousAvatar);
             $this->forceFill($attributes)->syncOriginal();
         }
 

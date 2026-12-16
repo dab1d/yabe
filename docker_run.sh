@@ -16,6 +16,7 @@ cd /var/www
 # cache compiled from a local .env is never used.
 # Configuration changes only take effect when the container restarts.
 php artisan optimize
+php artisan storage:link
 
 # Give the web server ownership of the runtime folders
 # The artisan commands above run as root, but PHP-FPM runs as www-data

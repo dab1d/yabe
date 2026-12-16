@@ -82,7 +82,17 @@ class AdminAccountController extends Controller
                 ->withErrors(['block' => 'This account is not blocked.']);
         }
 
-        $user->update(['is_blocked' => false]);
+        // re-check in the UPDATE itself: the account may have been deleted since it was loaded
+        $updated = User::query()
+            ->whereKey($user->getKey())
+            ->where('is_blocked', true)
+            ->notAnonymized()
+            ->update(['is_blocked' => false]);
+
+        if ($updated === 0) {
+            return redirect()->route('users.show', $user)
+                ->withErrors(['block' => 'This account was changed in the meantime. Please refresh the page and try again.']);
+        }
 
         return redirect()->route('users.show', $user)
             ->with('success', 'The account was unblocked.');

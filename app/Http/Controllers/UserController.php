@@ -10,7 +10,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
@@ -66,7 +65,7 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'current_password' => $user->password_hash !== null ? ['required', 'current_password'] : ['nullable'],
-            'password' => User::passwordRules(),
+            'password' => User::accountRules()['password'],
         ]);
 
         $user->update(['password_hash' => $validated['password']]);
@@ -115,7 +114,7 @@ class UserController extends Controller
     public function myAuctions(User $user): View
     {
         return view('auctions.list', [
-            'auctions' => $user->auctions()->with(['highestBid', 'item.images'])->latest('start_date')->get(),
+            'auctions' => $user->auctions()->with('highestBid')->latest('start_date')->get(),
             'title' => 'My auctions',
             'empty' => 'You have not created any auctions yet.',
         ]);
@@ -125,7 +124,7 @@ class UserController extends Controller
     {
         return view('auctions.list', [
             'auctions' => $user->followedAuctions()
-                ->with(['highestBid', 'item.images'])
+                ->with('highestBid')
                 ->public()
                 ->orderBy('auction.end_date')
                 ->orderBy('auction.id')
@@ -171,23 +170,4 @@ class UserController extends Controller
 
         return redirect()->route('users.credit', $user)->with('success', 'Credit added successfully.');
     }
-    public function storeProfilePicture(Request $request, User $user): RedirectResponse
-    {
-        $request->validate([
-            'profile_picture' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ]);
-
-        $old = $user->profile_picture;
-
-        $user->update([
-            'profile_picture' => FileController::store('profile', $request->file('profile_picture')),
-        ]);
-
-        FileController::delete($old);
-
-        return redirect()
-            ->route('users.show', $user)
-            ->with('success', 'Profile picture updated.');
-    }
-
 }

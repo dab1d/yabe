@@ -72,7 +72,7 @@ class PasswordResetTest extends TestCase
     {
         $user = User::factory()->create();
         $token = $this->tokenFor($user);
-        $form = ['token' => $token, 'password' => 'NewPass123', 'password_confirmation' => 'NewPass123'];
+        $form = ['token' => $token, 'password' => 'new-password', 'password_confirmation' => 'new-password'];
 
         $this->get(route('password.reset', $token))
             ->assertOk()
@@ -81,12 +81,12 @@ class PasswordResetTest extends TestCase
         $this->post(route('password.update'), $form)
             ->assertRedirect(route('login'))
             ->assertSessionHas('status');
-        $this->assertTrue(Hash::check('NewPass123', $user->fresh()->password_hash));
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
 
         // The same link cannot be used twice.
-        $this->post(route('password.update'), ['password' => 'OtherPass123', 'password_confirmation' => 'OtherPass123'] + $form)
+        $this->post(route('password.update'), ['password' => 'other-pass', 'password_confirmation' => 'other-pass'] + $form)
             ->assertSessionHasErrors('token');
-        $this->assertTrue(Hash::check('NewPass123', $user->fresh()->password_hash));
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
     }
 
     public function test_expired_or_fake_token_is_rejected(): void
@@ -95,10 +95,10 @@ class PasswordResetTest extends TestCase
         $token = $this->tokenFor($user, ['expires_at' => now()->subMinute()]);
 
         foreach ([$token, 'made-up-token'] as $try) {
-            $this->post(route('password.update'), ['token' => $try, 'password' => 'NewPass123', 'password_confirmation' => 'NewPass123'])
+            $this->post(route('password.update'), ['token' => $try, 'password' => 'new-password', 'password_confirmation' => 'new-password'])
                 ->assertSessionHasErrors('token');
         }
 
-        $this->assertFalse(Hash::check('NewPass123', $user->fresh()->password_hash));
+        $this->assertFalse(Hash::check('new-password', $user->fresh()->password_hash));
     }
 }

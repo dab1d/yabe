@@ -59,8 +59,8 @@ class UserProfileTest extends TestCase
         $this->actingAs($another)
             ->put(route('users.password', $owner), [
                 'current_password' => '1234',
-                'password' => 'NewPass123',
-                'password_confirmation' => 'NewPass123',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
             ])
             ->assertForbidden();
 
@@ -97,12 +97,12 @@ class UserProfileTest extends TestCase
         $this->actingAs($user)
             ->put(route('users.password', $user), [
                 'current_password' => '1234',
-                'password' => 'NewPass123',
-                'password_confirmation' => 'NewPass123',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
             ])
             ->assertRedirect(route('users.edit', $user));
 
-        $this->assertTrue(Hash::check('NewPass123', $user->fresh()->password_hash));
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
     }
 
     public function test_google_user_can_change_email_without_a_current_password(): void
@@ -137,12 +137,12 @@ class UserProfileTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('users.password', $user), [
-                'password' => 'NewPass123',
-                'password_confirmation' => 'NewPass123',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
             ])
             ->assertRedirect(route('users.edit', $user));
 
-        $this->assertTrue(Hash::check('NewPass123', $user->fresh()->password_hash));
+        $this->assertTrue(Hash::check('new-password', $user->fresh()->password_hash));
     }
 
     public function test_google_user_can_delete_their_account_without_a_current_password(): void
@@ -169,8 +169,8 @@ class UserProfileTest extends TestCase
         $this->post(route('login'), ['email' => $user->email, 'password' => '1234']);
         $this->put(route('users.password', $user), [
             'current_password' => '1234',
-            'password' => 'NewPass123',
-            'password_confirmation' => 'NewPass123',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
         ]);
         $this->app['auth']->forgetGuards(); // the next request reloads the user, like a new HTTP request
 

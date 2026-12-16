@@ -13,9 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\Storage;
-use App\Http\Controllers\FileController;
 
 class User extends Authenticatable
 {
@@ -56,12 +53,6 @@ class User extends Authenticatable
         ];
     }
 
-    public function avatarUrl(): string
-    {
-        return $this->profile_picture
-               ? Storage::url($this->profile_picture)
-               : asset('images/default-avatar.jpg');
-    }
     public function getAuthPasswordName(): string
     {
         return 'password_hash';
@@ -70,6 +61,24 @@ class User extends Authenticatable
     public function authenticatedUser(): HasOne
     {
         return $this->hasOne(AuthenticatedUser::class, 'id_user');
+    }
+
+    public static function createMember(array $attributes): ?self
+    {
+        try {
+            return DB::transaction(function () use ($attributes): self {
+                $user = self::create($attributes);
+                $user->authenticatedUser()->create();
+
+                return $user;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== '23505') {
+                throw $exception;
+            }
+
+            return null;
+        }
     }
 
     // BR.101: members are authenticated_user rows; admins aren't, so they can't sell or bid
@@ -104,24 +113,14 @@ class User extends Authenticatable
         return $this->admin()->exists();
     }
 
-    public static function createMember(array $attributes): ?self
-    {
-        return self::createWith('authenticatedUser', $attributes);
-    }
-
     // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
     // Returns null when the e-mail is already taken.
     public static function createAdmin(array $attributes): ?self
     {
-        return self::createWith('admin', $attributes);
-    }
-
-    private static function createWith(string $relation, array $attributes): ?self
-    {
         try {
-            return DB::transaction(function () use ($relation, $attributes): self {
+            return DB::transaction(function () use ($attributes): self {
                 $user = self::create($attributes);
-                $user->{$relation}()->create();
+                $user->admin()->create();
 
                 return $user;
             });
@@ -210,12 +209,11 @@ class User extends Authenticatable
             PasswordResetToken::where('id_user', $this->id)->delete();
             $this->authenticatedUser()->update(['credit_balance' => 0]);
             $this->notifications()->delete(); // bid_notification / auction_notification rows cascade
+
             return true;
         }, 3);
 
         if ($anonymized) {
-            if($this->profile_picture) Storage::disk('public')->delete($this->profile_picture);
-
             $this->forceFill($attributes)->syncOriginal();
         }
 
@@ -259,16 +257,6 @@ class User extends Authenticatable
         return is_string($email) ? strtolower($email) : $email;
     }
 
-    public static function passwordRules(bool $required = true): array
-    {
-        return [
-            $required ? 'required' : 'nullable',
-            'string',
-            Password::min(8)->mixedCase()->numbers()->max(72),
-            'confirmed',
-        ];
-    }
-
     public static function accountRules(?User $user = null): array
     {
         return [
@@ -282,7 +270,12 @@ class User extends Authenticatable
                 'doesnt_end_with:'.self::ANONYMIZED_EMAIL_SUFFIX,
                 Rule::unique('users', 'email')->ignore($user),
             ],
-            'password' => self::passwordRules($user === null),
+            'password' => [
+                $user ? 'nullable' : 'required',
+                'string',
+                'min:4',
+                'confirmed',
+            ],
         ];
     }
 }

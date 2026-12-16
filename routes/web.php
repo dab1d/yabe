@@ -151,9 +151,6 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         Route::put('/users/{user}/password', [UserController::class, 'updatePassword'])
             ->whereNumber('user')
             ->name('users.password');
-        Route::post('/users/{user}/profile-picture', [UserController::class, 'storeProfilePicture'])
-            ->whereNumber('user')
-            ->name('users.profilePicture.store');
     });
 
     Route::middleware('can:deposit,user')->group(function () {   // US45

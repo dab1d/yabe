@@ -32,7 +32,7 @@ class RegisterTest extends TestCase
         $this->assertGuest();
 
         $email = Str::uuid().'@example.test';
-        $password = 'StrongPass1';
+        $password = 'strong-password';
 
         $response = $this->post(route('register'), [
             'name' => 'Dario Amaral',
@@ -59,7 +59,7 @@ class RegisterTest extends TestCase
     public function test_registration_rejects_an_existing_email_case_insensitively(): void
     {
         $email = Str::uuid().'@example.test';
-        $password = 'StrongPass1';
+        $password = 'strong-password';
 
         $this->post(route('register'), [
             'name' => 'Existing User',
@@ -78,8 +78,8 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Another User',
             'email' => strtoupper($email),
-            'password' => 'StrongPass1',
-            'password_confirmation' => 'StrongPass1',
+            'password' => 'strong-password',
+            'password_confirmation' => 'strong-password',
         ])
             ->assertSessionHasErrors('email');
 
@@ -114,8 +114,8 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Dario Amaral',
             'email' => ['x'],
-            'password' => 'StrongPass1',
-            'password_confirmation' => 'StrongPass1',
+            'password' => 'strong-password',
+            'password_confirmation' => 'strong-password',
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -131,8 +131,8 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Dario Amaral',
             'email' => Str::uuid().'@example.test',
-            'password' => 'StrongPass1',
-            'password_confirmation' => 'DifferentPass1',
+            'password' => 'strong-password',
+            'password_confirmation' => 'different-password',
         ])
             ->assertSessionHasErrors('password');
 

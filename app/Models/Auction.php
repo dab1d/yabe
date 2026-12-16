@@ -110,6 +110,11 @@ class Auction extends Model
         return $this->belongsTo(User::class, 'id_owner');
     }
 
+    public function coverImageUrl(): ?string
+    {
+        return $this->item?->images->first()?->url();
+    }
+
     protected $fillable = [
         'title',
         'description',

@@ -44,6 +44,7 @@
             <x-auction-card
                 :id="$a->id"
                 :title="$a->title"
+                :image="$a->coverImageUrl()"
                 :price="number_format($a->currentPrice(), 2) . '€'"
                 :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
                 :exact="(bool) $a->exact_match"

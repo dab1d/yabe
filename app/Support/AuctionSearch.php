@@ -32,7 +32,8 @@ class AuctionSearch
         $filters = Arr::only($validator->valid(), ['category', 'condition', 'min_price', 'max_price', 'status']);
 
         // the public only sees active auctions until a status is chosen
-        $listing = Auction::filter([...$filters, 'status' => $filters['status'] ?? 'active'])->with('highestBid');
+        $listing = Auction::filter([...$filters, 'status' => $filters['status'] ?? 'active'])
+            ->with(['highestBid', 'item.images']);
         $auctions = $q === null
             ? $listing->orderBy('end_date')->orderBy('id')->get()
             : $listing->search($q)->get();

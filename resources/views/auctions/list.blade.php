@@ -10,6 +10,7 @@
             <x-auction-card
                 :id="$auction->id"
                 :title="$auction->title"
+                :image="$auction->coverImageUrl()"
                 :price="number_format($auction->currentPrice(), 2) . '€'"
                 :ends="\Carbon\Carbon::parse($auction->end_date)->diffForHumans()"
             />

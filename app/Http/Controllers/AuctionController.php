@@ -10,10 +10,14 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class AuctionController extends Controller
 {
@@ -84,14 +88,45 @@ class AuctionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->auctionRules());
+        $data = $request->validate([
+            ...$this->auctionRules(),
+            'images' => ['nullable', 'array', 'max:6'],
+            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
+        ]);
 
-        $auction = DB::transaction(function () use ($data) {
-            $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
-            $auction->item()->create($this->itemFields($data));
+        $files = isset($data['images']) ? $data['images'] : [];
+        $totalSize = array_sum(array_map(fn (UploadedFile $file) => $file->getSize(), $files));
+        if ($totalSize > 6 * 1024 * 1024) {
+            throw ValidationException::withMessages([
+                'images' => 'The images must be no larger than 6 MB in total.',
+            ]);
+        }
 
-            return $auction;
-        });
+        $paths = [];
+        try {
+            foreach ($files as $file) {
+                $path = $file->store('auction', 'public');
+                if ($path === false) {
+                    throw ValidationException::withMessages(['images' => 'The images could not be saved.']);
+                }
+
+                $paths[] = $path;
+            }
+
+            $auction = DB::transaction(function () use ($data, $paths) {
+                $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
+                $item = $auction->item()->create($this->itemFields($data));
+                $item->images()->createMany(array_map(fn (string $path) => ['path' => $path], $paths));
+
+                return $auction;
+            });
+        } catch (Throwable $exception) {
+            if ($paths !== []) {
+                Storage::disk('public')->delete($paths);
+            }
+
+            throw $exception;
+        }
 
         return redirect()->route('auctions.show', $auction)->withSuccess('Auction created!');
     }
@@ -111,7 +146,11 @@ class AuctionController extends Controller
 
     public function destroy(Auction $auction) : RedirectResponse
     {
-        $auction->delete();
+        $paths = $auction->item?->images()->where('path', 'like', 'auction/%')->pluck('path')->all() ?? [];
+        if ($auction->delete() && $paths !== []) {
+            Storage::disk('public')->delete($paths);
+        }
+
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }
 

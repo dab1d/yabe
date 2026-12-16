@@ -43,20 +43,19 @@
                         <span id="notification-badge" data-count="{{ $unreadNotifications }}" @if ($unreadNotifications === 0) hidden @endif class="badge">{{ $unreadNotifications }}</span>
                     </a>   {{-- US32, US48 --}}
                     @can('admin', App\Models\User::class)
-                        <a href="{{ route('admin.index') }}">Admin</a>      {{-- M05 --}}
+                        <a href="{{ route('admin.index') }}">Admin Area</a>      {{-- M05 --}}
                     @endcan
-                @endauth
-                <a href="{{ route('about') }}">About</a>        {{-- US29 --}}
+                @endauth{{-- US29 --}}
                 @guest
+                    <a href="{{ route('about') }}">About</a>
                     <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
                     <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}
                 @endguest
             </nav>
             @auth
-                {{-- One flex item, so the name and Logout stay together when the header wraps --}}
+                {{-- One flex item, so the name and Logout stay together --}}
                 <div class="flex items-center gap-4">
                     <a href="{{ route('users.show', Auth::id()) }}" class="hover:underline">{{ Auth::user()->name }}</a>   {{-- US08 --}}
-                    {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="hover:underline">Logout</button>
@@ -92,7 +91,7 @@
         </main>
         <footer class="px-6 py-4 text-center text-sm">
             <nav class="flex justify-center py-6 gap-6">
-                <a href="{{route('login')}}" class="hover:underline">FAQ</a>
+                <a href="{{ route('about') }}">About</a>
                 <a href="{{ route('contacts') }}" class="hover:underline">Contact Us</a>    {{-- US31 --}}
                 <a href="{{ route('features') }}" class="hover:underline">Main Features</a>
             </nav>

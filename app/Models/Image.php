@@ -11,6 +11,8 @@ class Image extends Model
 
     public $timestamps = false;
 
+    protected $fillable = ['path'];
+
     public function url(): string
     {
         return str_starts_with($this->path, 'auction/')

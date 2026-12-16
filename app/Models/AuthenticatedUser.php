@@ -23,7 +23,13 @@ class AuthenticatedUser extends Model
     {
         return [
             'credit_balance' => 'decimal:2',
+            'reserved_balance' => 'decimal:2',
         ];
+    }
+
+    public function availableBalance(): float
+    {
+        return (float) $this->credit_balance - (float) $this->reserved_balance;
     }
 
     public function user(): BelongsTo

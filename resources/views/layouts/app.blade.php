@@ -55,6 +55,21 @@
             @auth
                 {{-- One flex item, so the name and Logout stay together --}}
                 <div class="flex items-center gap-4">
+                    @can('deposit', Auth::user())
+                        @php($credit = Auth::user()->authenticatedUser)
+                        <a href="{{ route('users.credit', Auth::id()) }}" class="hover:underline">
+                            @if ($credit->reserved_balance > 0)
+                                <span class="text-neutral-600">
+                                    <span class="sr-only">Total balance:</span>
+                                    ({{ number_format((float) $credit->credit_balance, 2) }} €)
+                                </span>
+                            @endif
+                            <span class="text-neutral-900">
+                                <span class="sr-only">Available balance:</span>
+                                {{ number_format($credit->availableBalance(), 2) }} €
+                            </span>
+                        </a>
+                    @endcan
                     <a href="{{ route('users.show', Auth::id()) }}" class="hover:underline">{{ Auth::user()->name }}</a>   {{-- US08 --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

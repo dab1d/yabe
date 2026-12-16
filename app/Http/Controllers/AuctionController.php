@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Auction;
+use App\Models\Bid;
 use App\Models\Category;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -32,9 +34,11 @@ class AuctionController extends Controller
     public function show(Auction $auction): View
     {
         $this->ensurePublic($auction);
+        $auction->loadMissing(['item.category', 'item.images', 'owner', 'highestBid.bidder']);
 
         return view('auctions.show', [
             'auction' => $auction,
+            'sellerRating' => $auction->owner->reviewStats()['rating'],
             'bids' => $this->bidsFor($auction),
         ]);
     }
@@ -116,7 +120,12 @@ class AuctionController extends Controller
         $this->ensurePublic($auction);
 
         return response()->json([
-            'bids' => $this->bidsFor($auction),
+            'bids' => $this->bidsFor($auction)->map(fn (Bid $bid) => [
+                'id' => $bid->id,
+                'amount' => $bid->amount,
+                'bid_date' => $bid->bid_date,
+                'bidder_name' => $bid->bidder?->name ?? User::DELETED_NAME,
+            ]),
         ]);
     }
 
@@ -171,8 +180,9 @@ class AuctionController extends Controller
     private function bidsFor(Auction $auction): Collection
     {
         return $auction->bids()
+            ->with('bidder:id,name')
             ->orderBy('bid_date')
             ->orderBy('id')
-            ->get(['id', 'amount', 'bid_date']);
+            ->get(['id', 'amount', 'bid_date', 'id_bidder']);
     }
 }

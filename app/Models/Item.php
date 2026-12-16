@@ -30,6 +30,6 @@ class Item extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(Image::class, 'id_item');
+        return $this->hasMany(Image::class, 'id_item')->orderBy('id');
     }
 }

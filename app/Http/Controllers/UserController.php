@@ -68,22 +68,12 @@ class UserController extends Controller
         }
 
         try {
-            $previous = $user->getConnection()->transaction(function () use ($user, $path): ?string {
-                $current = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
-                abort_if($current->is_blocked || $current->isAnonymized(), 403);
-
-                $previous = $current->profile_picture;
-                $current->update(['profile_picture' => $path]);
-
-                return $previous;
-            });
+            $user->replaceProfilePicture($path);
         } catch (Throwable $exception) {
             Storage::disk('public')->delete($path);
 
             throw $exception;
         }
-
-        $user->deleteStoredAvatar($previous);
 
         return redirect()->route('users.show', $user)->with('success', 'Profile picture updated.');
     }

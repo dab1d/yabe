@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 
 class User extends Authenticatable
 {
@@ -76,11 +78,37 @@ class User extends Authenticatable
         return 'profile/'.$this->getKey();
     }
 
+    public function replaceProfilePicture(string $path): ?string
+    {
+        $connection = $this->getConnection();
+        $previous = $connection->transaction(function () use ($path): ?string {
+            $current = $this->newQuery()->lockForUpdate()->findOrFail($this->getKey());
+            if ($current->is_blocked || $current->isAnonymized()) {
+                throw new AuthorizationException;
+            }
+
+            $previous = $current->profile_picture;
+            if (! $current->update(['profile_picture' => $path])) {
+                throw new RuntimeException('The profile picture could not be updated.');
+            }
+
+            return $previous;
+        });
+
+        if ($previous !== $path) {
+            $connection->afterCommit(fn () => $this->deleteStoredAvatar($previous));
+            $connection->afterRollBack(fn () => $this->deleteStoredAvatar($path));
+        }
+
+        return $previous;
+    }
+
     public function deleteStoredAvatar(?string $path): void
     {
         if ($path !== null && dirname($path) === $this->avatarDirectory()
             && preg_match('/^[a-zA-Z0-9]+\.(?:jpg|jpeg|png|webp)$/', basename($path))) {
-            Storage::disk('public')->delete($path);
+            // Report storage failures while keeping the database result intact.
+            rescue(fn () => Storage::disk('public')->delete($path));
         }
     }
 

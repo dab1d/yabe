@@ -630,6 +630,18 @@ CREATE TRIGGER process_deposit_trigger
     AFTER INSERT ON deposit
     FOR EACH ROW EXECUTE FUNCTION process_financial_transaction();
 
+-- US45: record a deposit; the existing trigger updates the balance.
+CREATE OR REPLACE FUNCTION make_deposit(p_amount NUMERIC, p_user_id INTEGER)
+RETURNS VOID AS $$
+    WITH new_transaction AS (
+        INSERT INTO "transaction" (amount, id_user)
+        VALUES (p_amount, p_user_id)
+        RETURNING id
+    )
+    INSERT INTO deposit (id_transaction)
+    SELECT id FROM new_transaction;
+$$ LANGUAGE sql;
+
 -- NOTIFICATION TRIGGERS
 -- Notify the auction owner and the other bidders when a new bid is placed.
 CREATE OR REPLACE FUNCTION notification_recipients(p_auction INTEGER, p_exclude_user INTEGER DEFAULT NULL)

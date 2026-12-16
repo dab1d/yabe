@@ -20,7 +20,7 @@
 
     <h2 class="mt-10 text-xl">Account</h2>
     @if ($user->profile_picture)
-        <img src="{{ asset($user->profile_picture) }}" alt="{{ $user->name }}" class="mt-4 size-32 rounded-full object-cover">
+        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" class="mt-4 size-32 rounded-full object-cover">
     @endif
     <dl class="mt-4 grid gap-2">
         <x-detail label="ID">{{ $user->id }}</x-detail>

@@ -57,13 +57,13 @@ class ProfilePictureTest extends TestCase
 
         $path = $user->fresh()->profile_picture;
         $this->assertNotNull($path);
-        $this->assertStringStartsWith('profile/', $path);
+        $this->assertStringStartsWith('profile/'.$user->id.'/', $path);
         $this->assertStringEndsWith('.jpg', $path);
         Storage::disk('public')->assertExists($path);
 
         $this->get(route('users.show', $user))
             ->assertOk()
-            ->assertSee(Storage::url($path), false);
+            ->assertSee(Storage::disk('public')->url($path), false);
     }
 
     public function test_uploading_a_new_picture_deletes_the_old_one(): void

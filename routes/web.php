@@ -151,7 +151,7 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         Route::put('/users/{user}/password', [UserController::class, 'updatePassword'])
             ->whereNumber('user')
             ->name('users.password');
-        Route::post('/users/{user}/profile-picture', [UserController::class, 'storeProfilePicture'])
+        Route::post('/users/{user}/avatar', [UserController::class, 'storeProfilePicture']) // R117
             ->whereNumber('user')
             ->name('users.profilePicture.store');
     });

@@ -16,8 +16,6 @@ cd /var/www
 # cache compiled from a local .env is never used.
 # Configuration changes only take effect when the container restarts.
 php artisan optimize
-
-# Expose uploaded files: public/storage -> storage/app/public
 php artisan storage:link
 
 # Give the web server ownership of the runtime folders

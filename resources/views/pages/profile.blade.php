@@ -7,8 +7,7 @@
     <div class="flex flex-col items-center gap-6">
 
         {{-- Avatar --}}
-        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}"
-             class="size-32 rounded-full object-cover">
+        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" class="size-32 rounded-full object-cover">
 
         {{-- Name --}}
         <h1 class="text-3xl">{{ $user->name }}</h1>

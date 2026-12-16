@@ -679,13 +679,15 @@ CREATE TRIGGER trigger_notify_new_bid
     AFTER INSERT ON bid
     FOR EACH ROW EXECUTE FUNCTION notify_new_bid();
 
--- Notify the owner and bidders whenever an active auction is closed.
-CREATE OR REPLACE FUNCTION notify_auction_ended() RETURNS TRIGGER AS $$
+-- Notify the owner and bidders whenever an active auction ends or is stopped.
+CREATE OR REPLACE FUNCTION notify_auction_status_change() RETURNS TRIGGER AS $$
 BEGIN
     WITH active_recipients AS (
         SELECT
             recipients.id_user,
             CASE
+                WHEN NEW.status = 'stopped'
+                    THEN 'An auction you own or participate in was stopped by an administrator.'
                 WHEN recipients.id_user = winner.id_bidder
                     THEN format('You won the auction %s.', NEW.title)
                 WHEN recipients.id_user = NEW.id_owner
@@ -693,6 +695,7 @@ BEGIN
                 ELSE format('The auction %s has ended.', NEW.title)
             END AS message,
             CASE
+                WHEN NEW.status = 'stopped' THEN 'auctionStopped'::NotificationType
                 WHEN recipients.id_user = winner.id_bidder
                     THEN 'auctionWon'::NotificationType
                 ELSE 'auctionEnded'::NotificationType
@@ -714,8 +717,8 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trigger_notify_auction_ended
+CREATE TRIGGER trigger_notify_auction_status_change
     AFTER UPDATE OF status ON auction
     FOR EACH ROW
-    WHEN (OLD.status = 'active' AND NEW.status = 'ended')
-    EXECUTE FUNCTION notify_auction_ended();
+    WHEN (OLD.status = 'active' AND NEW.status IN ('ended', 'stopped'))
+    EXECUTE FUNCTION notify_auction_status_change();

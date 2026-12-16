@@ -17,15 +17,21 @@ function addEventListeners() {
   setupReverb();
 }
 
-/**
- * US48: subscribe to the authenticated user's private Reverb channel and
- * update the notification indicator (and open list) without reloading.
- */
+const BID_HISTORY_REFRESH_MS = 10000;
+
 function setupReverb() {
   const key = document.querySelector('meta[name="reverb-key"]');
   const user = document.querySelector('meta[name="reverb-user"]');
   const notificationsUrl = document.querySelector('meta[name="notifications-url"]');
-  if (!key || !user || !notificationsUrl || !key.content || !window.Pusher) return;
+  if (!key || !user || !notificationsUrl) return;
+  if (!key.content) {
+    console.error('Reverb is not configured for real-time notifications.');
+    return;
+  }
+  if (!window.Pusher) {
+    console.error('The Pusher client failed to load; real-time notifications are unavailable.');
+    return;
+  }
 
   const csrf = document.querySelector('meta[name="csrf-token"]');
   const portMeta = document.querySelector('meta[name="reverb-port"]');
@@ -50,12 +56,15 @@ function setupReverb() {
     },
   });
 
-  pusher
-    .subscribe(`private-App.Models.User.${user.content}`)
-    .bind('notification.newBid', handleNewBidNotification);
+  const channel = pusher.subscribe(`private-App.Models.User.${user.content}`);
+  channel.bind('notification.newBid', handleNewNotification);
+  channel.bind('notification.auctionStopped', handleNewNotification);
+  channel.bind('pusher:subscription_error', (error) => {
+    console.error('Could not subscribe to real-time notifications:', error);
+  });
 }
 
-function handleNewBidNotification() {
+function handleNewNotification() {
   refreshNotifications();
 }
 
@@ -79,7 +88,10 @@ async function refreshNotifications() {
         'X-Requested-With': 'XMLHttpRequest',
       },
     });
-    if (!response.ok) return;
+    if (!response.ok) {
+      console.error(`Notification refresh failed with status ${response.status}`);
+      return;
+    }
 
     const { unread, html } = await response.json();
     setNotificationBadge(unread);
@@ -90,8 +102,6 @@ async function refreshNotifications() {
     console.error('Failed to refresh notifications:', err);
   }
 }
-
-const BID_HISTORY_REFRESH_MS = 10000;
 
 function refreshBidHistory() {
   const history = document.getElementById('bid-history');

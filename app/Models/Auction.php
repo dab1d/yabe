@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Auction extends Model
 {
@@ -154,6 +156,18 @@ class Auction extends Model
         return $this->hasMany(Review::class, 'id_auction');
     }
 
+    public function notifications(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            Notification::class,
+            AuctionNotification::class,
+            'id_auction',
+            'id',
+            'id',
+            'id_notification'
+        );
+    }
+
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
@@ -165,6 +179,20 @@ class Auction extends Model
             ->where('status', 'active')
             ->whereRaw('end_date <= CURRENT_TIMESTAMP')
             ->update(['status' => 'ended']);
+    }
+
+    public function stop(): bool
+    {
+        $stopped = $this->newQuery()
+            ->whereKey($this->getKey())
+            ->where('status', 'active')
+            ->update(['status' => 'stopped']) === 1;
+
+        if ($stopped) {
+            $this->status = 'stopped';
+        }
+
+        return $stopped;
     }
 
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.

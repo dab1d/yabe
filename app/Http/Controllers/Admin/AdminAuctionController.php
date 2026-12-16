@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\AuctionStoppedNotification;
 use App\Http\Controllers\Controller;
 use App\Models\Auction;
 use App\Models\Category;
+use App\Models\Notification;
 use App\Support\AuctionSearch;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
@@ -14,6 +17,23 @@ use Illuminate\View\View;
 // US59: admins see every auction, in any status (R512)
 class AdminAuctionController extends Controller
 {
+    // US60: stop only active auctions and notify the owner and bidders (R513).
+    public function stop(Auction $auction): RedirectResponse
+    {
+        if (! $auction->stop()) {
+            return back()->withErrors([
+                'auction' => 'Only active auctions can be stopped.',
+            ]);
+        }
+
+        $auction->notifications()
+            ->where('notification.type', 'auctionStopped')
+            ->get()
+            ->each(fn (Notification $notification) => AuctionStoppedNotification::dispatch((int) $notification->id_user));
+
+        return back()->withSuccess('Auction stopped.');
+    }
+
     public function index(Request $request): View
     {
         $validator = Validator::make($request->query(), [

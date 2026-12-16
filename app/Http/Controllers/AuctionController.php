@@ -46,6 +46,12 @@ class AuctionController extends Controller
             'bids' => $this->bidsFor($auction),
         ]);
     }
+    public function showAuctions(Auction $auction): View
+    {
+          return view('auctions.index', [
+            'auctions' => $auctions,
+        ]);
+    }
 
     public function follow(Auction $auction): RedirectResponse
     {

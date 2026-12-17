@@ -13,6 +13,8 @@ class Notification extends Model
 {
     use HasFactory;
 
+    public const PROFILE_PREVIEW_LIMIT = 3;
+
     // Readable name of each NotificationType value in schema.sql.
     public const LABELS = [
         'newBid' => 'New bid',

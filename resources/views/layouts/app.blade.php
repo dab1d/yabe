@@ -29,6 +29,7 @@
         <header class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
             <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
             <nav class="flex flex-wrap gap-x-6 gap-y-2 [&_a]:hover:underline">
+                <a href="{{ route('auctions') }}">Auctions</a>
                 @auth
                     @can('create', App\Models\Auction::class)
                         <a href="{{ route('auctions.create') }}">Create Auction</a>
@@ -43,20 +44,34 @@
                         <span id="notification-badge" data-count="{{ $unreadNotifications }}" @if ($unreadNotifications === 0) hidden @endif class="badge">{{ $unreadNotifications }}</span>
                     </a>   {{-- US32, US48 --}}
                     @can('admin', App\Models\User::class)
-                        <a href="{{ route('admin.index') }}">Admin</a>      {{-- M05 --}}
+                        <a href="{{ route('admin.index') }}">Admin Area</a>      {{-- M05 --}}
                     @endcan
-                @endauth
-                <a href="{{ route('about') }}">About</a>        {{-- US29 --}}
+                @endauth{{-- US29 --}}
                 @guest
+                    <a href="{{ route('about') }}">About</a>
                     <a href="{{ route('login') }}">Sign in</a>       {{-- US02 --}}
                     <a href="{{ route('register') }}">Sign up</a>    {{-- US01 --}}
                 @endguest
             </nav>
             @auth
-                {{-- One flex item, so the name and Logout stay together when the header wraps --}}
+                {{-- One flex item, so the name and Logout stay together --}}
                 <div class="flex items-center gap-4">
+                    @can('deposit', Auth::user())
+                        @php($credit = Auth::user()->authenticatedUser)
+                        <a href="{{ route('users.credit', Auth::id()) }}" class="hover:underline">
+                            @if ($credit->reserved_balance > 0)
+                                <span class="text-neutral-600">
+                                    <span class="sr-only">Total balance:</span>
+                                    ({{ number_format((float) $credit->credit_balance, 2) }} €)
+                                </span>
+                            @endif
+                            <span class="text-neutral-900">
+                                <span class="sr-only">Available balance:</span>
+                                {{ number_format($credit->availableBalance(), 2) }} €
+                            </span>
+                        </a>
+                    @endcan
                     <a href="{{ route('users.show', Auth::id()) }}" class="hover:underline">{{ Auth::user()->name }}</a>   {{-- US08 --}}
-                    {{-- Logout uses POST with a CSRF token, so other sites cannot log users out --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="hover:underline">Logout</button>
@@ -92,7 +107,7 @@
         </main>
         <footer class="px-6 py-4 text-center text-sm">
             <nav class="flex justify-center py-6 gap-6">
-                <a href="{{route('login')}}" class="hover:underline">FAQ</a>
+                <a href="{{ route('about') }}">About</a>
                 <a href="{{ route('contacts') }}" class="hover:underline">Contact Us</a>    {{-- US31 --}}
                 <a href="{{ route('features') }}" class="hover:underline">Main Features</a>
             </nav>

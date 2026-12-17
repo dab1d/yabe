@@ -63,6 +63,12 @@ class Auction extends Model
         $query->whereIn('auction.status', self::PUBLIC_STATUSES);
     }
 
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('auction.status', 'active')
+            ->whereRaw('auction.end_date > CURRENT_TIMESTAMP');
+    }
+
     // US13: "#1" or "AUC-1" is always a search by code.
     private static function isExplicitCode(string $q): bool
     {

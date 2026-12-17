@@ -78,7 +78,9 @@ function setNotificationBadge(count) {
 }
 
 async function refreshNotifications() {
-  const url = document.querySelector('meta[name="notifications-url"]')?.content;
+  const content = document.getElementById('notifications-content');
+  const url = content?.dataset.notificationsUrl
+    ?? document.querySelector('meta[name="notifications-url"]')?.content;
   if (!url) return;
 
   try {
@@ -96,7 +98,6 @@ async function refreshNotifications() {
     const { unread, html } = await response.json();
     setNotificationBadge(unread);
 
-    const content = document.getElementById('notifications-content');
     if (content) content.innerHTML = html;
   } catch (err) {
     console.error('Failed to refresh notifications:', err);

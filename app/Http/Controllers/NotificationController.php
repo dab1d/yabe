@@ -14,9 +14,14 @@ class NotificationController extends Controller
     // R401 / US32: the owner's notifications, newest first (filter and order use notification_user_idx).
     public function index(Request $request, User $user): View|JsonResponse
     {
-        $notifications = $user->notifications()->latestFirst()->withAuctionRelations()->get();
+        $expectsJson = $request->expectsJson();
+        $notifications = $user->notifications()
+            ->latestFirst()
+            ->withAuctionRelations()
+            ->when($expectsJson && $request->boolean('preview'), fn ($query) => $query->limit(Notification::PROFILE_PREVIEW_LIMIT))
+            ->get();
 
-        if ($request->expectsJson()) {
+        if ($expectsJson) {
             return response()->json([
                 'unread' => $user->notifications()->where('is_read', false)->count(),
                 'html' => view('notifications.list', ['notifications' => $notifications])->render(),

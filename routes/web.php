@@ -26,6 +26,7 @@ Route::view('/contacts', 'pages.contacts')->name('contacts');   // US31
 Route::get('/advanced-search', [SearchController::class, 'index'])->name('advanced-search');
 
 // Public auction pages
+Route::get('/auctions', [AuctionController::class, 'showAuctions'])->name('auctions');
 Route::get('/auctions/{auction}', [AuctionController::class, 'show'])
     ->whereNumber('auction')
     ->name('auctions.show');

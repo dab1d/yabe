@@ -76,14 +76,60 @@ class ProfilePictureTest extends TestCase
         ]);
         $oldPath = $user->fresh()->profile_picture;
 
-        $this->actingAs($user)->post(route('users.profilePicture.store', $user), [
-            'profile_picture' => $this->jpeg(),
-        ]);
-        $newPath = $user->fresh()->profile_picture;
+        $newPath = $user->getConnection()->transaction(function () use ($user, $oldPath) {
+            $this->actingAs($user)->post(route('users.profilePicture.store', $user), [
+                'profile_picture' => $this->jpeg(),
+            ])->assertRedirect(route('users.show', $user));
+
+            Storage::disk('public')->assertExists($oldPath);
+
+            return $user->fresh()->profile_picture;
+        });
 
         $this->assertNotSame($oldPath, $newPath);
         Storage::disk('public')->assertMissing($oldPath);
         Storage::disk('public')->assertExists($newPath);
+    }
+
+    public function test_rolling_back_a_picture_replacement_keeps_the_old_picture(): void
+    {
+        $disk = Storage::fake('public');
+        $user = User::factory()->member()->create();
+        $oldPath = $this->jpeg()->store($user->avatarDirectory(), 'public');
+        $newPath = $this->jpeg()->store($user->avatarDirectory(), 'public');
+        $user->update(['profile_picture' => $oldPath]);
+
+        $connection = $user->getConnection();
+        $connection->beginTransaction();
+        try {
+            $this->assertSame($oldPath, $user->replaceProfilePicture($newPath));
+            $this->assertSame($newPath, $user->fresh()->profile_picture);
+            $disk->assertExists([$oldPath, $newPath]);
+        } finally {
+            $connection->rollBack();
+        }
+
+        $this->assertSame($oldPath, $user->fresh()->profile_picture);
+        $disk->assertExists($oldPath);
+        $disk->assertMissing($newPath);
+    }
+
+    public function test_upload_cleans_up_the_new_file_if_the_account_has_been_blocked(): void
+    {
+        $disk = Storage::fake('public');
+        $user = User::factory()->member()->create();
+        $oldPath = $this->jpeg()->store($user->avatarDirectory(), 'public');
+        $user->update(['profile_picture' => $oldPath]);
+
+        $this->actingAs($user);
+        User::query()->whereKey($user->getKey())->update(['is_blocked' => true]);
+
+        $this->post(route('users.profilePicture.store', $user), [
+            'profile_picture' => $this->jpeg(),
+        ])->assertForbidden();
+
+        $this->assertSame($oldPath, $user->fresh()->profile_picture);
+        $this->assertSame([$oldPath], $disk->allFiles($user->avatarDirectory()));
     }
 
     public function test_non_image_upload_is_rejected(): void

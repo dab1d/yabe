@@ -90,6 +90,15 @@
             </div>
         @endcan
 
+        @if ($notifications !== null)
+            <section aria-labelledby="profile-notifications-title" class="mt-6 w-full max-w-md">
+                <h2 id="profile-notifications-title" class="text-xl">Notifications</h2>
+                <div id="notifications-content" data-notifications-url="{{ route('users.notifications', ['user' => $user, 'preview' => 1]) }}">
+                    @include('notifications.list')
+                </div>
+            </section>
+        @endif
+
     </div>
 </section>
 @endsection

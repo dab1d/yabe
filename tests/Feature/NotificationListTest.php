@@ -166,6 +166,42 @@ class NotificationListTest extends TestCase
         $this->assertStringContainsString('Already read', $response->json('html'));
     }
 
+    public function test_profile_and_its_json_preview_show_only_the_three_latest_notifications(): void
+    {
+        $user = User::factory()->member()->create();
+        foreach (range(1, 5) as $minutesAgo) {
+            Notification::factory()->create([
+                'id_user' => $user->id,
+                'message' => "Notification from $minutesAgo minutes ago",
+                'creation_date' => now()->subMinutes($minutesAgo),
+            ]);
+        }
+
+        $previewUrl = route('users.notifications', ['user' => $user, 'preview' => 1]);
+        $latest = [
+            'Notification from 1 minutes ago',
+            'Notification from 2 minutes ago',
+            'Notification from 3 minutes ago',
+        ];
+
+        $this->actingAs($user)->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee($previewUrl, false)
+            ->assertSeeInOrder($latest)
+            ->assertDontSee('Notification from 4 minutes ago');
+
+        $preview = $this->getJson($previewUrl)->assertOk()->assertJsonPath('unread', 5);
+        foreach ($latest as $message) {
+            $this->assertStringContainsString($message, $preview->json('html'));
+        }
+        $this->assertStringNotContainsString('Notification from 4 minutes ago', $preview->json('html'));
+        $this->assertStringNotContainsString('Notification from 5 minutes ago', $preview->json('html'));
+
+        $this->get(route('users.notifications', $user))
+            ->assertOk()
+            ->assertSee('Notification from 5 minutes ago');
+    }
+
     public function test_navbar_links_to_own_notifications_only_when_signed_in(): void
     {
         $this->get(route('home'))

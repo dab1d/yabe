@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -18,12 +19,20 @@ class UserController extends Controller
     public function show(User $user): View
     {
         $stats = $user->reviewStats();
+        $notifications = Auth::user()?->can('update', $user) && ! $user->is_blocked
+            ? $user->notifications()
+                ->latestFirst()
+                ->withAuctionRelations()
+                ->limit(Notification::PROFILE_PREVIEW_LIMIT)
+                ->get()
+            : null;
 
         return view('pages.profile', [
             'user' => $user,
             'rating' => $stats['rating'],
             'reviewCount' => $stats['count'],
             'sales' => $user->auctions()->sold()->latest('end_date')->get(),
+            'notifications' => $notifications,
         ]);
     }
 

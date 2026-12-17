@@ -29,7 +29,7 @@
         <header class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
             <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
             <nav class="flex flex-wrap gap-x-6 gap-y-2 [&_a]:hover:underline">
-                        <a href="{{ route('auctions.view') }}">Auctions</a>
+                <a href="{{ route('auctions') }}">Auctions</a>
                 @auth
                     @can('create', App\Models\Auction::class)
                         <a href="{{ route('auctions.create') }}">Create Auction</a>

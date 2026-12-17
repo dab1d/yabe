@@ -46,10 +46,17 @@ class AuctionController extends Controller
             'bids' => $this->bidsFor($auction),
         ]);
     }
-    public function showAuctions(Auction $auction): View
+
+    public function showAuctions(): View
     {
-          return view('auctions.index', [
-            'auctions' => $auctions,
+        return view('auctions.list', [
+            'auctions' => Auction::active()
+                ->with(['highestBid', 'item.images'])
+                ->orderBy('end_date')
+                ->orderBy('id')
+                ->get(),
+            'title' => 'Auctions',
+            'empty' => 'No active auctions found.',
         ]);
     }
 

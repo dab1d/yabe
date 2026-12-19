@@ -55,6 +55,14 @@ class AuctionBidTest extends TestCase
         return Bid::create(['amount' => $amount, 'id_auction' => $this->auction->id, 'id_bidder' => $bidder->id]);
     }
 
+    private function setAuctionWindow(int $minutesSinceStart, int $minutesUntilEnd): void
+    {
+        DB::table('auction')->where('id', $this->auction->id)->update([
+            'start_date' => DB::raw("CURRENT_TIMESTAMP - INTERVAL '{$minutesSinceStart} minutes'"),
+            'end_date' => DB::raw("CURRENT_TIMESTAMP + INTERVAL '{$minutesUntilEnd} minutes'"),
+        ]);
+    }
+
     // R202: guest sees the details and a login link, a member sees the form with the minimum bid, a missing auction gives 404
     public function test_auction_page(): void
     {
@@ -108,6 +116,56 @@ class AuctionBidTest extends TestCase
         $bid = $this->auction->bids()->sole();
         $this->assertSame([$bidder->id, '100.50'], [$bid->id_bidder, $bid->amount]);
         $this->assertDatabaseHas('bid_notification', ['id_bid' => $bid->id]);
+    }
+
+    public function test_bid_at_the_five_percent_boundary_extends_and_displays_the_new_deadline(): void
+    {
+        $this->setAuctionWindow(95, 5);
+        $previousEnd = $this->auction->refresh()->end_date;
+
+        $this->bid(User::factory()->member()->create(), 100)
+            ->assertRedirect(route('auctions.show', $this->auction))
+            ->assertSessionHas('success');
+
+        $this->auction->refresh();
+        $this->assertSame($previousEnd->addMinutes(5)->getTimestamp(), $this->auction->end_date->getTimestamp());
+        $this->assertSame(1, (int) $this->auction->extension_count);
+
+        $this->get(route('auctions.show', $this->auction))
+            ->assertOk()
+            ->assertSee($this->auction->end_date->toDayDateTimeString())
+            ->assertSee('Time extensions: 1');
+    }
+
+    public function test_successive_last_window_bids_use_the_expected_extension_durations(): void
+    {
+        $this->setAuctionWindow(1000, 1);
+        $previousEnd = $this->auction->refresh()->end_date;
+
+        foreach ([5, 4, 3, 2, 2] as $index => $minutes) {
+            $this->bid(User::factory()->member()->create(), 100 + (10 * $index))
+                ->assertRedirect(route('auctions.show', $this->auction))
+                ->assertSessionHas('success');
+
+            $this->auction->refresh();
+            $this->assertSame($previousEnd->addMinutes($minutes)->getTimestamp(), $this->auction->end_date->getTimestamp());
+            $this->assertSame($index + 1, (int) $this->auction->extension_count);
+            $previousEnd = $this->auction->end_date;
+        }
+    }
+
+    public function test_bid_outside_the_final_five_percent_does_not_extend_the_auction(): void
+    {
+        $this->setAuctionWindow(95, 6);
+        $previousEnd = $this->auction->refresh()->end_date;
+
+        $this->bid(User::factory()->member()->create(), 100)
+            ->assertRedirect(route('auctions.show', $this->auction))
+            ->assertSessionHas('success');
+
+        $this->auction->refresh();
+        $this->assertSame($previousEnd->getTimestamp(), $this->auction->end_date->getTimestamp());
+        $this->assertSame(0, (int) $this->auction->extension_count);
     }
 
     // R301: missing, negative, zero, non-numeric or 3-decimal amounts give a validation error

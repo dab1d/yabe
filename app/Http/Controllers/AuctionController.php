@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\BidPlaced;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Category;
@@ -93,12 +92,6 @@ class AuctionController extends Controller
             }
 
             return $show->withErrors(['amount' => $error]);
-        }
-
-        try {
-            BidPlaced::dispatch($auction->id);
-        } catch (Throwable $e) {
-            report($e);
         }
 
         $bid->notifyRecipients();

@@ -10,26 +10,22 @@ function addEventListeners() {
       if (submitButton) submitButton.disabled = true;
     }));
 
-  if (document.querySelector('#bid-history[data-poll]')) {
-    setInterval(refreshBidHistory, BID_HISTORY_REFRESH_MS);
-  }
-
   setupReverb();
 }
-
-const BID_HISTORY_REFRESH_MS = 10000;
 
 function setupReverb() {
   const key = document.querySelector('meta[name="reverb-key"]');
   const user = document.querySelector('meta[name="reverb-user"]');
   const notificationsUrl = document.querySelector('meta[name="notifications-url"]');
-  if (!key || !user || !notificationsUrl) return;
-  if (!key.content) {
-    console.error('Reverb is not configured for real-time notifications.');
+  const auctionId = document.querySelector('#bid-history[data-auction-id]')?.dataset.auctionId;
+  const realtimeNotifications = Boolean(user && notificationsUrl);
+  if (!auctionId && !realtimeNotifications) return;
+  if (!key || !key.content) {
+    console.error('Reverb is not configured for real-time updates.');
     return;
   }
   if (!window.Pusher) {
-    console.error('The Pusher client failed to load; real-time notifications are unavailable.');
+    console.error('The Pusher client failed to load; real-time updates are unavailable.');
     return;
   }
 
@@ -56,7 +52,27 @@ function setupReverb() {
     },
   });
 
-  const channel = pusher.subscribe(`private-App.Models.User.${user.content}`);
+  if (auctionId) {
+    subscribeToAuction(pusher, auctionId);
+  }
+
+  if (realtimeNotifications) {
+    subscribeToNotifications(pusher, user.content);
+  }
+}
+
+function subscribeToAuction(pusher, auctionId) {
+  const channel = pusher.subscribe(`auction.${auctionId}`);
+  channel.bind('auction.bidPlaced', refreshBidHistory);
+  channel.bind('pusher:subscription_succeeded', refreshBidHistory);
+  channel.bind('pusher:subscription_error', (error) => {
+    console.error('Could not subscribe to real-time auction updates:', error);
+  });
+  pusher.connection.bind('connected', refreshBidHistory);
+}
+
+function subscribeToNotifications(pusher, userId) {
+  const channel = pusher.subscribe(`private-App.Models.User.${userId}`);
   channel.bind('notification.newBid', handleNewNotification);
   channel.bind('notification.auctionStopped', handleNewNotification);
   channel.bind('pusher:subscription_error', (error) => {
@@ -166,7 +182,7 @@ async function sendAjaxRequest(method, url, data, handler) {
       body: data ? encodeForAjax(data) : null,
     });
 
-    // Log only: polling must not leave the page
+    // Log only: a failed refresh must not leave the page
     if (!response.ok) {
       console.error(`Request failed: ${method} ${url} returned ${response.status}`);
       return;

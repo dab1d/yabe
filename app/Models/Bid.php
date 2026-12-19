@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\BidPlaced;
 use App\Events\NewBidNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,12 @@ class Bid extends Model
 
     public function notifyRecipients(): void
     {
+        try {
+            BidPlaced::dispatch($this->id_auction);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
         Notification::query()
             ->whereIn('id', BidNotification::query()
                 ->where('id_bid', $this->id)

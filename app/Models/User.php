@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -293,17 +294,18 @@ class User extends Authenticatable
         return $this->hasMany(Report::class, 'id_author');
     }
 
+    public function reviews(): HasManyThrough
+    {
+        return $this->hasManyThrough(Review::class, Auction::class, 'id_owner', 'id_auction');
+    }
+
     public function reviewStats(): array
     {
-        $row = DB::table('review')
-            ->join('auction', 'auction.id', '=', 'review.id_auction')
-            ->where('auction.id_owner', $this->id)
-            ->selectRaw('AVG(review.rating) AS avg_rating, COUNT(*) AS total')
-            ->first();
+        $average = $this->reviews()->avg('rating');
 
         return [
-            'rating' => $row->avg_rating !== null ? round((float) $row->avg_rating, 1) : null,
-            'count' => (int) $row->total,
+            'rating' => $average !== null ? round((float) $average, 1) : null,
+            'count' => $this->reviews()->count(),
         ];
     }
 

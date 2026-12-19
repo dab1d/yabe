@@ -30,4 +30,9 @@ class BidPlaced implements ShouldBroadcastNow
     {
         return 'auction.bidPlaced';
     }
+
+    public function broadcastWith(): array
+    {
+        return [];
+    }
 }

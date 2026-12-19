@@ -126,7 +126,7 @@
         </section>
 
         {{-- Bidding history --}}
-        <section class="rounded-lg border border-neutral-200 p-6" id="bid-history" data-url="{{ route('auctions.bids', $auction) }}" @if ($auction->status === 'active') data-poll @endif>
+        <section class="rounded-lg border border-neutral-200 p-6" id="bid-history" data-url="{{ route('auctions.bids', $auction) }}" @if ($auction->status === 'active') data-auction-id="{{ $auction->id }}" @endif>
             <h2 class="text-lg font-semibold">Bidding history</h2>
 
             <div class="mt-2 flex justify-between gap-2 text-sm font-semibold">

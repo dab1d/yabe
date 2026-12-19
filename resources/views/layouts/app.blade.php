@@ -5,10 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        {{-- Public Reverb settings for the real-time auction and notification WebSockets --}}
+        <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
+        <meta name="reverb-port" content="{{ config('broadcasting.reverb_client.port') }}">
         @auth
-            {{-- US48: public Reverb key and port for the notification WebSocket --}}
-            <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
-            <meta name="reverb-port" content="{{ config('broadcasting.reverb_client.port') }}">
             <meta name="reverb-user" content="{{ Auth::id() }}">
             <meta name="notifications-url" content="{{ route('users.notifications', Auth::id()) }}">
         @endauth

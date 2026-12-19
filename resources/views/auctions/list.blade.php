@@ -7,13 +7,7 @@
     <h1 class="text-3xl">{{ $title }}</h1>
     <div class="mt-10 flex flex-wrap justify-center gap-10">
         @forelse ($auctions as $auction)
-            <x-auction-card
-                :id="$auction->id"
-                :title="$auction->title"
-                :image="$auction->coverImageUrl()"
-                :price="number_format($auction->currentPrice(), 2) . '€'"
-                :ends="\Carbon\Carbon::parse($auction->end_date)->diffForHumans()"
-            />
+            <x-auction-card :auction="$auction" />
         @empty
             <p>{{ $empty }}</p>
         @endforelse

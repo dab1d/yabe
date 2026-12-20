@@ -7,16 +7,16 @@ use App\Models\User;
 
 class AuctionPolicy
 {
-    // BR.101: only authenticated_user rows can own auctions (admins can't); blocked members can't act (US21)
+    // BR.101: only authenticated_user rows can own auctions (admins can't)
     public function create(User $user): bool
     {
-        return $user->isMember() && !$user->is_blocked;
+        return $user->isMember();
     }
 
-    // US41 / BR01: only active members (not admins) can bid, and never on their own auction (US21)
+    // US41 / BR01: only active members (not admins) can bid, and never on their own auction
     public function bid(User $user, Auction $auction): bool
     {
-        return $user->id !== $auction->id_owner && $user->isMember() && !$user->is_blocked;
+        return $user->id !== $auction->id_owner && $user->isMember();
     }
 
     // US42: only members can follow a public auction, and never their own.

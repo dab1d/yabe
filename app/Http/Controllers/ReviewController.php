@@ -7,7 +7,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class ReviewController extends Controller
 {
@@ -19,13 +18,11 @@ class ReviewController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($auction, $data): void {
-                $auction->reviews()->create([
-                    'id_author' => Auth::id(),
-                    'rating' => $data['rating'],
-                    'comment' => $data['comment'] ?? '',
-                ]);
-            });
+            $auction->reviews()->create([
+                'id_author' => Auth::id(),
+                'rating' => $data['rating'],
+                'comment' => $data['comment'] ?? '',
+            ]);
         } catch (QueryException $exception) {
             if ($exception->getCode() === '23505') {
                 $message = 'You have already reviewed this auction.';

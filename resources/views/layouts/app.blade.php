@@ -81,18 +81,14 @@
         </header>
 
         <main class="flex-1">
-            {{-- Category marquee: 4 copies so half the track is always wider than the screen; the track slides -50% and loops.
-                 Copies 2-4 are aria-hidden/untabbable so screen readers and the keyboard see each category once. --}}
-            <nav aria-label="Categories" class="marquee overflow-hidden py-4">
-                <div class="marquee-track flex w-max">
-                    @foreach ([false, true, true, true] as $isCopy)
-                        @foreach($categories as $category)
-                            {{-- mr-7, not gap: keeps the two halves equal so the loop doesn't jump --}}
-                            <a href="{{ route('home', ['category' => $category->id]) }}#auctions" @if ($isCopy) aria-hidden="true" tabindex="-1" @endif
-                               @class(['mr-7 shrink-0 rounded-md px-4 py-2 text-neutral-900 hover:underline', ['bg-accent-1/40', 'bg-accent-2/40', 'bg-accent-3/40'][$loop->index % 3]])>
-                                {{ $category->name }}
-                            </a>
-                        @endforeach
+            {{-- Categories stay still until the user scrolls the list. --}}
+            <nav aria-label="Categories" class="overflow-x-auto overscroll-x-contain py-4">
+                <div class="flex w-max min-w-full gap-7 px-6">
+                    @foreach($categories as $category)
+                        <a href="{{ route('home', ['category' => $category->id]) }}#auctions"
+                           @class(['shrink-0 rounded-md px-4 py-2 text-neutral-900 hover:underline', ['bg-accent-1/40', 'bg-accent-2/40', 'bg-accent-3/40'][$loop->index % 3]])>
+                            {{ $category->name }}
+                        </a>
                     @endforeach
                 </div>
             </nav>

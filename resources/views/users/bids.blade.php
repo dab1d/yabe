@@ -26,8 +26,8 @@
                     <div>
                         <dt class="inline font-semibold">Placed:</dt>
                         <dd class="inline">
-                            <time datetime="{{ \Carbon\Carbon::parse($bid->bid_date)->toIso8601String() }}">
-                                {{ \Carbon\Carbon::parse($bid->bid_date)->toDayDateTimeString() }}
+                            <time datetime="{{ $bid->bid_date->toIso8601String() }}">
+                                {{ $bid->bid_date->toDayDateTimeString() }}
                             </time>
                         </dd>
                     </div>

@@ -1,7 +1,7 @@
 {{-- Fields shared by create and edit: $auction is null when creating, so the fields start empty --}}
 <x-input name="title" label="Title" :value="$auction?->title" placeholder="e.g. Vintage camera" required maxlength="255" />
 <x-textarea name="description" label="Description" :value="$auction?->description" placeholder="Describe the auction and its terms" required />
-<x-input name="end_date" label="Ends at" type="datetime-local" :value="$auction ? \Carbon\Carbon::parse($auction->end_date)->format('Y-m-d\TH:i') : null" hint="Use the date and time picker to choose when the auction ends." required />
+<x-input name="end_date" label="Ends at" type="datetime-local" :value="$auction ? $auction->end_date->format('Y-m-d\TH:i') : null" hint="Use the date and time picker to choose when the auction ends." required />
 <x-input name="start_price" label="Starting price (€)" type="number" step="0.01" min="0.01" :value="$auction?->start_price" hint="Enter an amount in euros (minimum €0.01)." required />
 <x-input name="min_increment" label="Minimum increment (€)" type="number" step="0.01" min="0.01" :value="$auction?->min_increment" hint="Enter the minimum increase between bids in euros." required />
 <x-input name="reserve_price" label="Reserve price (€, optional)" type="number" step="0.01" min="0.01" :value="$auction?->reserve_price" hint="Optional; must be at least the starting price." />

@@ -62,7 +62,7 @@
             @forelse ($sales as $auction)
                 <p class="border-b py-2">
                     <a href="{{ route('auctions.show', $auction) }}">{{ $auction->title }}</a>
-                    · ended {{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}
+                    · ended {{ $auction->end_date->toDayDateTimeString() }}
                 </p>
             @empty
                 <p class="text-center text-neutral-500">No sales yet.</p>

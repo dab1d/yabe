@@ -45,10 +45,11 @@ class AuctionPolicy
             && ! $auction->reviews()->where('id_author', $user->id)->exists();
     }
 
-    // US56 / BR06: only the owner, and only while the auction has no bids
+    // US56 / BR06: only the owner may edit an active or draft auction with no bids
     public function update(User $user, Auction $auction): bool
     {
-        return $this->ownsWithoutBids($user, $auction);
+        return in_array($auction->status, ['active', 'draft'], true)
+            && $this->ownsWithoutBids($user, $auction);
     }
 
     // US57 / BR06: same rule as update

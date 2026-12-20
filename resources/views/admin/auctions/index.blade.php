@@ -67,8 +67,8 @@
                         <p class="text-sm text-neutral-600">
                             {{ number_format($auction->currentPrice(), 2) }}€ ·
                             {{ $auction->bids_count }} {{ Str::plural('bid', $auction->bids_count) }} ·
-                            {{ \Carbon\Carbon::parse($auction->start_date)->toDayDateTimeString() }} –
-                            {{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}
+                            {{ $auction->start_date->toDayDateTimeString() }} –
+                            {{ $auction->end_date->toDayDateTimeString() }}
                         </p>
                     </div>
                     <div class="flex items-center gap-4">

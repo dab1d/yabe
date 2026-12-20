@@ -61,16 +61,3 @@
         @apply inline-flex min-w-5 items-center justify-center rounded-full bg-neutral-900 px-1.5 text-xs text-white;
     }
 }
-
-/* Home category marquee: pauses on hover/focus (WCAG 2.2.2) */
-@keyframes marquee {
-    to { transform: translateX(-50%); }
-}
-@layer components {
-    .marquee-track {
-        animation: marquee 40s linear infinite;
-    }
-    .marquee:hover .marquee-track, .marquee:focus-within .marquee-track {
-        animation-play-state: paused;
-    }
-}

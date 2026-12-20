@@ -46,15 +46,7 @@ class AdminReportController extends Controller
 
     private function updateStatus(Report $report, string $status): RedirectResponse
     {
-        $updated = Report::query()
-            ->whereKey($report->id)
-            ->where('status', 'pending')
-            ->update([
-                'status' => $status,
-                'id_admin' => Auth::id(),
-            ]);
-
-        if ($updated !== 1) {
+        if (! $report->review($status, Auth::id())) {
             return redirect()
                 ->route('admin.reports.index')
                 ->withErrors(['report' => 'This report has already been reviewed. Refresh the list and try again.']);

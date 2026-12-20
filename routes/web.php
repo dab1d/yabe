@@ -153,6 +153,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/auctions/{auction}/auto-bid', [AutoBidController::class, 'destroy'])   // R305
         ->whereNumber('auction')
         ->name('auctions.auto-bid.destroy');
+    Route::post('/auctions/{auction}/buy-now', [AuctionController::class, 'buyNow'])   // R308 / US64
+        ->middleware('can:bid,auction')
+        ->whereNumber('auction')
+        ->name('auctions.buyNow');
     Route::post('/auctions/{auction}/follow', [AuctionController::class, 'follow'])
         ->middleware('can:follow,auction')
         ->whereNumber('auction')

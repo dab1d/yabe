@@ -101,6 +101,78 @@ class AuctionController extends Controller
         return $show->withSuccess('Your bid was placed!');
     }
 
+    public function buyNow(Auction $auction): RedirectResponse
+    {
+        $this->ensurePublic($auction);
+
+        $show = redirect()->route('auctions.show', $auction);
+
+        try {
+            DB::transaction(function () use ($auction): void {
+                $lockedAuction = Auction::query()
+                    ->whereKey($auction->id)
+                    ->where('status', 'active')
+                    ->whereRaw('end_date > CURRENT_TIMESTAMP')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($lockedAuction === null) {
+                    throw ValidationException::withMessages([
+                        'buy_now' => 'This auction is no longer available for Buy Now.',
+                    ]);
+                }
+
+                $price = $lockedAuction->buy_now_price;
+                if ($price === null) {
+                    throw ValidationException::withMessages([
+                        'buy_now' => 'Buy Now is not available for this auction.',
+                    ]);
+                }
+
+                if ($lockedAuction->reserve_price !== null && (float) $price < (float) $lockedAuction->reserve_price) {
+                    throw ValidationException::withMessages([
+                        'buy_now' => 'The Buy Now price must meet the reserve price.',
+                    ]);
+                }
+
+                $highestBid = $lockedAuction->bids()->orderByDesc('amount')->first();
+                if ($highestBid !== null && (float) $highestBid->amount >= (float) $price) {
+                    throw ValidationException::withMessages([
+                        'buy_now' => 'Bidding has already reached the Buy Now price.',
+                    ]);
+                }
+
+                DB::selectOne("SELECT set_config('app.buy_now_auction_id', ?, true)", [(string) $lockedAuction->id]);
+                DB::selectOne("SELECT set_config('app.buy_now_bidder_id', ?, true)", [(string) Auth::id()]);
+
+                $lockedAuction->bids()->create([
+                    'amount' => $price,
+                    'id_bidder' => Auth::id(),
+                ]);
+
+                $lockedAuction->forceFill(['status' => 'ended'])->save();
+
+                $transactionId = DB::table('transaction')->insertGetId([
+                    'id_user' => Auth::id(),
+                    'amount' => $price,
+                ]);
+                DB::table('payment')->insert([
+                    'id_transaction' => $transactionId,
+                    'id_auction' => $lockedAuction->id,
+                ]);
+            });
+        } catch (QueryException $e) {
+            $error = $this->ruleViolation($e);
+            if ($error === null) {
+                throw $e;
+            }
+
+            return $show->withErrors(['buy_now' => $error]);
+        }
+
+        return $show->withSuccess('Purchase completed at '.number_format((float) $auction->buy_now_price, 2).'€.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([...$this->auctionRules(), ...$this->imageRules()]);
@@ -239,7 +311,7 @@ class AuctionController extends Controller
             'start_price'      => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'min_increment'    => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'reserve_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gte:start_price', 'max:9999999999.99'],
-            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'max:9999999999.99'],
+            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'gte:reserve_price', 'max:9999999999.99'],
             'item_name'        => ['required', 'string', 'max:255'],
             'item_description' => ['required', 'string'],
             'condition'        => ['required', 'in:new,used,refurbished'],

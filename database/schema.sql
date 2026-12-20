@@ -76,7 +76,8 @@ CREATE TABLE auction (
     id_winning_bid INTEGER UNIQUE,
     CHECK (end_date > start_date),
     CHECK (reserve_price IS NULL OR reserve_price >= start_price),
-    CHECK (buy_now_price IS NULL OR buy_now_price > start_price)
+    CHECK (buy_now_price IS NULL OR buy_now_price > start_price),
+    CHECK (buy_now_price IS NULL OR reserve_price IS NULL OR buy_now_price >= reserve_price)
 );
 
 CREATE TABLE item (
@@ -307,11 +308,30 @@ DECLARE
     v_auction auction%ROWTYPE;
     v_highest NUMERIC(12,2);
     v_leader INTEGER;
+    v_is_buy_now BOOLEAN;
+    v_reservation NUMERIC(12,2);
 BEGIN
     SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction FOR UPDATE;
 
     IF v_auction.status <> 'active' OR CURRENT_TIMESTAMP >= v_auction.end_date THEN
         RAISE EXCEPTION 'Bids can only be placed on active auctions that have not ended.';
+    END IF;
+
+    v_is_buy_now := COALESCE(
+        current_setting('app.buy_now_auction_id', true) = NEW.id_auction::TEXT
+        AND current_setting('app.buy_now_bidder_id', true) = NEW.id_bidder::TEXT,
+        FALSE
+    );
+
+    IF v_is_buy_now THEN
+        IF v_auction.buy_now_price IS NULL OR NEW.amount <> v_auction.buy_now_price THEN
+            RAISE EXCEPTION 'The bid must match the Buy Now price.';
+        END IF;
+        IF v_auction.reserve_price IS NOT NULL AND NEW.amount < v_auction.reserve_price THEN
+            RAISE EXCEPTION 'The Buy Now price must meet the reserve price.';
+        END IF;
+    ELSIF v_auction.buy_now_price IS NOT NULL AND NEW.amount >= v_auction.buy_now_price THEN
+        RAISE EXCEPTION 'Use Buy Now to purchase at the listed price.';
     END IF;
 
     SELECT b.amount, b.id_bidder INTO v_highest, v_leader
@@ -320,16 +340,22 @@ BEGIN
     ORDER BY b.amount DESC
     LIMIT 1;
 
-    IF v_leader = NEW.id_bidder THEN
+    IF v_leader = NEW.id_bidder AND NOT v_is_buy_now THEN
         RAISE EXCEPTION 'You are already the highest bidder.';
     END IF;
 
-    IF v_highest IS NULL THEN
-        IF NEW.amount < v_auction.start_price THEN
-            RAISE EXCEPTION 'The first bid must be at least the start price.';
+    IF v_is_buy_now THEN
+        IF v_highest IS NOT NULL AND NEW.amount <= v_highest THEN
+            RAISE EXCEPTION 'Bidding has already reached the Buy Now price.';
         END IF;
-    ELSIF NEW.amount < v_highest + v_auction.min_increment THEN
-        RAISE EXCEPTION 'A bid must exceed the highest bid by at least the minimum increment.';
+    ELSE
+        IF v_highest IS NULL THEN
+            IF NEW.amount < v_auction.start_price THEN
+                RAISE EXCEPTION 'The first bid must be at least the start price.';
+            END IF;
+        ELSIF NEW.amount < v_highest + v_auction.min_increment THEN
+            RAISE EXCEPTION 'A bid must exceed the highest bid by at least the minimum increment.';
+        END IF;
     END IF;
 
     -- Lock both accounts in ID order when the reservation moves between bidders.
@@ -342,14 +368,19 @@ BEGIN
         RAISE EXCEPTION 'A new bid must have a bidder.';
     END IF;
 
+    v_reservation := NEW.amount;
+    IF v_is_buy_now AND v_leader = NEW.id_bidder THEN
+        v_reservation := NEW.amount - v_highest;
+    END IF;
+
     UPDATE authenticated_user
-    SET reserved_balance = reserved_balance + NEW.amount
-    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= NEW.amount;
+    SET reserved_balance = reserved_balance + v_reservation
+    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= v_reservation;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Insufficient available credit balance to place this bid.';
     END IF;
 
-    IF v_leader IS NOT NULL THEN
+    IF v_leader IS NOT NULL AND v_leader <> NEW.id_bidder THEN
         UPDATE authenticated_user
         SET reserved_balance = reserved_balance - v_highest
         WHERE id_user = v_leader;

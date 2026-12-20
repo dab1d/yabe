@@ -11,6 +11,8 @@ class Report extends Model
 
     public $timestamps = false;
 
+    public const STATUSES = ['pending', 'resolved', 'dismissed'];
+
     protected $fillable = [
         'reason',
         'status',

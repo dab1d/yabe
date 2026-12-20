@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminAuctionController;
+use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -87,6 +88,13 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
             Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
                 ->whereNumber('auction')
                 ->name('auctions.stop'); // R513
+            Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+            Route::patch('/reports/{report}/resolve', [AdminReportController::class, 'resolve'])
+                ->whereNumber('report')
+                ->name('reports.resolve');
+            Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])
+                ->whereNumber('report')
+                ->name('reports.dismiss');
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504

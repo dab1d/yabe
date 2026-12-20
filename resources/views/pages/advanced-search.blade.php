@@ -92,14 +92,7 @@
 
         <div id="auctions" class="mt-10 flex flex-wrap justify-center gap-10">
             @forelse ($auctions as $a)
-                <x-auction-card
-                    :id="$a->id"
-                    :title="$a->title"
-                    :image="$a->coverImageUrl()"
-                    :price="number_format($a->currentPrice(), 2) . '€'"
-                    :ends="\Carbon\Carbon::parse($a->end_date)->diffForHumans()"
-                    :exact="(bool) $a->exact_match"
-                />
+                <x-auction-card :auction="$a" :exact="(bool) $a->exact_match" />
             @empty
                 @if ($q)
                     <p role="status">No auctions found for “{{ $q }}”.</p>

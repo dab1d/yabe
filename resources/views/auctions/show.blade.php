@@ -75,7 +75,7 @@
                         ({{ $sellerRating }} ★)
                     @endif
                 </x-detail>
-                <x-detail label="Time left">{{ \Carbon\Carbon::parse($auction->end_date)->diffForHumans() }}</x-detail>
+                <x-detail label="Time left">{{ $auction->end_date->diffForHumans() }}</x-detail>
                 <x-detail label="Status">{{ ucfirst($auction->status) }}</x-detail>
             </dl>
 
@@ -119,8 +119,8 @@
                 @if ($auction->item?->category)
                     <x-detail label="Category">{{ $auction->item->category->name }}</x-detail>
                 @endif
-                <x-detail label="Started">{{ \Carbon\Carbon::parse($auction->start_date)->toDayDateTimeString() }}</x-detail>
-                <x-detail label="Ends">{{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}</x-detail>
+                <x-detail label="Started">{{ $auction->start_date->toDayDateTimeString() }}</x-detail>
+                <x-detail label="Ends">{{ $auction->end_date->toDayDateTimeString() }}</x-detail>
                 <x-detail label="Time extensions">{{ $auction->extension_count }}</x-detail>
             </dl>
         </section>
@@ -141,8 +141,8 @@
                     <li class="flex justify-between gap-2 border-b py-3 text-sm">
                         <span class="font-medium">{{ $bid->bidder?->name ?? App\Models\User::DELETED_NAME }}</span>
                         <span class="font-semibold">{{ number_format((float) $bid->amount, 2) }}€</span>
-                        <time datetime="{{ \Carbon\Carbon::parse($bid->bid_date)->toIso8601String() }}">
-                            {{ \Carbon\Carbon::parse($bid->bid_date)->toDayDateTimeString() }}
+                        <time datetime="{{ $bid->bid_date->toIso8601String() }}">
+                            {{ $bid->bid_date->toDayDateTimeString() }}
                         </time>
                     </li>
                 @endforeach

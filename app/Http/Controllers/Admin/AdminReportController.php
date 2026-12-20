@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AdminReportController extends Controller
@@ -15,9 +16,9 @@ class AdminReportController extends Controller
     public function index(Request $request): View
     {
         $validator = Validator::make($request->query(), [
-            'status' => ['nullable', 'string', 'in:pending,resolved,dismissed,all'],
+            'status' => ['nullable', 'string', Rule::in([...Report::STATUSES, 'all'])],
         ]);
-        $status = $validator->validated()['status'] ?? 'pending';
+        $status = $validator->valid()['status'] ?? 'pending';
 
         $reports = Report::query()
             ->with(['author', 'auction'])

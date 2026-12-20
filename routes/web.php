@@ -88,13 +88,13 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
             Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
                 ->whereNumber('auction')
                 ->name('auctions.stop'); // R513
-            Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index'); // R514
             Route::patch('/reports/{report}/resolve', [AdminReportController::class, 'resolve'])
                 ->whereNumber('report')
-                ->name('reports.resolve');
+                ->name('reports.resolve'); // R515
             Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])
                 ->whereNumber('report')
-                ->name('reports.dismiss');
+                ->name('reports.dismiss'); // R516
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504

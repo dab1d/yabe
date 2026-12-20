@@ -76,7 +76,8 @@ class CloseExpiredAuctionsTest extends TestCase
             ->get(route('users.notifications', $winner))
             ->assertOk()
             ->assertSee('Auction won')
-            ->assertSee("You won the auction {$auction->title}.");
+            ->assertSee("You won the auction {$auction->title}.")
+            ->assertSee(route('auctions.show', $auction));
 
         $this->assertSame(0, Auction::closeExpired());
 

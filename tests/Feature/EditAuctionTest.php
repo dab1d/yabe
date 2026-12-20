@@ -54,6 +54,23 @@ class EditAuctionTest extends TestCase
         $this->assertDatabaseMissing('auction', ['id' => 1, 'title' => 'Edited bike']);
     }
 
+    public function test_closed_auctions_cannot_be_edited(): void
+    {
+        foreach ([10 => 7, 12 => 8] as $auctionId => $ownerId) {
+            $this->assertDatabaseMissing('bid', ['id_auction' => $auctionId]);
+
+            $owner = User::findOrFail($ownerId);
+
+            $this->actingAs($owner)->get(route('auctions.edit', $auctionId))->assertForbidden();
+            $this->actingAs($owner)
+                ->put(route('auctions.update', $auctionId), $this->validData())
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('auction', ['id' => 10, 'title' => 'Teak Coffee Table', 'status' => 'stopped']);
+        $this->assertDatabaseHas('auction', ['id' => 12, 'title' => 'Nespresso Vertuo Machine', 'status' => 'ended']);
+    }
+
     public function test_owner_sees_the_form_filled_with_current_values(): void
     {
         $this->actingAs(User::findOrFail(4))

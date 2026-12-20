@@ -42,4 +42,20 @@ class Report extends Model
     {
         return $this->belongsTo(User::class, 'id_admin');
     }
+
+    // US61: only pending reports can be reviewed; the WHERE keeps two admins from reviewing the same one
+    public function review(string $status, int $adminId): bool
+    {
+        $reviewed = $this->newQuery()
+            ->whereKey($this->getKey())
+            ->where('status', 'pending')
+            ->update(['status' => $status, 'id_admin' => $adminId]) === 1;
+
+        if ($reviewed) {
+            $this->status = $status;
+            $this->id_admin = $adminId;
+        }
+
+        return $reviewed;
+    }
 }

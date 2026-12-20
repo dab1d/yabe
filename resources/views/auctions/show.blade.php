@@ -90,6 +90,23 @@
                         <p>Minimum bid: {{ number_format($auction->minimumBid(), 2) }}€ · Your balance: {{ number_format((float) Auth::user()->authenticatedUser->credit_balance, 2) }}€</p>
                         <button type="submit" class="btn">Place bid</button>
                     </form>
+
+                    <form method="POST" action="{{ route('auctions.auto-bid.update', $auction) }}" class="form mt-6" data-disable-on-submit>
+                        @csrf
+                        @method('PUT')
+                        <x-input name="max_amount" label="Auto-bid maximum (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" :value="$autoBid?->max_amount" hint="We bid for you, only what is needed to lead, and never above this amount." required />
+                        @if ($autoBid)
+                            <p>Your max: {{ number_format((float) $autoBid->max_amount, 2) }}€</p>
+                        @endif
+                        <button type="submit" class="btn-secondary">{{ $autoBid ? 'Update auto-bid' : 'Set auto-bid' }}</button>
+                    </form>
+                    @if ($autoBid)
+                        <form method="POST" action="{{ route('auctions.auto-bid.destroy', $auction) }}" class="mt-2">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn-danger">Remove auto-bid</button>
+                        </form>
+                    @endif
                 @endcan
             @endif
         </div>

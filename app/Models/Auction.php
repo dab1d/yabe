@@ -152,6 +152,11 @@ class Auction extends Model
         return $this->hasMany(Bid::class, 'id_auction');
     }
 
+    public function autoBids(): HasMany
+    {
+        return $this->hasMany(AutoBid::class, 'id_auction');
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class, 'id_auction');

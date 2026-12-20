@@ -6,6 +6,7 @@ use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Category;
 use App\Models\User;
+use App\Services\AutoBidService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +45,7 @@ class AuctionController extends Controller
             'auction' => $auction,
             'sellerRating' => $auction->owner->reviewStats()['rating'],
             'bids' => $this->bidsFor($auction),
+            'autoBid' => Auth::user()?->autoBids()->where('id_auction', $auction->id)->first(),
         ]);
     }
 
@@ -73,7 +75,7 @@ class AuctionController extends Controller
     }
 
     // US41: the bid triggers (BR01, BR04, BR07) do the other checks
-    public function bid(Request $request, Auction $auction): RedirectResponse
+    public function bid(Request $request, Auction $auction, AutoBidService $autoBids): RedirectResponse
     {
         $this->ensurePublic($auction);
 
@@ -84,7 +86,7 @@ class AuctionController extends Controller
         $show = redirect()->route('auctions.show', $auction);
 
         try {
-            $bid = $auction->bids()->create(['amount' => $data['amount'], 'id_bidder' => Auth::id()]);
+            $autoBids->bid($auction, Auth::id(), $data['amount']);
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e);
             if ($error === null) {
@@ -93,8 +95,6 @@ class AuctionController extends Controller
 
             return $show->withErrors(['amount' => $error]);
         }
-
-        $bid->notifyRecipients();
 
         return $show->withSuccess('Your bid was placed!');
     }

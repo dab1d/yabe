@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\AutoBidController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
@@ -110,6 +111,13 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         ->middleware('can:bid,auction')
         ->whereNumber('auction')
         ->name('auctions.bid');
+    Route::put('/auctions/{auction}/auto-bid', [AutoBidController::class, 'update'])   // R304
+        ->middleware('can:bid,auction')
+        ->whereNumber('auction')
+        ->name('auctions.auto-bid.update');
+    Route::delete('/auctions/{auction}/auto-bid', [AutoBidController::class, 'destroy'])   // R305
+        ->whereNumber('auction')
+        ->name('auctions.auto-bid.destroy');
     Route::post('/auctions/{auction}/follow', [AuctionController::class, 'follow'])
         ->middleware('can:follow,auction')
         ->whereNumber('auction')

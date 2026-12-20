@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-// Only the table mapping; the auto-bidding feature itself is US47.
 class AutoBid extends Model
 {
+    use HasFactory;
+
     protected $table = 'auto_bid';
 
     public $timestamps = false;
@@ -17,5 +19,10 @@ class AutoBid extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function auction(): BelongsTo
+    {
+        return $this->belongsTo(Auction::class, 'id_auction');
     }
 }

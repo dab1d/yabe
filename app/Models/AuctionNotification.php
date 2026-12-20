@@ -14,4 +14,6 @@ class AuctionNotification extends Model
     public $incrementing = false;
 
     public $timestamps = false;
+
+    protected $fillable = ['id_notification', 'id_auction'];
 }

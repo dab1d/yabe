@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -152,6 +153,12 @@ class Auction extends Model
         return $this->hasMany(Bid::class, 'id_auction');
     }
 
+    // Each user once, no matter how many bids they placed.
+    public function bidders(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'bid', 'id_auction', 'id_bidder')->distinct();
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class, 'id_auction');
@@ -185,6 +192,48 @@ class Auction extends Model
             ->where('status', 'active')
             ->whereRaw('end_date <= CURRENT_TIMESTAMP')
             ->update(['status' => 'ended']);
+    }
+
+    // US49: getting close to the end changes no row, so no trigger can create these; the scheduler does.
+    public static function notifyEnding(): int
+    {
+        $created = 0;
+
+        static::active()
+            ->where('end_date', '<=', now()->addHours(config('auctions.ending_notice_hours')))
+            ->with([
+                'owner',
+                'bidders',
+                'notifications' => fn ($query) => $query->where('notification.type', 'auctionEnding'),
+            ])
+            ->eachById(function (self $auction) use (&$created): void {
+                $created += $auction->notifyEndingRecipients();
+            });
+
+        return $created;
+    }
+
+    // Same recipients as notification_recipients() in schema.sql, minus the ones already notified.
+    private function notifyEndingRecipients(): int
+    {
+        $recipients = $this->bidders->merge([$this->owner])
+            ->where('is_blocked', false)
+            ->whereNotIn('id', $this->notifications->pluck('id_user'));
+
+        // both rows in one transaction: the generalization trigger checks at commit
+        $recipients->each(fn (User $user) => $this->getConnection()->transaction(function () use ($user): void {
+            $notification = Notification::create([
+                'message' => ($user->id === $this->id_owner ? 'Your' : 'The')." auction {$this->title} is ending soon.",
+                'type' => 'auctionEnding',
+                'id_user' => $user->id,
+            ]);
+            AuctionNotification::create([
+                'id_notification' => $notification->id,
+                'id_auction' => $this->id,
+            ]);
+        }));
+
+        return $recipients->count();
     }
 
     public function stop(): bool

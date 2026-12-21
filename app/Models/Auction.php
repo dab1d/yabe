@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\AuctionEndedNotification;
+use App\Events\AuctionEndingNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class Auction extends Model
 {
@@ -27,6 +29,9 @@ class Auction extends Model
 
     // Draft and stopped auctions are never shown to the public.
     public const PUBLIC_STATUSES = ['active', 'ended'];
+
+    // US49: how many hours before its end an auction counts as ending soon.
+    public const ENDING_NOTICE_HOURS = 2;
 
     // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
     private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
@@ -220,6 +225,32 @@ class Auction extends Model
             ->each(fn ($userId) => rescue(fn () => AuctionEndedNotification::dispatch((int) $userId)));
 
         return $closed;
+    }
+
+    // US49: getting close to the end changes no row, so no trigger can create these;
+    // the scheduler calls notify_auction_ending() in schema.sql and pushes them like Bid::notifyRecipients().
+    public static function notifyEnding(): int
+    {
+        $created = 0;
+
+        static::active()
+            ->where('end_date', '<=', now()->addHours(self::ENDING_NOTICE_HOURS))
+            ->eachById(function (self $auction) use (&$created): void {
+                $recipients = $auction->getConnection()
+                    ->select('SELECT id_user FROM notify_auction_ending(CAST(? AS INTEGER))', [$auction->id]);
+
+                foreach ($recipients as $recipient) {
+                    try {
+                        AuctionEndingNotification::dispatch((int) $recipient->id_user);
+                    } catch (Throwable $e) {
+                        report($e);
+                    }
+                }
+
+                $created += count($recipients);
+            });
+
+        return $created;
     }
 
     public function stop(): bool

@@ -5,6 +5,13 @@
     <article class="flex flex-col items-center gap-2">
         <x-auction-tile :id="$auction->id" :title="$auction->title" :color="$color" :image="$auction->coverImageUrl()" class="size-40" />
         <h3 class="text-sm">{{ $auction->title }}</h3>
+        @if ($auction->status !== 'active')
+            <span @class(['rounded-md px-2 py-1 text-xs font-medium uppercase tracking-wide', match ($auction->status) {
+                'ended' => 'bg-accent-3/40',
+                'stopped' => 'bg-accent-2/40',
+                default => 'border border-neutral-300',
+            }])>{{ ucfirst($auction->status) }}</span>
+        @endif
         <p class="text-xs text-neutral-600">{{ number_format($auction->currentPrice(), 2) }}€ · {{ $auction->end_date->diffForHumans() }}</p>
         {{-- US13: reference code that can be searched directly --}}
         <p class="text-xs text-neutral-500">

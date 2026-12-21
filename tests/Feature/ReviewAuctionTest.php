@@ -138,7 +138,9 @@ class ReviewAuctionTest extends TestCase
             ->get(route('auctions.show', 8))
             ->assertOk()
             ->assertSee('Rate this seller')
-            ->assertSee(route('auctions.reviews.store', 8));
+            ->assertSee(route('auctions.reviews.store', 8))
+            ->assertSee('placeholder="1 to 5"', false)
+            ->assertSee('placeholder="Share your feedback"', false);
 
         $this->actingAs(User::findOrFail(6))
             ->get(route('auctions.show', 8))

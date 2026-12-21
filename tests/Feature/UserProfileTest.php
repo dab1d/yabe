@@ -25,6 +25,18 @@ class UserProfileTest extends TestCase
         ])->assertRedirect('/login');
     }
 
+    public function test_profile_forms_show_password_placeholders(): void
+    {
+        $user = User::findOrFail(3);
+
+        $this->actingAs($user)
+            ->get(route('users.edit', $user))
+            ->assertOk()
+            ->assertSee('placeholder="Enter your current password"', false)
+            ->assertSee('placeholder="At least 8 characters"', false)
+            ->assertSee('placeholder="Enter your new password again"', false);
+    }
+
     public function test_another_user_cannot_edit_profile(): void
     {
         $owner = User::findOrFail(3);

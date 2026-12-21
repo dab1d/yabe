@@ -94,6 +94,7 @@ class AuctionBidTest extends TestCase
             ->get(route('auctions.show', $this->auction))
             ->assertOk()
             ->assertSee('name="amount"', false)
+            ->assertSee('placeholder="e.g. 100.00"', false)
             ->assertSee('id="amount-hint"', false)
             ->assertSee('Enter a bid of at least €100.00.');
     }

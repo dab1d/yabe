@@ -16,7 +16,9 @@ class SearchFiltersTest extends TestCase
             ->assertSee('name="category"', false)
             ->assertSee('name="condition"', false)
             ->assertSee('name="min_price"', false)
+            ->assertSee('placeholder="e.g. 10.00"', false)
             ->assertSee('name="max_price"', false)
+            ->assertSee('placeholder="e.g. 100.00"', false)
             ->assertSee('name="status"', false)
             ->assertSee('Clear filters')
             ->assertSee('Seiko Presage Automatic');

@@ -21,7 +21,7 @@ class AdminReportController extends Controller
         $status = $validator->valid()['status'] ?? 'pending';
 
         $reports = Report::query()
-            ->with(['author', 'auction'])
+            ->with(['author', 'auction.owner'])
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->orderByDesc('report_date')
             ->orderByDesc('id')

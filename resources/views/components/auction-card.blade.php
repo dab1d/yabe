@@ -12,7 +12,7 @@
                 default => 'border border-neutral-300',
             }])>{{ ucfirst($auction->status) }}</span>
         @endif
-        <p class="text-xs text-neutral-600">{{ number_format($auction->currentPrice(), 2) }}€ · {{ $auction->end_date->diffForHumans() }}</p>
+        <p class="text-xs text-neutral-600">{{ number_format($auction->currentPrice(), 2) }}€@if ($timeLeft = $auction->timeLeftLabel()) · {{ $timeLeft }}@endif</p>
         {{-- US13: reference code that can be searched directly --}}
         <p class="text-xs text-neutral-500">
             #{{ $auction->id }}

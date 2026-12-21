@@ -172,6 +172,11 @@ class Auction extends Model
         return $this->hasMany(Bid::class, 'id_auction');
     }
 
+    public function autoBids(): HasMany
+    {
+        return $this->hasMany(AutoBid::class, 'id_auction');
+    }
+
     // US42: the members who follow this auction
     public function followers(): BelongsToMany
     {

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Auction;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -46,5 +48,20 @@ class DeleteAuctionTest extends TestCase
 
         $this->assertDatabaseHas('auction', ['id' => 1]);
         $this->assertDatabaseHas('bid', ['id_auction' => 1]);
+    }
+
+    // TRAN08: reports used to block the delete with a foreign key error (500)
+    public function test_reported_auction_without_bids_can_be_deleted(): void
+    {
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create(['id_owner' => $owner->id]);
+        $report = Report::query()->create(['reason' => 'Looks fake.', 'id_author' => 4, 'id_auction' => $auction->id]);
+
+        $this->actingAs($owner)
+            ->delete(route('auctions.destroy', $auction))
+            ->assertRedirect(route('home'));
+
+        $this->assertDatabaseMissing('auction', ['id' => $auction->id]);
+        $this->assertDatabaseMissing('report', ['id' => $report->id]);
     }
 }

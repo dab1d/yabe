@@ -69,14 +69,10 @@ class Auction extends Model
             ->whereRaw('auction.end_date > CURRENT_TIMESTAMP');
     }
 
-    public function timeLeftLabel(): string
+    public function timeLeftLabel(): ?string
     {
-        if ($this->status === 'stopped') {
-            return 'Stopped';
-        }
-
-        if ($this->status === 'draft') {
-            return 'Draft';
+        if (in_array($this->status, ['stopped', 'draft'], true)) {
+            return null;
         }
 
         if ($this->status === 'ended' || $this->end_date->isPast()) {

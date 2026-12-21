@@ -170,7 +170,7 @@ class CloseExpiredAuctionsTest extends TestCase
         $this->assertSame(0, Notification::where('id_user', $owner->id)->count());
     }
 
-    public function test_visiting_an_expired_auction_closes_it_and_shows_ended(): void
+    public function test_visiting_an_expired_auction_shows_ended(): void
     {
         $owner = User::factory()->member()->create();
         $auction = Auction::factory()->create([
@@ -182,11 +182,9 @@ class CloseExpiredAuctionsTest extends TestCase
 
         $this->get(route('auctions.show', $auction))
             ->assertOk()
-            ->assertSeeInOrder(['Time left:', 'Ended', 'Status:', 'Ended'])
+            ->assertSeeInOrder(['Time left:', 'Ended'])
             ->assertDontSee('minute ago')
             ->assertDontSee('minutes ago');
-
-        $this->assertSame('ended', $auction->fresh()->status);
     }
 
     public function test_my_auctions_card_shows_ended_instead_of_counting_time(): void

@@ -16,7 +16,6 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
-use App\Http\Middleware\EnsureUserNotBlocked;
 use Illuminate\Support\Facades\Route;
 
 // Public pages
@@ -61,7 +60,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated actions
-Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
         ->middleware('can:markAsRead,notification')

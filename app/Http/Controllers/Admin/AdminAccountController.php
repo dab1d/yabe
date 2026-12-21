@@ -169,8 +169,11 @@ class AdminAccountController extends Controller
     {
         DB::transaction(function () use ($user): void {
             $target = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            // race defense: the policy ran before the transaction, so a concurrent demote may have won
             abort_unless($target->isAdmin(), 404);
 
+            // report.id_admin references admin(id_user) without ON DELETE: keep the reports, clear the reviewer
+            // (product rule: id_admin becomes NULL when the admin who resolved it is demoted)
             Report::query()->where('id_admin', $target->id)->update(['id_admin' => null]);
 
             Admin::query()->whereKey($target->id)->delete();

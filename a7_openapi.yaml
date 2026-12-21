@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   title: yabe² Web Resources
   version: '1.0'
-  description: Web resources implemented in the yabe² vertical prototype on the main branch.
+  description: Web resources implemented in the yabe² product (main branch).
 servers:
   - url: http://lbaw26162.lbaw.fe.up.pt
     description: Production server
@@ -10,9 +10,11 @@ tags:
   - name: 'M01: Authentication and Profiles'
     description: Registration, authentication, logout, and profile access and editing.
   - name: 'M02: Auctions'
-    description: Auction browsing, search, creation, and deletion.
+    description: Auction browsing, search, creation, editing, status, deletion and following.
   - name: 'M03: Bidding History'
-    description: Read-only access to the bidding history of an auction.
+    description: Placing bids, the bidding history of auctions and users, and the credit balance.
+  - name: 'M04: Reviews, Reports and Notifications'
+    description: Seller reviews, auction reports and the notifications of each user.
   - name: 'M05: User Administration and Static Pages'
     description: Platform administration, including creating administrator accounts.
 paths:
@@ -158,6 +160,39 @@ paths:
               schema:
                 type: string
   /users/{user}:
+    delete:
+      operationId: R115
+      summary: Delete own account
+      description: 'Deletes the account of the authenticated member by anonymizing it (BR.011); the password is required when the account has one, and it is refused while the member owns active auctions or leads one. Permission: OWN. User stories: US04.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                delete_password:
+                  type: string
+      responses:
+        '302':
+          description: Logs out and redirects to the home page, or back with an error. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner or is an administrator.
     get:
       operationId: R106
       summary: User profile
@@ -397,6 +432,15 @@ paths:
         '403':
           description: The user is not allowed to sell.
   /auctions:
+    get:
+      operationId: R216
+      summary: Active auctions
+      description: 'Lists every active auction, ending soonest first. Permission: PUB. User stories: US35.'
+      tags:
+        - 'M02: Auctions'
+      responses:
+        '200':
+          description: Auctions page.
     post:
       operationId: R204
       summary: Create an auction
@@ -543,6 +587,33 @@ paths:
         '403':
           description: The user is not an administrator.
   /admin/users:
+    get:
+      operationId: R501
+      summary: Search accounts
+      description: 'Lists accounts, optionally filtered by name or e-mail. Permission: ADM. User stories: US17.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Text to search in the name or e-mail.
+          schema:
+            type: string
+            maxLength: 250
+      responses:
+        '200':
+          description: User list page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
     post:
       operationId: R504
       summary: Create an admin account
@@ -695,6 +766,773 @@ paths:
           description: The user is not an administrator.
         '404':
           description: Report not found.
+  /forgot-password:
+    get:
+      operationId: R109
+      summary: Forgot password form
+      description: 'Shows the form to request a password reset link. Permission: PUB. User stories: US12.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      responses:
+        '200':
+          description: Forgot password page.
+    post:
+      operationId: R110
+      summary: Send password reset link
+      description: 'Sends a reset link by e-mail when the address has an account; the answer is the same either way, so it does not reveal which e-mails are registered. Permission: PUB. User stories: US12.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+                - email
+      responses:
+        '302':
+          description: Redirects back with a status message, or with validation errors.
+          headers:
+            Location:
+              schema:
+                type: string
+  /reset-password/{token}:
+    get:
+      operationId: R111
+      summary: Reset password form
+      description: 'Shows the form to choose a new password with the token from the e-mail. Permission: PUB. User stories: US12.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      parameters:
+        - name: token
+          in: path
+          required: true
+          description: Password reset token sent by e-mail.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reset password page.
+  /reset-password:
+    post:
+      operationId: R112
+      summary: Reset password
+      description: 'Sets a new password when the token is valid and not expired. Permission: PUB. User stories: US12.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 4
+                password_confirmation:
+                  type: string
+              required:
+                - token
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: Redirects to the login form on success, or back with an error when the token is invalid or expired.
+          headers:
+            Location:
+              schema:
+                type: string
+  /users/{user}/password:
+    put:
+      operationId: R116
+      summary: Change password
+      description: 'Changes the password of the authenticated user; the current password is required when the account has one (Google-only accounts set their first password). Permission: OWN. User stories: US05.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                current_password:
+                  type: string
+                password:
+                  type: string
+                  minLength: 4
+                password_confirmation:
+                  type: string
+              required:
+                - password
+                - password_confirmation
+      responses:
+        '302':
+          description: Redirects back with a success message or validation errors. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner of the account.
+  /users/{user}/avatar:
+    post:
+      operationId: R117
+      summary: Upload profile picture
+      description: 'Uploads or replaces the profile picture (JPG, PNG or WebP, up to 2 MB). Permission: OWN. User stories: US06, US07.'
+      tags:
+        - 'M01: Authentication and Profiles'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                profile_picture:
+                  type: string
+                  format: binary
+              required:
+                - profile_picture
+      responses:
+        '302':
+          description: Redirects to the profile with a success message, or back with validation errors. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner of the account.
+  /auctions/{auction}/follow:
+    post:
+      operationId: R209
+      summary: Follow auction
+      description: 'Adds a public auction to the followed auctions of the user. Permission: USR, except the auction owner. User stories: US42.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back to the auction. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user owns the auction or is an administrator.
+        '404':
+          description: Auction not found or not publicly visible.
+    delete:
+      operationId: R210
+      summary: Unfollow auction
+      description: 'Removes the auction from the followed auctions of the user. Permission: USR. User stories: US42.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user does not follow the auction.
+  /users/{user}/followed-auctions:
+    get:
+      operationId: R211
+      summary: Followed auctions
+      description: 'Lists the auctions the user follows. Permission: OWN. User stories: US43.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Followed auctions page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner of the account.
+  /auctions/{auction}/reports:
+    post:
+      operationId: R213
+      summary: Report auction
+      description: 'Reports a public auction to the administrators; a user can have only one pending report per auction. Permission: USR, except the auction owner. User stories: US46.'
+      tags:
+        - 'M04: Reviews, Reports and Notifications'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 2000
+              required:
+                - reason
+      responses:
+        '302':
+          description: Redirects back with a success message, or with an error when the reason is invalid or a report is already pending. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user owns the auction or is an administrator.
+  /auctions/{auction}/reviews:
+    post:
+      operationId: R214
+      summary: Rate seller
+      description: 'Reviews the seller of an ended auction the user bid on; one review per user and auction (BR02, BR03). Permission: USR. User stories: US55.'
+      tags:
+        - 'M04: Reviews, Reports and Notifications'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+              required:
+                - rating
+      responses:
+        '302':
+          description: Redirects back with a success message, or with an error when the review is not allowed or already exists. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user cannot review this auction.
+  /advanced-search:
+    get:
+      operationId: R215
+      summary: Advanced search
+      description: 'Full-text search combined with category, condition, price range and status filters; invalid filters are ignored and reported. Permission: PUB. User stories: US15, US16.'
+      tags:
+        - 'M02: Auctions'
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Keywords, exact title, or reference code (#ID).
+          schema:
+            type: string
+            maxLength: 255
+        - name: category
+          in: query
+          required: false
+          description: Category identifier.
+          schema:
+            type: integer
+        - name: condition
+          in: query
+          required: false
+          description: Item condition.
+          schema:
+            type: string
+            enum: [new, used, refurbished]
+        - name: min_price
+          in: query
+          required: false
+          description: Minimum current price.
+          schema:
+            type: number
+            minimum: 0
+        - name: max_price
+          in: query
+          required: false
+          description: Maximum current price (at least min_price).
+          schema:
+            type: number
+            minimum: 0
+        - name: status
+          in: query
+          required: false
+          description: Auction status (default active).
+          schema:
+            type: string
+            enum: [active, ended]
+      responses:
+        '200':
+          description: Search page with the matching auctions.
+  /users/{user}/bids:
+    get:
+      operationId: R303
+      summary: My bidding history
+      description: 'Lists every bid the user placed, with the auction and its status. Permission: OWN (members only). User stories: US44.'
+      tags:
+        - 'M03: Bidding History'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Bidding history page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner or is an administrator.
+  /users/{user}/credit:
+    get:
+      operationId: R306
+      summary: Credit page
+      description: 'Shows the credit balance and the deposit form. Permission: OWN (members only). User stories: US45.'
+      tags:
+        - 'M03: Bidding History'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Credit page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner or is an administrator.
+  /users/{user}/deposits:
+    post:
+      operationId: R307
+      summary: Add credit
+      description: 'Adds credit to the account (BR07). Permission: OWN (members only). User stories: US45.'
+      tags:
+        - 'M03: Bidding History'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  minimum: 0.01
+                  maximum: 9999999999.99
+              required:
+                - amount
+      responses:
+        '302':
+          description: Redirects with a success message, or back with an error when the amount is invalid or the balance would exceed the maximum. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner or is an administrator.
+  /users/{user}/notifications:
+    get:
+      operationId: R401
+      summary: Notifications
+      description: 'Lists the user''s notifications, newest first. With Accept: application/json it returns the unread count and the rendered list, used for real-time updates (preview=1 keeps only the latest ones). Permission: OWN. User stories: US32, US34, US48-US53.'
+      tags:
+        - 'M04: Reviews, Reports and Notifications'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+        - name: preview
+          in: query
+          required: false
+          description: Only the latest notifications (JSON requests).
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Notifications page, or JSON with the fields unread (integer) and html (string).
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not the owner of the account.
+  /notifications/{notification}/read:
+    patch:
+      operationId: R402
+      summary: Mark notification as read
+      description: 'Marks one notification as read. Permission: OWN. User stories: US33.'
+      tags:
+        - 'M04: Reviews, Reports and Notifications'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: notification
+          in: path
+          required: true
+          description: Notification identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The notification belongs to another user.
+  /admin:
+    get:
+      operationId: R517
+      summary: Admin area
+      description: 'Entry page of the administration area, with links to users, auctions and reports. Permission: ADM.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Admin area page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
+  /admin/users/{user}:
+    get:
+      operationId: R502
+      summary: Account details
+      description: 'Shows the details and recent activity of any account. Permission: ADM. User stories: US18.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Account details page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
+        '404':
+          description: Account not found.
+    put:
+      operationId: R506
+      summary: Edit account
+      description: 'Updates a member''s name and e-mail; other administrators and deleted accounts cannot be edited. Permission: ADM. User stories: US20.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 250
+                email:
+                  type: string
+                  format: email
+                  maxLength: 250
+              required:
+                - name
+                - email
+      responses:
+        '302':
+          description: Redirects to the account details with a success message, or back with validation errors. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator, or the account is an administrator or deleted.
+    delete:
+      operationId: R509
+      summary: Delete account
+      description: 'Deletes a member account by anonymizing it (BR.011); refused while the member owns active auctions or leads one. Permission: ADM. User stories: US23.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects to the user list with a success message or an error. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator, or the account cannot be deleted.
+  /admin/users/{user}/edit:
+    get:
+      operationId: R505
+      summary: Edit account form
+      description: 'Shows the form to edit a member''s name and e-mail. Permission: ADM. User stories: US20.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Edit account page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator, or the account is an administrator or deleted.
+  /admin/users/{user}/block:
+    post:
+      operationId: R507
+      summary: Block account
+      description: 'Blocks an account; its open sessions end on the next request. Permission: ADM. User stories: US21.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back with a success message, or with an error when the account is already blocked or is the current admin. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
+    delete:
+      operationId: R508
+      summary: Unblock account
+      description: 'Unblocks a blocked account that was not deleted. Permission: ADM. User stories: US22.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects to the profile with a success message or an error. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
+  /admin/auctions/{auction}/stop:
+    post:
+      operationId: R513
+      summary: Stop auction
+      description: 'Stops an active auction and notifies its owner and bidders. Permission: ADM. User stories: US60.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back with a success message, or with an error when the auction is not active. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator.
+  /about:
+    get:
+      operationId: R601
+      summary: About us
+      description: 'Static page about the platform. Permission: PUB. User stories: US29.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      responses:
+        '200':
+          description: About page.
+  /features:
+    get:
+      operationId: R602
+      summary: Main features
+      description: 'Static page with the main features. Permission: PUB. User stories: US30.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      responses:
+        '200':
+          description: Main features page.
+  /contacts:
+    get:
+      operationId: R603
+      summary: Contacts
+      description: 'Static page with the contact information. Permission: PUB. User stories: US31.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      responses:
+        '200':
+          description: Contacts page.
 components:
   schemas:
     AuctionForm:

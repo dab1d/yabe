@@ -15,6 +15,12 @@
 
         <title>@yield('title', config('app.name', 'Laravel'))</title>
 
+        {{-- Open Graph: the title and summary shown when a page is shared --}}
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="yabe²">
+        <meta property="og:title" content="@yield('title', config('app.name', 'Laravel'))">
+        <meta property="og:description" content="Online auctions: browse, bid in real time and sell your items on yabe².">
+
         <!-- Styles -->
         {{-- Tailwind: gerado com `npm run build` (Tailwind CLI) a partir de resources/css/app.css --}}
         <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -26,6 +32,7 @@
         @stack('scripts')
     </head>
     <body class="flex min-h-screen flex-col">
+        <a href="#content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
         <header class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-sm">
             <a href="{{ route('home') }}" class="font-serif text-xl">yabe²</a>
             <nav class="flex flex-wrap gap-x-6 gap-y-2 [&_a]:hover:underline">

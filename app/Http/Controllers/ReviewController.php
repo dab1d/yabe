@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 
 class ReviewController extends Controller
 {
+    // US55: the check_review trigger enforces BR02/BR03; the unique key (23505) and the bidder FK (23503) become form errors
     public function store(Request $request, Auction $auction): RedirectResponse
     {
         $data = $request->validate([

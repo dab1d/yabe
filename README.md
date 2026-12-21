@@ -48,7 +48,7 @@ Tests run against the isolated database `lbaw26162_test` (the suite refuses any 
 
 ```bash
 docker exec lbaw26162-postgres-1 psql -U postgres -d postgres -c "CREATE DATABASE lbaw26162_test;"
-DB_CONNECTION=pgsql DB_DATABASE=lbaw26162_test php artisan test
+php artisan test   # phpunit.xml points it to lbaw26162_test
 ```
 
 ## Production image

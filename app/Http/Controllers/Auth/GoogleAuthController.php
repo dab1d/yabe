@@ -21,6 +21,7 @@ class GoogleAuthController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
+    // US10 / US11: a known Google identity signs in; a new one becomes a member (if its e-mail is free and verified)
     public function callback(Request $request): RedirectResponse
     {
         try {
@@ -56,6 +57,7 @@ class GoogleAuthController extends Controller
                 : 'You have logged in successfully!');
     }
 
+    // Same rules as the sign-up form (unique e-mail); the account has no password, and Google must have verified the e-mail
     private function createGoogleMember(SocialiteUser $googleUser, string $googleId): ?User
     {
         $attributes = [

@@ -97,6 +97,8 @@
                 @if (session('success'))
                     <p class="success" role="status">{{ session('success') }}</p>
                 @endif
+                {{-- Filled by app.js when a background update (bids, notifications) fails --}}
+                <p id="ajax-error" class="error" aria-live="assertive" hidden></p>
 
                 @yield('content')
             </section>

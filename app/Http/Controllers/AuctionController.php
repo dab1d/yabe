@@ -37,6 +37,7 @@ class AuctionController extends Controller
 
     public function show(Auction $auction): View
     {
+        $auction->refresh();
         $this->ensurePublic($auction);
         $auction->loadMissing(['item.category', 'item.images', 'owner', 'highestBid.bidder']);
 

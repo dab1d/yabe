@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Events\AuctionStoppedNotification;
+use App\Models\Auction;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class AdminReportTest extends TestCase
@@ -144,5 +147,70 @@ class AdminReportTest extends TestCase
             ->assertOk()
             ->assertSee('role="alert"', false)
             ->assertSee($pending->reason);
+    }
+
+    public function test_pending_report_offers_stop_and_block_actions(): void
+    {
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create(['id_owner' => $owner->id]);
+        $this->reportOn($auction);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertSee(route('admin.auctions.stop', $auction))
+            ->assertSee(route('admin.users.block', $owner))
+            ->assertSee(route('users.show', $owner));
+    }
+
+    public function test_admin_stops_the_reported_auction_and_returns_to_reports(): void
+    {
+        Event::fake([AuctionStoppedNotification::class]);
+        $auction = Auction::factory()->create();
+        $this->reportOn($auction);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->from(route('admin.reports.index'))
+            ->post(route('admin.auctions.stop', $auction))
+            ->assertRedirect(route('admin.reports.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('stopped', $auction->fresh()->status);
+    }
+
+    public function test_admin_blocks_the_seller_and_returns_to_reports(): void
+    {
+        $owner = User::factory()->member()->create();
+        $this->reportOn(Auction::factory()->create(['id_owner' => $owner->id]));
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->from(route('admin.reports.index'))
+            ->post(route('admin.users.block', $owner))
+            ->assertRedirect(route('admin.reports.index'))
+            ->assertSessionHas('success');
+
+        $this->assertTrue($owner->fresh()->is_blocked);
+    }
+
+    public function test_actions_are_hidden_for_a_stopped_auction_and_a_blocked_seller(): void
+    {
+        $owner = User::factory()->member()->create(['is_blocked' => true]);
+        $auction = Auction::factory()->create(['id_owner' => $owner->id, 'status' => 'stopped']);
+        $this->reportOn($auction);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertDontSee(route('admin.auctions.stop', $auction))
+            ->assertDontSee(route('admin.users.block', $owner));
+    }
+
+    private function reportOn(Auction $auction): Report
+    {
+        return Report::query()->create([
+            'reason' => 'Reported for review.',
+            'id_author' => 4,
+            'id_auction' => $auction->id,
+        ]);
     }
 }

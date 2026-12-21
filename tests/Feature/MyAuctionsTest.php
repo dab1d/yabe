@@ -30,7 +30,9 @@ class MyAuctionsTest extends TestCase
             ->get(route('auctions.myAuctions', ['user' => 7]))
             ->assertOk()
             ->assertSee('Box of Jazz Vinyl LPs')
-            ->assertSee('Teak Coffee Table');
+            ->assertSee('Teak Coffee Table')
+            ->assertSee('Draft')
+            ->assertSee('Stopped');
     }
 
     public function test_user_without_auctions_sees_empty_message(): void

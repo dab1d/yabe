@@ -52,6 +52,11 @@
                                 By {{ $report->author?->name ?? 'Unknown user' }} &middot;
                                 {{ $report->report_date->toFormattedDateString() }}
                             </p>
+                            @if ($report->auction->owner)
+                                <p class="text-sm text-neutral-600">
+                                    Seller: <a class="underline" href="{{ route('users.show', $report->auction->owner) }}">{{ $report->auction->owner->name }}</a>
+                                </p>
+                            @endif
                         </div>
                         <span @class(['rounded-md px-3 py-1 text-sm', $report->status === 'pending' ? 'bg-accent-2/40' : 'bg-neutral-100'])>
                             {{ ucfirst($report->status) }}
@@ -71,6 +76,21 @@
                                 @method('PATCH')
                                 <button type="submit" class="rounded border border-neutral-300 px-4 py-2">Dismiss report</button>
                             </form>
+                            {{-- US60 / US21: act on the reported auction or its seller, then resolve the report --}}
+                            @if ($report->auction->status === 'active')
+                                <form method="POST" action="{{ route('admin.auctions.stop', $report->auction) }}" onsubmit="return confirm('Stop this auction? This action cannot be undone.')">
+                                    @csrf
+                                    <button type="submit" class="btn-danger">Stop auction</button>
+                                </form>
+                            @endif
+                            @if ($report->auction->owner && ! $report->auction->owner->is_blocked)
+                                @can('block', $report->auction->owner)
+                                    <form method="POST" action="{{ route('admin.users.block', $report->auction->owner) }}" onsubmit="return confirm('Block this seller?')">
+                                        @csrf
+                                        <button type="submit" class="btn-danger">Block seller</button>
+                                    </form>
+                                @endcan
+                            @endif
                         </div>
                     @endif
                 </article>

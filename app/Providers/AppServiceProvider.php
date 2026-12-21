@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function ($view) {
             $view->with('unreadNotifications', Auth::check()
-                ? Auth::user()->notifications()->where('is_read', false)->count()
+                ? Auth::user()->notifications()->notSnoozed()->where('is_read', false)->count()
                 : 0);
         });
     }

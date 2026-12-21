@@ -11,4 +11,10 @@ class NotificationPolicy
     {
         return $authenticatedUser->id === $notification->id_user;
     }
+
+    // US63: only the owner snoozes their notifications
+    public function snooze(User $authenticatedUser, Notification $notification): bool
+    {
+        return $authenticatedUser->id === $notification->id_user;
+    }
 }

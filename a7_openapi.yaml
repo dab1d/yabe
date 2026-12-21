@@ -1512,6 +1512,78 @@ paths:
                 type: string
         '403':
           description: The notification belongs to another user.
+  /notifications/{notification}/snooze:
+    patch:
+      operationId: R403
+      summary: Snooze notification type
+      description: 'Hides every notification of the same type as this one (list, badge and profile) for the chosen time; notifications of that type that arrive meanwhile are hidden too (BR13). Permission: OWN. User stories: US63.'
+      tags:
+        - 'M04: Reviews, Reports and Notifications'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: notification
+          in: path
+          required: true
+          description: Notification identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - hours
+              properties:
+                hours:
+                  type: integer
+                  enum: [1, 24, 168]
+                  description: How long the type stays snoozed (1 hour, 1 day or 1 week).
+      responses:
+        '302':
+          description: Redirects back (falling back to the notifications list), with a validation error when the duration is invalid. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The notification belongs to another user.
+  /users/{user}/notifications/snoozes/{type}:
+    delete:
+      operationId: R404
+      summary: Show a snoozed notification type again
+      description: 'Ends the snooze of one notification type, so its notifications appear again. Permission: OWN. User stories: US63.'
+      tags:
+        - 'M04: Reviews, Reports and Notifications'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: User identifier.
+          schema:
+            type: integer
+        - name: type
+          in: path
+          required: true
+          description: Notification type.
+          schema:
+            type: string
+            enum: [newBid, auctionEnding, auctionEnded, auctionStopped, auctionWon, followedDeleted]
+      responses:
+        '302':
+          description: Redirects back (falling back to the notifications list). Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The account belongs to another user.
+        '404':
+          description: Unknown notification type.
   /admin:
     get:
       operationId: R517

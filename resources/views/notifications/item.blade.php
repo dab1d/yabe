@@ -25,6 +25,18 @@
                     <button class="btn-secondary" type="submit">Mark as read</button>
                 </form>
             @endunless
+            {{-- US63: hides every notification of this type for a while --}}
+            <form method="POST" action="{{ route('notifications.snooze', $notification) }}" class="flex items-center gap-2">
+                @csrf
+                @method('PATCH')
+                <label for="snooze-{{ $notification->id }}">Snooze "{{ $notification->label() }}" for</label>
+                <select id="snooze-{{ $notification->id }}" name="hours" required>
+                    @foreach (\App\Models\Notification::SNOOZE_OPTIONS as $hours => $text)
+                        <option value="{{ $hours }}">{{ $text }}</option>
+                    @endforeach
+                </select>
+                <button class="btn-secondary" type="submit">Snooze</button>
+            </form>
         </footer>
     </article>
 </li>

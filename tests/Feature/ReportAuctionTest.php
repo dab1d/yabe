@@ -117,7 +117,8 @@ class ReportAuctionTest extends TestCase
         $this->actingAs(User::findOrFail(4))
             ->get(route('auctions.show', 1))
             ->assertSee('Report this auction')
-            ->assertSee(route('auctions.report', 1));
+            ->assertSee(route('auctions.report', 1))
+            ->assertSee('placeholder="Explain why this auction should be reviewed"', false);
 
         // the owner and admins cannot report
         $this->actingAs(User::findOrFail(3))

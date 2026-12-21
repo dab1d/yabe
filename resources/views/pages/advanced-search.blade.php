@@ -49,13 +49,13 @@
 
                 <label class="flex flex-col gap-1">
                     Min price (€)
-                    <input type="number" name="min_price" min="0" step="0.01" value="{{ $filters['min_price'] ?? '' }}"
+                    <input type="number" name="min_price" min="0" step="0.01" value="{{ $filters['min_price'] ?? '' }}" placeholder="e.g. 10.00"
                            class="w-28 rounded border border-neutral-300 px-3 py-2">
                 </label>
 
                 <label class="flex flex-col gap-1">
                     Max price (€)
-                    <input type="number" name="max_price" min="0" step="0.01" value="{{ $filters['max_price'] ?? '' }}"
+                    <input type="number" name="max_price" min="0" step="0.01" value="{{ $filters['max_price'] ?? '' }}" placeholder="e.g. 100.00"
                            class="w-28 rounded border border-neutral-300 px-3 py-2">
                 </label>
 

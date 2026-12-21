@@ -19,6 +19,8 @@
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="yabe²">
         <meta property="og:title" content="@yield('title', config('app.name', 'Laravel'))">
+        {{-- auction pages share their own photo (see auctions/show) --}}
+        <meta property="og:image" content="@yield('og_image', asset('images/og-default.png'))">
         <meta property="og:description" content="Online auctions: browse, bid in real time and sell your items on yabe².">
 
         <!-- Styles -->
@@ -28,7 +30,8 @@
 
         <!-- Scripts -->
         <script src="{{ asset('js/pusher.min.js') }}" defer></script>
-        <script src="{{ asset('js/app.js') }}" defer></script>
+        {{-- app.min.js is built from app.js by npm run build --}}
+        <script src="{{ asset('js/app.min.js') }}" defer></script>
         @stack('scripts')
     </head>
     <body class="flex min-h-screen flex-col">

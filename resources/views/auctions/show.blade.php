@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $auction->title . ' — Auction')
+@section('og_image', $auction->coverImageUrl() ?? asset('images/og-default.png'))
 
 @section('content')
 <div class="mx-auto max-w-4xl px-4 py-10">

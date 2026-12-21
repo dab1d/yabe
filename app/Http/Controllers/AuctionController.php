@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\FollowedAuctionDeletedNotification;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Category;
@@ -171,8 +172,18 @@ class AuctionController extends Controller
     public function destroy(Auction $auction) : RedirectResponse
     {
         $paths = $auction->item?->images()->where('path', 'like', 'auction/%')->pluck('path')->all() ?? [];
-        if ($auction->delete() && $paths !== []) {
+        // read before the delete: the trigger notify_followed_deleted notifies these same followers (US51)
+        $followers = $auction->followers()->where('is_blocked', false)->pluck('users.id');
+
+        if ($auction->delete()) {
             Storage::disk('public')->delete($paths);
+            $followers->each(function (int $userId): void {
+                try {
+                    FollowedAuctionDeletedNotification::dispatch($userId);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
         }
 
         return redirect()->route('home')->withSuccess('Auction deleted.');

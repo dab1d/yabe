@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Closure;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Category;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -125,13 +125,16 @@ class AuctionController extends Controller
             'remove_images.*' => ['integer', Rule::exists('image', 'id')->where('id_item', $item->id)],
         ]);
 
-        $removed = $item->images->whereIn('id', $data['remove_images'] ?? []);
         $newFiles = $data['images'] ?? [];
-        if ($item->images->count() - $removed->count() + count($newFiles) > 6) {
-            throw ValidationException::withMessages(['images' => 'An auction can have at most 6 photos.']);
-        }
 
-        DB::transaction(function () use ($auction, $item, $data, $removed, $newFiles) {
+        DB::transaction(function () use ($auction, $item, $data, $newFiles) {
+            // the item row is locked, so two edits at the same time cannot pass the 6-photo limit together
+            $item->newQuery()->lockForUpdate()->findOrFail($item->id);
+            $removed = $item->images()->whereKey($data['remove_images'] ?? [])->get();
+            if ($item->images()->count() - $removed->count() + count($newFiles) > 6) {
+                throw ValidationException::withMessages(['images' => 'An auction can have at most 6 photos.']);
+            }
+
             $auction->update($this->auctionFields($data));
             $item->update($this->itemFields($data));
             $item->updateImages($newFiles, $removed);
@@ -146,7 +149,7 @@ class AuctionController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'draft'])]]);
 
-        if ($data['status'] === 'active' && $auction->end_date->isPast()) {
+        if ($data['status'] === 'active' && $auction->end_date->lte(now())) {
             return back()->withErrors(['status' => 'This auction has already passed its end date. Change the end date before publishing it.']);
         }
 

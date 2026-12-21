@@ -40,10 +40,11 @@ class Item extends Model
     // US39 / US56: uploads the new photos and drops the removed ones in one transaction.
     // The disk follows the database: a new file is deleted if the transaction rolls back,
     // and the removed files are deleted only once it commits (seeded photos in public/ are left alone).
+    // It joins the caller's transaction, so the callbacks follow the outermost one, and opens its own only when there is none.
     public function updateImages(array $files, Collection $removed = new Collection): void
     {
         $connection = $this->getConnection();
-        $connection->transaction(function () use ($connection, $files, $removed): void {
+        $work = function () use ($connection, $files, $removed): void {
             $this->images()->whereKey($removed->modelKeys())->delete();
 
             foreach ($files as $file) {
@@ -59,6 +60,8 @@ class Item extends Model
 
             $uploaded = $removed->pluck('path')->filter(fn (string $path) => str_starts_with($path, 'auction/'))->all();
             $connection->afterCommit(fn () => Storage::disk('public')->delete($uploaded));
-        });
+        };
+
+        $connection->transactionLevel() > 0 ? $work() : $connection->transaction($work);
     }
 }

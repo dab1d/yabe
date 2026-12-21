@@ -177,4 +177,18 @@ class EditAuctionTest extends TestCase
             ->put(route('auctions.update', 9), $this->validData())
             ->assertRedirect(route('auctions.edit', 9));
     }
+
+    public function test_removed_uploaded_photos_are_deleted_from_disk_after_commit(): void
+    {
+        $disk = Storage::fake('public');
+        $disk->put('auction/old.jpg', 'old photo');
+        $old = Auction::findOrFail(4)->item->images()->create(['path' => 'auction/old.jpg']);
+
+        $this->actingAs(User::findOrFail(4))
+            ->put(route('auctions.update', 4), $this->validData(['remove_images' => [$old->id]]))
+            ->assertRedirect(route('auctions.show', 4));
+
+        $this->assertDatabaseMissing('image', ['id' => $old->id]);
+        $disk->assertMissing('auction/old.jpg');
+    }
 }

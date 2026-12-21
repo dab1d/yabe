@@ -17,8 +17,8 @@ class AdminAccountTest extends TestCase
             'account_type' => 'admin',
             'name' => 'New Account',
             'email' => 'new.account@example.com',
-            'password' => 'secret123',
-            'password_confirmation' => 'secret123',
+            'password' => 'secret123!',
+            'password_confirmation' => 'secret123!',
         ], $overrides);
     }
 

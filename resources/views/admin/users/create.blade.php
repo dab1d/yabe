@@ -16,7 +16,7 @@
     />
     <x-input name="name" label="Name" placeholder="Full name" required autofocus autocomplete="off" />
     <x-input name="email" label="E-mail" type="email" placeholder="user@example.com" required maxlength="250" inputmode="email" autocomplete="off" />
-    <x-input name="password" label="Password" type="password" placeholder="At least 4 characters" required autocomplete="new-password" />
+    <x-input name="password" label="Password" type="password" placeholder="At least 8 characters" required autocomplete="new-password" />
     <x-input name="password_confirmation" label="Confirm Password" type="password" placeholder="Enter the password again" required autocomplete="new-password" />
 
     <fieldset class="mt-2">

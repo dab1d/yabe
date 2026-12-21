@@ -45,8 +45,8 @@
         @if ($user->password_hash)
             <x-input name="current_password" label="Current Password" type="password" required autocomplete="current-password" />
         @endif
-        <x-input name="password" label="New Password" type="password" placeholder="At least 4 characters" required autocomplete="new-password"
-                 help="Use at least 4 characters. After changing it, sign in with the new password." />
+        <x-input name="password" label="New Password" type="password" placeholder="At least 8 characters" required autocomplete="new-password"
+                 help="Use at least 8 characters, including letters, numbers and symbols. After changing it, sign in with the new password." />
         <x-input name="password_confirmation" label="Confirm New Password" type="password" required autocomplete="new-password" />
 
         <button type="submit" class="btn mt-2">Change Password</button>

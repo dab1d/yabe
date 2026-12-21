@@ -463,19 +463,17 @@ CREATE TRIGGER restrict_auction_change
     FOR EACH ROW
     EXECUTE FUNCTION restrict_auction_change();
 
--- BR08: a bid placed within the final 5% of the auction's current duration
--- (end_date - start_date), while the auction is active and has not ended,
--- extends end_date by 5, 4, 3, then 2 minutes for every later extension.
--- The 5% window includes previous extensions; extension_count is incremented.
+-- BR08 (BR.104): a bid placed in the last 15 minutes of an active auction
+-- that has not ended extends end_date by 30 minutes; extension_count is incremented.
 CREATE OR REPLACE FUNCTION extend_auction()
 RETURNS TRIGGER AS $$
 BEGIN
-    UPDATE auction 
-    SET end_date = end_date + GREATEST(5 - extension_count, 2) * INTERVAL '1 minute', extension_count = extension_count + 1
+    UPDATE auction
+    SET end_date = end_date + INTERVAL '30 minutes', extension_count = extension_count + 1
     WHERE id = NEW.id_auction
         AND status = 'active'
         AND CURRENT_TIMESTAMP < end_date
-        AND CURRENT_TIMESTAMP >= end_date - (end_date - start_date) * 0.05;
+        AND CURRENT_TIMESTAMP >= end_date - INTERVAL '15 minutes';
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;

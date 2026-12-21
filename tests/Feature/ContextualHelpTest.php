@@ -57,7 +57,7 @@ class ContextualHelpTest extends TestCase
         $this->get(route('register'))
             ->assertOk()
             ->assertSee('Help: Password')
-            ->assertSee('at least 4 characters');
+            ->assertSee('at least 8 characters, including letters, numbers and symbols');
     }
 
     public function test_advanced_search_has_contextual_help(): void

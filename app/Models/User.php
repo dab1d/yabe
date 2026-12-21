@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use RuntimeException;
 
 class User extends Authenticatable
@@ -348,7 +349,7 @@ class User extends Authenticatable
             'password' => [
                 $user ? 'nullable' : 'required',
                 'string',
-                'min:4',
+                Password::min(8)->letters()->numbers()->symbols(),
                 'confirmed',
             ],
         ];

@@ -574,23 +574,23 @@ paths:
     get:
       operationId: R503
       summary: Create admin account form
-      description: 'Shows the form to create an administrator account. Permission: ADM. User stories: US24.'
+      description: 'Shows the form to create a member or administrator account. Permission: ADM (manageUsers). User stories: US19, US24.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
         - sessionAuth: []
       responses:
         '200':
-          description: Admin account creation page.
+          description: Account creation page.
         '302':
           description: Redirects to the login form when the user is not authenticated.
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageUsers permission.
   /admin/users:
     get:
       operationId: R501
       summary: Search accounts
-      description: 'Lists accounts, optionally filtered by name or e-mail. Permission: ADM. User stories: US17.'
+      description: 'Lists accounts, optionally filtered by name or e-mail. Permission: ADM (manageUsers). User stories: US17.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -613,11 +613,11 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageUsers permission.
     post:
       operationId: R504
-      summary: Create an admin account
-      description: 'Creates an administrator account; the creating admin stays signed in as themselves. Permission: ADM. User stories: US24.'
+      summary: Create an account
+      description: 'Creates a member or administrator account, optionally assigning permissions to a new administrator; the creating admin stays signed in as themselves. Permission: ADM (manageUsers). User stories: US19, US24.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -629,6 +629,9 @@ paths:
             schema:
               type: object
               properties:
+                account_type:
+                  type: string
+                  enum: [member, admin]
                 name:
                   type: string
                   maxLength: 250
@@ -643,25 +646,120 @@ paths:
                 password_confirmation:
                   type: string
                   format: password
+                permissions:
+                  type: array
+                  description: Permissions for a new administrator account.
+                  items:
+                    type: string
+                    enum: [manageUsers, manageAuctions, manageAdmins]
               required:
+                - account_type
                 - name
                 - email
                 - password
                 - password_confirmation
       responses:
         '302':
-          description: Redirects to the admin area after creating the account, back to the form on failure (e.g. e-mail already in use), or to the login form when the user is not authenticated.
+          description: Redirects to the admin area after creating the account, back to the form on failure (e.g. e-mail already in use or invalid permissions), or to the login form when the user is not authenticated.
           headers:
             Location:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageUsers permission.
+  /admin/admins:
+    get:
+      operationId: R518
+      summary: List administrators
+      description: 'Lists administrator accounts with links to their permissions. Permission: ADM (manageAdmins). User stories: US25.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Administrator list page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator with the manageAdmins permission.
+  /admin/admins/{user}/permissions:
+    get:
+      operationId: R510
+      summary: Admin permissions form
+      description: 'Shows an administrator''s permissions; another administrator''s permissions can be edited, while the current administrator''s own permissions are read-only. Permission: ADM (manageAdmins). User stories: US25.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: Administrator identifier.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Admin permissions page.
+        '302':
+          description: Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator with the manageAdmins permission.
+        '404':
+          description: Account not found or not an administrator.
+    put:
+      operationId: R511
+      summary: Update admin permissions
+      description: 'Replaces another administrator''s permissions; an administrator cannot change their own permissions. Permission: ADM (manageAdmins). User stories: US25.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: Administrator identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                permissions:
+                  type: array
+                  description: Permissions to assign; omit or send an empty list to clear them.
+                  items:
+                    type: string
+                    enum: [manageUsers, manageAuctions, manageAdmins]
+      responses:
+        '302':
+          description: Redirects to the permissions page after saving, or back with validation errors. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator with the manageAdmins permission, or is trying to change their own permissions.
+        '404':
+          description: Account not found or not an administrator.
   /admin/auctions:
     get:
       operationId: R512
       summary: Manage auctions
-      description: 'Lists the auctions in every status, newest first, 20 per page. Invalid filters are ignored. Permission: ADM. User stories: US59.'
+      description: 'Lists the auctions in every status, newest first, 20 per page. Invalid filters are ignored. Permission: ADM (manageAuctions). User stories: US59.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -694,12 +792,12 @@ paths:
         '302':
           description: Redirects to the login form when the user is not authenticated.
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageAuctions permission.
   /admin/reports:
     get:
       operationId: R514
       summary: Manage reports
-      description: 'Lists reports by status, newest first, 20 per page. Invalid status filters are reported and default to pending. Permission: ADM.'
+      description: 'Lists reports by status, newest first, 20 per page. Invalid status filters are reported and default to pending. Permission: ADM (manageAuctions).'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -721,12 +819,12 @@ paths:
         '302':
           description: Redirects to the login form when the user is not authenticated.
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageAuctions permission.
   /admin/reports/{report}/resolve:
     patch:
       operationId: R515
       summary: Resolve a report
-      description: 'Marks a pending report as resolved and records the reviewing administrator. Permission: ADM.'
+      description: 'Marks a pending report as resolved and records the reviewing administrator. Permission: ADM (manageAuctions).'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -741,14 +839,14 @@ paths:
         '302':
           description: Redirects to the report list after review, or after reporting that the report was already reviewed.
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageAuctions permission.
         '404':
           description: Report not found.
   /admin/reports/{report}/dismiss:
     patch:
       operationId: R516
       summary: Dismiss a report
-      description: 'Marks a pending report as dismissed and records the reviewing administrator. Permission: ADM.'
+      description: 'Marks a pending report as dismissed and records the reviewing administrator. Permission: ADM (manageAuctions).'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -763,7 +861,7 @@ paths:
         '302':
           description: Redirects to the report list after review, or after reporting that the report was already reviewed.
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageAuctions permission.
         '404':
           description: Report not found.
   /forgot-password:
@@ -1292,7 +1390,7 @@ paths:
     get:
       operationId: R517
       summary: Admin area
-      description: 'Entry page of the administration area, with links to users, auctions and reports. Permission: ADM.'
+      description: 'Entry page of the administration area, with links to users, auctions and reports. Permission: ADM (any administrator).'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1312,7 +1410,7 @@ paths:
     get:
       operationId: R502
       summary: Account details
-      description: 'Shows the details and recent activity of any account. Permission: ADM. User stories: US18.'
+      description: 'Shows the details and recent activity of any account. Permission: ADM (manageUsers). User stories: US18.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1334,13 +1432,13 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageUsers permission.
         '404':
           description: Account not found.
     put:
       operationId: R506
       summary: Edit account
-      description: 'Updates a member''s name and e-mail; other administrators and deleted accounts cannot be edited. Permission: ADM. User stories: US20.'
+      description: 'Updates a member''s name and e-mail; other administrators and deleted accounts cannot be edited. Permission: ADM (manageUsers). User stories: US20.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1377,11 +1475,11 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator, or the account is an administrator or deleted.
+          description: The user is not an administrator with the manageUsers permission, or the account is an administrator or deleted.
     delete:
       operationId: R509
       summary: Delete account
-      description: 'Deletes a member account by anonymizing it (BR.011); refused while the member owns active auctions or leads one. Permission: ADM. User stories: US23.'
+      description: 'Deletes a member account by anonymizing it (BR.011); refused while the member owns active auctions or leads one. Permission: ADM (manageUsers). User stories: US23.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1401,12 +1499,12 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator, or the account cannot be deleted.
+          description: The user is not an administrator with the manageUsers permission, or the account cannot be deleted.
   /admin/users/{user}/edit:
     get:
       operationId: R505
       summary: Edit account form
-      description: 'Shows the form to edit a member''s name and e-mail. Permission: ADM. User stories: US20.'
+      description: 'Shows the form to edit a member''s name and e-mail. Permission: ADM (manageUsers). User stories: US20.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1428,12 +1526,12 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator, or the account is an administrator or deleted.
+          description: The user is not an administrator with the manageUsers permission, or the account is an administrator or deleted.
   /admin/users/{user}/block:
     post:
       operationId: R507
       summary: Block account
-      description: 'Blocks an account; its open sessions end on the next request. Permission: ADM. User stories: US21.'
+      description: 'Blocks an account; its open sessions end on the next request. Permission: ADM (manageUsers). User stories: US21.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1453,11 +1551,11 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageUsers permission.
     delete:
       operationId: R508
       summary: Unblock account
-      description: 'Unblocks a blocked account that was not deleted. Permission: ADM. User stories: US22.'
+      description: 'Unblocks a blocked account that was not deleted. Permission: ADM (manageUsers). User stories: US22.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1477,12 +1575,12 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageUsers permission.
   /admin/auctions/{auction}/stop:
     post:
       operationId: R513
       summary: Stop auction
-      description: 'Stops an active auction and notifies its owner and bidders. Permission: ADM. User stories: US60.'
+      description: 'Stops an active auction and notifies its owner and bidders. Permission: ADM (manageAuctions). User stories: US60.'
       tags:
         - 'M05: User Administration and Static Pages'
       security:
@@ -1502,7 +1600,7 @@ paths:
               schema:
                 type: string
         '403':
-          description: The user is not an administrator.
+          description: The user is not an administrator with the manageAuctions permission.
   /about:
     get:
       operationId: R601

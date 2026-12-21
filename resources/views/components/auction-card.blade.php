@@ -1,7 +1,8 @@
 {{-- Cartão de leilão reutilizável: <x-auction-card :auction="$auction" /> --}}
 @props(['auction', 'color' => null, 'exact' => false])
 
-<a href="{{ route('auctions.show', $auction->id) }}">
+{{-- US58: a draft has no public page yet, so its owner opens the edit page --}}
+<a href="{{ route($auction->status === 'draft' ? 'auctions.edit' : 'auctions.show', $auction) }}">
     <article class="flex flex-col items-center gap-2">
         <x-auction-tile :id="$auction->id" :title="$auction->title" :color="$color" :image="$auction->coverImageUrl()" class="size-40" />
         <h3 class="text-sm">{{ $auction->title }}</h3>

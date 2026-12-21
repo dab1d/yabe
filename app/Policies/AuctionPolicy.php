@@ -58,6 +58,12 @@ class AuctionPolicy
         return $this->ownsWithoutBids($user, $auction);
     }
 
+    // US58 / R212: only the owner switches between draft and active; ended and stopped auctions are closed for good
+    public function changeStatus(User $user, Auction $auction): bool
+    {
+        return $user->id === $auction->id_owner && in_array($auction->status, ['active', 'draft'], true);
+    }
+
     private function ownsWithoutBids(User $user, Auction $auction): bool
     {
         return $user->id === $auction->id_owner && ! $auction->bids()->exists();

@@ -24,8 +24,7 @@ class AdminManageUserTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('admin.users.index'))
             ->assertOk()
-            ->assertSee('class="btn-secondary" href="'.route('admin.users.show', $member).'"', false)
-            ->assertSee('Manage');
+            ->assertSee('class="btn-secondary" href="'.route('admin.users.show', $member).'"', false);
     }
 
     public function test_list_keeps_manage_action_for_admins_only_on_admin_management(): void

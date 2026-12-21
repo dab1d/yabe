@@ -145,6 +145,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:update,auction')
         ->whereNumber('auction')
         ->name('auctions.update');
+    Route::patch('/auctions/{auction}/status', [AuctionController::class, 'updateStatus'])   // R212
+        ->middleware('can:changeStatus,auction')
+        ->whereNumber('auction')
+        ->name('auctions.status');
     Route::delete('/auctions/{auction}', [AuctionController::class, 'destroy'])
         ->middleware('can:delete,auction')
         ->whereNumber('auction')

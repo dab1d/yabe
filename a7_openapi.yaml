@@ -817,6 +817,33 @@ paths:
           description: The user is not an administrator with the manageAdmins permission, or is trying to change their own permissions.
         '404':
           description: Account not found or not an administrator.
+  /admin/admins/{user}:
+    delete:
+      operationId: R519
+      summary: Demote admin to user
+      description: 'Converts another administrator into a regular member account, keeping the same identity and credentials; the admin row and its permissions are removed, a member row with zero balances is created, and reports reviewed by that admin keep their status with the reviewer cleared. An administrator cannot demote themselves. Permission: ADM (manageAdmins). User stories: US25.'
+      tags:
+        - 'M05: User Administration and Static Pages'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: user
+          in: path
+          required: true
+          description: Administrator identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back after demoting (falling back to the administrators list), or to the login form when the user is not authenticated.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user is not an administrator with the manageAdmins permission, or is trying to demote themselves.
+        '404':
+          description: Account not found or not an administrator.
   /admin/auctions:
     get:
       operationId: R512

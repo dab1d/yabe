@@ -86,6 +86,20 @@ class UserPolicy
         return $authenticatedUser->id !== $target->id;
     }
 
+    // US25 / R519: only admins with manageAdmins demote other admins; an admin cannot demote themselves
+    public function demoteAdmin(User $authenticatedUser, User $target): bool|Response
+    {
+        if (! $authenticatedUser->hasAdminPermission('manageAdmins')) {
+            return false;
+        }
+
+        if (! $target->isAdmin()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $authenticatedUser->id !== $target->id;
+    }
+
     // BR.101: only members have bids, so admins have no bidding history to see
     public function viewBids(User $authenticatedUser, User $profile): bool
     {

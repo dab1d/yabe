@@ -30,7 +30,7 @@
                 @csrf
                 @method('PATCH')
                 <label for="snooze-{{ $notification->id }}">Snooze "{{ $notification->label() }}" for</label>
-                <select id="snooze-{{ $notification->id }}" name="hours" required>
+                <select id="snooze-{{ $notification->id }}" name="hours">
                     @foreach (\App\Models\Notification::SNOOZE_OPTIONS as $hours => $text)
                         <option value="{{ $hours }}">{{ $text }}</option>
                     @endforeach

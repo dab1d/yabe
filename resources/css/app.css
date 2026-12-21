@@ -31,6 +31,18 @@
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-neutral-900;
     }
+    /* Required fields: an asterisk after the label (the input already carries required for screen readers) */
+    label:has(+ input[required], + select[required], + textarea[required])::after,
+    div:has(> label):has(+ input[required], + select[required], + textarea[required]) > label::after {
+        content: " *";
+        @apply text-red-700;
+    }
+    /* Printing keeps the content only */
+    @media print {
+        header nav, footer, form button, .btn, .btn-secondary, .btn-danger {
+            display: none !important;
+        }
+    }
 }
 
 /* Estilo comum a todos os forms: <form class="form"> e <button class="btn"> */

@@ -14,11 +14,13 @@
     @endif
 
     @if ($errors->any())
-        <ul class="mt-4 text-sm text-red-600" role="alert">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        <div class="mt-4 text-sm text-red-600" role="alert">
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     <div class="mt-6 rounded-lg border border-neutral-200 p-5">

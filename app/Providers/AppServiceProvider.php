@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\View\Composers\CategoriesComposer;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Laravel's @csrf adds autocomplete="off", which HTML forbids on a hidden input (W3C validator error).
+        Blade::directive('csrf', fn () => '<input type="hidden" name="_token" value="<?php echo e(csrf_token()); ?>">');
+
         // Laravel accepts any ?page= integer, and a huge one overflows the (page - 1) * perPage offset (500).
         // Same rule as Laravel's resolver, capped so the offset always fits in an int.
         Paginator::currentPageResolver(function (string $pageName = 'page'): int {

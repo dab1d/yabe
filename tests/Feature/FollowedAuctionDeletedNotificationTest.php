@@ -6,6 +6,7 @@ use App\Events\FollowedAuctionDeletedNotification;
 use App\Models\Auction;
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -92,5 +93,43 @@ class FollowedAuctionDeletedNotificationTest extends TestCase
             ->assertSee('Followed auction removed')
             ->assertSee('The auction Zorblax lamp you follow was deleted.')
             ->assertDontSee(route('auctions.show', $auction));
+    }
+
+    // BR06 runs first: an auction with bids is never deleted, so nobody is notified (even outside the controller)
+    public function test_deleting_an_auction_with_bids_in_the_database_notifies_nobody(): void
+    {
+        $auction = Auction::findOrFail(1);
+        $follower = User::factory()->member()->create();
+        $this->follow($follower, $auction);
+
+        DB::beginTransaction();
+        try {
+            $auction->delete();
+            $this->fail('The delete should have been refused.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('An auction with bids cannot be deleted.', $e->getMessage());
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertDatabaseHas('auction', ['id' => 1]);
+        $this->assertSame(0, Notification::where('id_user', $follower->id)->count());
+    }
+
+    // the delete is already committed when the push runs, so a Reverb failure must not become an error page
+    public function test_a_failed_push_still_deletes_and_redirects(): void
+    {
+        Event::listen(FollowedAuctionDeletedNotification::class, function (): void {
+            throw new \RuntimeException('Reverb is down.');
+        });
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create(['id_owner' => $owner->id]);
+        $follower = User::factory()->member()->create();
+        $this->follow($follower, $auction);
+
+        $this->deleteAs($owner, $auction)->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('auction', ['id' => $auction->id]);
+        $this->assertSame(1, Notification::where('id_user', $follower->id)->where('type', 'followedDeleted')->count());
     }
 }

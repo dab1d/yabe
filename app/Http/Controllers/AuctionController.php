@@ -172,19 +172,20 @@ class AuctionController extends Controller
     public function destroy(Auction $auction) : RedirectResponse
     {
         $paths = $auction->item?->images()->where('path', 'like', 'auction/%')->pluck('path')->all() ?? [];
-        // read before the delete: the trigger notify_followed_deleted notifies these same followers (US51)
-        $followers = $auction->followers()->where('is_blocked', false)->pluck('users.id');
 
-        if ($auction->delete()) {
-            Storage::disk('public')->delete($paths);
-            $followers->each(function (int $userId): void {
-                try {
-                    FollowedAuctionDeletedNotification::dispatch($userId);
-                } catch (Throwable $e) {
-                    report($e);
-                }
-            });
-        }
+        // US51: the trigger notify_followed_deleted notifies the non-blocked followers; the same ones get the push.
+        // The auction row is locked, so nobody can start following it between this read and the delete.
+        $followers = DB::transaction(function () use ($auction) {
+            $auction->newQuery()->lockForUpdate()->findOrFail($auction->id);
+            $followers = $auction->followers()->where('is_blocked', false)->pluck('users.id');
+            $auction->delete();
+
+            return $followers;
+        });
+
+        // the delete is committed: a failed push or file removal is reported, never shown as an error page
+        $followers->each(fn (int $userId) => rescue(fn () => FollowedAuctionDeletedNotification::dispatch($userId)));
+        rescue(fn () => Storage::disk('public')->delete($paths));
 
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }

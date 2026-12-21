@@ -78,4 +78,15 @@ class CreditTest extends TestCase
             ->assertRedirect($creditPage)
             ->assertSessionHasErrors(['amount' => 'This deposit would exceed the maximum account balance.']);
     }
+
+    public function test_deposit_error_without_referer_redirects_to_credit_page(): void
+    {
+        $owner = User::factory()->member(9999999999)->create();
+        $creditPage = route('users.credit', $owner);
+
+        $this->actingAs($owner)
+            ->post(route('users.deposits.store', $owner), ['amount' => '1.00'])
+            ->assertRedirect($creditPage)
+            ->assertSessionHasErrors(['amount' => 'This deposit would exceed the maximum account balance.']);
+    }
 }

@@ -153,8 +153,14 @@ class AuctionController extends Controller
     {
         $data = $request->validate(['status' => ['required', Rule::in(['active', 'draft'])]]);
 
+        $previousStatus = $auction->status;
+        $fallback = fn (string $status): string => route(
+            in_array($status, Auction::PUBLIC_STATUSES, true) ? 'auctions.show' : 'auctions.edit',
+            $auction
+        );
+
         if ($data['status'] === 'active' && $auction->end_date->lte(now())) {
-            return back()->withErrors(['status' => 'This auction has already passed its end date. Change the end date before publishing it.']);
+            return back(fallback: $fallback($previousStatus))->withErrors(['status' => 'This auction has already passed its end date. Change the end date before publishing it.']);
         }
 
         try {
@@ -166,10 +172,10 @@ class AuctionController extends Controller
                 throw $e;
             }
 
-            return back()->withErrors(['status' => $error]);
+            return back(fallback: $fallback($previousStatus))->withErrors(['status' => $error]);
         }
 
-        return back()->withSuccess($data['status'] === 'active' ? 'Auction published.' : 'Auction moved to draft.');
+        return back(fallback: $fallback($auction->status))->withSuccess($data['status'] === 'active' ? 'Auction published.' : 'Auction moved to draft.');
     }
 
     public function destroy(Auction $auction) : RedirectResponse

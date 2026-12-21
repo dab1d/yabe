@@ -44,7 +44,7 @@ class RegisterController extends Controller
         ]);
 
         if (! $user) {
-            return back()
+            return back(fallback: route('register'))
                 ->withErrors(['email' => 'An account with this email already exists.'])
                 ->withInput($request->except(['password', 'password_confirmation']));
         }

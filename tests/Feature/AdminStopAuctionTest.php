@@ -127,6 +127,20 @@ class AdminStopAuctionTest extends TestCase
         Event::assertNotDispatched(AuctionStoppedNotification::class);
     }
 
+    public function test_stopping_a_non_active_auction_without_referer_redirects_to_admin_auctions(): void
+    {
+        Event::fake([AuctionStoppedNotification::class]);
+        $admin = User::factory()->admin()->create();
+        $auction = Auction::factory()->create(['status' => 'draft']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.auctions.stop', $auction))
+            ->assertRedirect(route('admin.auctions.index'))
+            ->assertSessionHasErrors('auction');
+
+        Event::assertNotDispatched(AuctionStoppedNotification::class);
+    }
+
     public function test_stop_action_is_shown_only_for_active_auctions(): void
     {
         $active = Auction::factory()->create(['title' => 'Active auction']);

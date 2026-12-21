@@ -97,6 +97,7 @@ class AuctionStatusTest extends TestCase
 
         $this->actingAs(User::findOrFail(7))
             ->patch(route('auctions.status', 9), ['status' => 'active'])
+            ->assertRedirect(route('auctions.edit', 9))
             ->assertSessionHasErrors('status');
 
         $this->assertDatabaseHas('auction', ['id' => 9, 'status' => 'draft']);

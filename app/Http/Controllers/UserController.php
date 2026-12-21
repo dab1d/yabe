@@ -73,7 +73,7 @@ class UserController extends Controller
 
         $path = $validated['profile_picture']->store($user->avatarDirectory(), 'public');
         if ($path === false) {
-            return back()->withErrors(['profile_picture' => 'The profile picture could not be saved.']);
+            return back(fallback: route('users.edit', $user))->withErrors(['profile_picture' => 'The profile picture could not be saved.']);
         }
 
         try {
@@ -112,19 +112,19 @@ class UserController extends Controller
         ]);
 
         if ($user->hasActiveAuctions()) {
-            return back()->withErrors([
+            return back(fallback: route('users.edit', $user))->withErrors([
                 'delete_account' => 'You cannot delete your account while you own active auctions.',
             ]);
         }
 
         if ($user->isLeadingActiveAuction()) {
-            return back()->withErrors([
+            return back(fallback: route('users.edit', $user))->withErrors([
                 'delete_account' => 'You cannot delete your account while you are the highest bidder in an active auction.',
             ]);
         }
 
         if (! $user->anonymize()) {
-            return back()->withErrors([
+            return back(fallback: route('users.edit', $user))->withErrors([
                 'delete_account' => 'Your account changed while it was being deleted. Refresh the page and try again.',
             ]);
         }
@@ -189,7 +189,7 @@ class UserController extends Controller
                 throw $exception;
             }
 
-            return back()->withInput()->withErrors([
+            return back(fallback: route('users.credit', $user))->withInput()->withErrors([
                 'amount' => 'This deposit would exceed the maximum account balance.',
             ]);
         }

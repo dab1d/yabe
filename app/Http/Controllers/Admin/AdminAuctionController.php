@@ -21,7 +21,7 @@ class AdminAuctionController extends Controller
     public function stop(Auction $auction): RedirectResponse
     {
         if (! $auction->stop()) {
-            return back()->withErrors([
+            return back(fallback: route('admin.auctions.index'))->withErrors([
                 'auction' => 'Only active auctions can be stopped.',
             ]);
         }
@@ -31,7 +31,7 @@ class AdminAuctionController extends Controller
             ->get()
             ->each(fn (Notification $notification) => AuctionStoppedNotification::dispatch((int) $notification->id_user));
 
-        return back()->withSuccess('Auction stopped.');
+        return back(fallback: route('admin.auctions.index'))->withSuccess('Auction stopped.');
     }
 
     public function index(Request $request): View

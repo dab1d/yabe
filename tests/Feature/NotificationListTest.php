@@ -70,6 +70,18 @@ class NotificationListTest extends TestCase
             ->assertDontSee('Mark as read');
     }
 
+    public function test_marking_a_notification_as_read_without_referer_redirects_to_notifications(): void
+    {
+        $user = User::factory()->member()->create();
+        $notification = Notification::factory()->create(['id_user' => $user->id]);
+
+        $this->actingAs($user)
+            ->patch(route('notifications.read', $notification))
+            ->assertRedirect(route('users.notifications', $user));
+
+        $this->assertTrue($notification->fresh()->is_read);
+    }
+
     public function test_unknown_user_returns_not_found(): void
     {
         $this->actingAs(User::findOrFail(7))

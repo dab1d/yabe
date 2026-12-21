@@ -51,6 +51,8 @@
                 <div class="flex items-center gap-2">
                     @if ($user->admin_exists)
                         <a class="btn-secondary" href="{{ route('admin.admins.show', $user) }}">Manage</a>
+                    @elseif ($user->authenticated_user_exists)
+                        <a class="btn-secondary" href="{{ route('admin.users.show', $user) }}">Manage</a>
                     @endif
                     @if ($user->authenticated_user_exists && ! $user->isAnonymized())
                         <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">

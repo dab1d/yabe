@@ -24,10 +24,10 @@ class UserPolicy
         return $admin->hasAdminPermission('manageUsers') && $profile->isMember() && ! $profile->isAnonymized();
     }
 
-    // US20 / FR.042: admins edit member accounts; other admins and deleted accounts stay untouched (BR.011)
+    // US20 / FR.042: admins edit active member accounts; other admins, blocked and deleted accounts stay untouched (BR09)
     public function updateAsAdmin(User $admin, User $profile): bool
     {
-        return $admin->hasAdminPermission('manageUsers') && $profile->isMember() && ! $profile->isAnonymized();
+        return $admin->hasAdminPermission('manageUsers') && $profile->isMember() && ! $profile->isAnonymized() && ! $profile->is_blocked;
     }
 
     // M05: only admins reach the admin area

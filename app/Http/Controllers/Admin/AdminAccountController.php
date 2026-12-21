@@ -92,12 +92,12 @@ class AdminAccountController extends Controller
     {
         // deleted accounts stay blockeda (BR09)
         if ($user->isAnonymized()) {
-            return redirect()->route('users.show', $user)
+            return back(fallback: route('users.show', $user))
                 ->withErrors(['block' => 'Deleted accounts cannot be unblocked.']);
         }
 
         if (! $user->is_blocked) {
-            return redirect()->route('users.show', $user)
+            return back(fallback: route('users.show', $user))
                 ->withErrors(['block' => 'This account is not blocked.']);
         }
 
@@ -109,11 +109,11 @@ class AdminAccountController extends Controller
             ->update(['is_blocked' => false]);
 
         if ($updated === 0) {
-            return redirect()->route('users.show', $user)
+            return back(fallback: route('users.show', $user))
                 ->withErrors(['block' => 'This account was changed in the meantime. Please refresh the page and try again.']);
         }
 
-        return redirect()->route('users.show', $user)
+        return back(fallback: route('users.show', $user))
             ->with('success', 'The account was unblocked.');
     }
 

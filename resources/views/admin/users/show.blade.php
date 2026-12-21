@@ -19,7 +19,34 @@
         @can('updateAsAdmin', $user)
             <a href="{{ route('admin.users.edit', $user) }}" class="btn-secondary">Edit account</a>
         @endcan
+        @if ($user->isMember() && ! $user->isAnonymized())
+            @can('block', $user)
+                @if (! $user->is_blocked && auth()->id() !== $user->id)
+                    <form method="POST" action="{{ route('admin.users.block', $user) }}">
+                        @csrf
+                        <button type="submit" class="btn-danger">Block account</button>
+                    </form>
+                @elseif ($user->is_blocked)
+                    <form method="POST" action="{{ route('admin.users.unblock', $user) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn-secondary">Unblock account</button>
+                    </form>
+                @endif
+            @endcan
+            @can('deleteAsAdmin', $user)
+                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn-danger">Delete account</button>
+                </form>
+            @endcan
+        @endif
     </div>
+
+    @error('block')
+        <p class="mt-4 text-sm text-red-700" role="alert">{{ $message }}</p>
+    @enderror
 
     <h2 class="mt-10 text-xl">Account</h2>
     @if ($user->profile_picture)

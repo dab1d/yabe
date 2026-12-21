@@ -7,12 +7,16 @@
                 <li class="flex flex-col items-center gap-1">
                     <img src="{{ $image->url() }}" alt="Photo {{ $loop->iteration }} of the auction" class="size-24 rounded object-cover">
                     <label class="text-sm">
-                        <input type="checkbox" name="remove_images[]" value="{{ $image->id }}" @checked(in_array($image->id, old('remove_images', [])))>
+                        <input type="checkbox" name="remove_images[]" value="{{ $image->id }}" @checked(in_array($image->id, (array) old('remove_images', [])))>
                         Remove
                     </label>
                 </li>
             @endforeach
         </ul>
+        {{-- US27: say why removing failed, otherwise the form just comes back --}}
+        @if ($errors->has('remove_images') || $errors->has('remove_images.*'))
+            <p class="error" role="alert">{{ $errors->first('remove_images') ?: $errors->first('remove_images.*') }}</p>
+        @endif
     </fieldset>
 @endif
 

@@ -23,6 +23,15 @@
         @if ($q)
             <a href="{{ route('home') }}" class="text-sm text-neutral-600 underline hover:text-neutral-900">Clear search</a>
         @endif
+
+        {{-- US27: invalid search terms or filters are ignored, and the user is told why --}}
+        @if ($errors->any())
+            <ul class="mx-auto mt-4 max-w-md text-sm text-red-600" role="alert">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        @endif
     </form>
 
     @if ($q && $auctions->isNotEmpty())

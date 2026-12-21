@@ -118,6 +118,8 @@ class User extends Authenticatable
         return $this->hasOne(AuthenticatedUser::class, 'id_user');
     }
 
+    // users + authenticated_user rows in one transaction (the generalization trigger checks at commit).
+    // Returns null when the e-mail is already taken (23505).
     public static function createMember(array $attributes): ?self
     {
         try {

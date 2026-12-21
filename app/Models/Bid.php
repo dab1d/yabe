@@ -32,6 +32,8 @@ class Bid extends Model
         return $this->belongsTo(User::class, 'id_bidder');
     }
 
+    // US48: the notify_new_bid trigger already created the notifications; this only pushes the real-time signals.
+    // A Reverb failure is reported and never undoes the bid, which is already saved.
     public function notifyRecipients(): void
     {
         try {

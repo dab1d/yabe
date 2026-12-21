@@ -135,10 +135,11 @@ class AuctionBidTest extends TestCase
         $this->assertSame($previousEnd->addMinutes(30)->getTimestamp(), $this->auction->end_date->getTimestamp());
         $this->assertSame(1, (int) $this->auction->extension_count);
 
-        $this->get(route('auctions.show', $this->auction))
+        $page = $this->get(route('auctions.show', $this->auction))
             ->assertOk()
-            ->assertSee($this->auction->end_date->toDayDateTimeString())
-            ->assertSeeInOrder(['Time extensions:', '<dd class="inline">1</dd>'], false);
+            ->assertSee($this->auction->end_date->toDayDateTimeString());
+        // text only, so the check doesn't depend on the <dt>/<dd> markup
+        $this->assertMatchesRegularExpression('/Time extensions:\s*1\b/', strip_tags($page->getContent()));
     }
 
     public function test_every_last_window_bid_extends_by_thirty_minutes_and_the_extended_auction_leaves_the_window(): void

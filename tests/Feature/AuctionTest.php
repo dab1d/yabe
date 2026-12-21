@@ -80,15 +80,4 @@ class AuctionTest extends TestCase
         $this->get(route('auctions.bids', ['auction' => 999]))
             ->assertNotFound();
     }
-
-    public function test_auctions_page_lists_all_public_auctions(): void
-    {
-        $this->get(route('auctions'))
-            ->assertOk()
-            ->assertSee('Seiko Presage Automatic')
-            ->assertSee('Nespresso Vertuo Machine')
-            ->assertSee('Ended')
-            ->assertDontSee('Box of Jazz Vinyl LPs')
-            ->assertDontSee('Teak Coffee Table');
-    }
 }

@@ -21,6 +21,9 @@ INSERT INTO users (id, name, email, password_hash, google_id, profile_picture, i
 (9, 'Inês Ferreira'   , 'ines@d.d'   , '$2y$12$mJyJCcpCbq5xRyhwVHUH6eELXhNFFu9WRpyEH0PWRfawZlp8nBZCy', NULL, NULL, FALSE, CURRENT_DATE - 140);
 
 INSERT INTO admin (id_user) VALUES (1), (2);
+INSERT INTO admin_permission (id_admin, permission) VALUES
+    (1, 'manageUsers'), (1, 'manageAuctions'), (1, 'manageAdmins'),
+    (2, 'manageUsers'), (2, 'manageAuctions'), (2, 'manageAdmins');
 INSERT INTO authenticated_user (id_user) VALUES (3), (4), (5), (6), (7), (8), (9);
 
 

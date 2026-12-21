@@ -213,4 +213,25 @@ class AdminPermissionsTest extends TestCase
             'permission' => 'notARealPermission',
         ]);
     }
+
+    public function test_seeded_admins_have_all_permissions_and_can_open_admin_areas(): void
+    {
+        foreach ([1, 2] as $id) {
+            $seedAdmin = User::findOrFail($id);
+            $this->assertTrue($seedAdmin->isAdmin());
+            foreach (['manageUsers', 'manageAuctions', 'manageAdmins'] as $permission) {
+                $this->assertTrue($seedAdmin->hasAdminPermission($permission));
+            }
+        }
+
+        $seedAdmin = User::findOrFail(1);
+        foreach ([
+            'admin.users.index',
+            'admin.auctions.index',
+            'admin.reports.index',
+            'admin.admins.index',
+        ] as $route) {
+            $this->actingAs($seedAdmin)->get(route($route))->assertOk();
+        }
+    }
 }

@@ -23,11 +23,25 @@ class AuthenticatedUser extends Model
     {
         return [
             'credit_balance' => 'decimal:2',
+            'reserved_balance' => 'decimal:2',
         ];
+    }
+
+    public function availableBalance(): float
+    {
+        return (float) $this->credit_balance - (float) $this->reserved_balance;
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function deposit(string $amount): void
+    {
+        $this->getConnection()->statement('SELECT make_deposit(CAST(? AS NUMERIC), CAST(? AS INTEGER))', [
+            $amount,
+            $this->getKey(),
+        ]);
     }
 }

@@ -7,15 +7,7 @@
     <div class="flex flex-col items-center gap-6">
 
         {{-- Avatar --}}
-        @if ($user->profile_picture)
-            <img src="{{ asset($user->profile_picture) }}" alt="{{ $user->name }}"
-                 class="size-32 rounded-full object-cover">
-        @else
-            <div class="size-32 rounded-full bg-neutral-200 flex items-center justify-center font-serif text-4xl font-semibold text-neutral-500 select-none"
-                 aria-hidden="true">
-                {{ strtoupper(mb_substr($user->name, 0, 1)) }}
-            </div>
-        @endif
+        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" class="size-32 rounded-full object-cover">
 
         {{-- Name --}}
         <h1 class="text-3xl">{{ $user->name }}</h1>
@@ -24,8 +16,28 @@
             <a href="{{ route('users.edit', $user) }}" class="btn-secondary">Edit Profile</a>
         @endcan
 
-        {{-- Status badge --}}
-        @if ($user->is_blocked)
+        {{-- US21 / US22 / FR.043: admins block and unblock accounts from their profile page --}}
+        @can('block', $user)
+            @if (!$user->is_blocked && auth()->id() !== $user->id)
+                <form method="POST" action="{{ route('admin.users.block', $user) }}">
+                    @csrf
+                    <button type="submit" class="btn-danger">Block account</button>
+                </form>
+            @elseif ($user->is_blocked && ! $user->isAnonymized())
+                <form method="POST" action="{{ route('admin.users.unblock', $user) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn-secondary">Unblock account</button>
+                </form>
+            @endif
+        @endcan
+
+        @error('block')
+            <p class="error" role="alert">{{ $message }}</p>
+        @enderror
+
+        {{-- Status badge (deleted accounts are also blocked, but not by an admin) --}}
+        @if ($user->is_blocked && ! $user->isAnonymized())
             <span class="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-red-800">Blocked</span>
         @endif
 
@@ -50,7 +62,7 @@
             @forelse ($sales as $auction)
                 <p class="border-b py-2">
                     <a href="{{ route('auctions.show', $auction) }}">{{ $auction->title }}</a>
-                    · ended {{ \Carbon\Carbon::parse($auction->end_date)->toDayDateTimeString() }}
+                    · ended {{ $auction->end_date->toDayDateTimeString() }}
                 </p>
             @empty
                 <p class="text-center text-neutral-500">No sales yet.</p>
@@ -71,8 +83,21 @@
                         <dd class="text-neutral-900">{{ number_format($user->authenticatedUser->credit_balance, 2) }}€</dd>
                     @endif
                 </dl>
+
+                @can('deposit', $user)
+                    <a href="{{ route('users.credit', $user) }}" class="btn-secondary mt-4 inline-block">Add Credit</a>
+                @endcan
             </div>
         @endcan
+
+        @if ($notifications !== null)
+            <section aria-labelledby="profile-notifications-title" class="mt-6 w-full max-w-md">
+                <h2 id="profile-notifications-title" class="text-xl">Notifications</h2>
+                <div id="notifications-content" data-notifications-url="{{ route('users.notifications', ['user' => $user, 'preview' => 1]) }}">
+                    @include('notifications.list')
+                </div>
+            </section>
+        @endif
 
     </div>
 </section>

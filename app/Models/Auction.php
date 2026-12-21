@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Auction extends Model
 {
@@ -19,18 +22,26 @@ class Auction extends Model
     protected $table = 'auction';
     public $timestamps = false;
 
+    public const STATUSES = ['active', 'ended', 'draft', 'stopped'];
+
     // Draft and stopped auctions are never shown to the public.
     public const PUBLIC_STATUSES = ['active', 'ended'];
 
     // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
     private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
 
-    // US16: category, price range and status filters (only active auctions when no status is given).
+    // US15 + US16: category, condition, price range and status filters.
     public function scopeFilter(Builder $query, array $filters): void
     {
         // plain comparison on auction.status, so the (status, end_date) index can be used
-        $query->where('auction.status', $filters['status'] ?? 'active')
-            ->when($filters['category'] ?? null, fn ($q, $id) => $q->whereHas('item', fn ($item) => $item->where('id_category', $id)))
+        $query->when($filters['status'] ?? null, fn ($q, $status) => $q->where('auction.status', $status))
+            // category and condition both live on item, so one subquery applies them together
+            ->when(
+                ($filters['category'] ?? null) || ($filters['condition'] ?? null),
+                fn ($q) => $q->whereHas('item', fn ($item) => $item
+                    ->when($filters['category'] ?? null, fn ($i, $id) => $i->where('id_category', $id))
+                    ->when($filters['condition'] ?? null, fn ($i, $condition) => $i->where('condition', $condition)))
+            )
             // isset, not truthiness: a price of "0" is a real filter
             ->when(isset($filters['min_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' >= ?', [$filters['min_price']]))
             ->when(isset($filters['max_price']), fn ($q) => $q->whereRaw(self::CURRENT_PRICE . ' <= ?', [$filters['max_price']]));
@@ -51,6 +62,25 @@ class Auction extends Model
     public function scopePublic(Builder $query): void
     {
         $query->whereIn('auction.status', self::PUBLIC_STATUSES);
+    }
+
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('auction.status', 'active')
+            ->whereRaw('auction.end_date > CURRENT_TIMESTAMP');
+    }
+
+    public function timeLeftLabel(): ?string
+    {
+        if (in_array($this->status, ['stopped', 'draft'], true)) {
+            return null;
+        }
+
+        if ($this->status === 'ended' || $this->end_date->isPast()) {
+            return 'Ended';
+        }
+
+        return $this->end_date->diffForHumans();
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.
@@ -102,6 +132,11 @@ class Auction extends Model
         return $this->belongsTo(User::class, 'id_owner');
     }
 
+    public function coverImageUrl(): ?string
+    {
+        return $this->item?->images->first()?->url();
+    }
+
     protected $fillable = [
         'title',
         'description',
@@ -113,6 +148,14 @@ class Auction extends Model
         'id_owner'
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'datetime',
+            'end_date' => 'datetime',
+        ];
+    }
+
     public function item(): HasOne
     {
         return $this->hasOne(Item::class, 'id_auction');
@@ -123,14 +166,59 @@ class Auction extends Model
         return $this->hasMany(Bid::class, 'id_auction');
     }
 
+    // US42: the members who follow this auction
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follow_auction', 'id_auction', 'id_user');
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(Report::class, 'id_auction');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'id_auction');
+    }
+
+    public function notifications(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            Notification::class,
+            AuctionNotification::class,
+            'id_auction',
+            'id',
+            'id',
+            'id_notification'
+        );
+    }
+
     public function highestBid(): HasOne
     {
         return $this->bids()->one()->ofMany('amount', 'max');
+    }
+
+    public static function closeExpired(): int
+    {
+        return static::query()
+            ->where('status', 'active')
+            ->whereRaw('end_date <= CURRENT_TIMESTAMP')
+            ->update(['status' => 'ended']);
+    }
+
+    public function stop(): bool
+    {
+        $stopped = $this->newQuery()
+            ->whereKey($this->getKey())
+            ->where('status', 'active')
+            ->update(['status' => 'stopped']) === 1;
+
+        if ($stopped) {
+            $this->status = 'stopped';
+        }
+
+        return $stopped;
     }
 
     // Same rule as CURRENT_PRICE: the highest bid, or the start price when there are no bids yet.

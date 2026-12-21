@@ -17,16 +17,18 @@ FROM php:8.3-fpm
 # - nginx: web server
 # - libpq-dev: PostgreSQL client libraries (needed for pdo_pgsql)
 # - ca-certificates: enable HTTPS in PHP/cURL
+# - pcntl: required by `php artisan reverb:start` (signals)
 # Also remove default nginx site to avoid conflicts.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        nginx \
+       cron \
        libpq-dev \
        ca-certificates \
        zip \
        unzip \
        git \
-    && docker-php-ext-install pdo_pgsql \
+    && docker-php-ext-install pdo_pgsql pcntl \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /etc/nginx/sites-enabled/default
 

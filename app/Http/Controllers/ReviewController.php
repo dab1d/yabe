@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Auction;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ReviewController extends Controller
+{
+    public function store(Request $request, Auction $auction): RedirectResponse
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            $auction->reviews()->create([
+                'id_author' => Auth::id(),
+                'rating' => $data['rating'],
+                'comment' => $data['comment'] ?? '',
+            ]);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23505') {
+                $message = 'You have already reviewed this auction.';
+            } elseif ($exception->getCode() === '23503') {
+                $message = 'Only registered bidders can review an auction.';
+            } else {
+                $message = $this->ruleViolation($exception);
+                if ($message === null) {
+                    throw $exception;
+                }
+            }
+
+            return redirect()
+                ->route('auctions.show', $auction)
+                ->withErrors(['rating' => $message])
+                ->withInput();
+        }
+
+        return redirect()
+            ->route('auctions.show', $auction)
+            ->withSuccess('Your review was submitted.');
+    }
+}

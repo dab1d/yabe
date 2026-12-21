@@ -41,7 +41,8 @@ class ProfileTest extends TestCase
         $this->get(route('users.show', $user->id))
             ->assertOk()
             ->assertDontSee($user->email)
-            ->assertDontSee('Credit balance');
+            ->assertDontSee('Credit balance')
+            ->assertDontSee('id="notifications-content"', false);
     }
 
     // US08: Owner sees own private data
@@ -68,7 +69,32 @@ class ProfileTest extends TestCase
             ->assertOk()
             ->assertSee($owner->name)
             ->assertDontSee($owner->email)
-            ->assertDontSee('Credit balance');
+            ->assertDontSee('Credit balance')
+            ->assertDontSee('id="notifications-content"', false);
+    }
+
+    public function test_owner_sees_their_notifications_on_the_profile(): void
+    {
+        $user = User::findOrFail(7);
+
+        $this->actingAs($user)
+            ->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee('id="notifications-content"', false)
+            ->assertSee('You won the auction KitchenAid Stand Mixer.')
+            ->assertSee('Mark as read')
+            ->assertDontSee('You won the auction Steam Deck 512GB.');
+    }
+
+    public function test_owner_without_notifications_sees_the_empty_state_on_the_profile(): void
+    {
+        $user = User::findOrFail(9);
+
+        $this->actingAs($user)
+            ->get(route('users.show', $user))
+            ->assertOk()
+            ->assertSee('id="notifications-content"', false)
+            ->assertSee('You have no notifications yet.');
     }
 
     // US08: 404 for non-existent user

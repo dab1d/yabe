@@ -24,6 +24,8 @@ php artisan db:seed      # runs database/schema.sql and database/populate.sql in
 php artisan serve
 ```
 
+In another terminal, run `php artisan schedule:work` so expired auctions are closed every minute locally (the production image already runs `schedule:run` via cron).
+
 The `.env` file is not tracked by Git. All seeded accounts use the password `1234`.
 
 ## Tests

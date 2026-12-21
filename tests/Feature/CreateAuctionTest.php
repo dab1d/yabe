@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Auction;
+use App\Models\Image;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CreateAuctionTest extends TestCase
@@ -38,6 +42,8 @@ class CreateAuctionTest extends TestCase
         $this->actingAs(User::findOrFail(3))
             ->get(route('auctions.create'))
             ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="images[]"', false)
             ->assertSee('name="id_category"', false)
             ->assertSee('placeholder="e.g. Vintage camera"', false)
             ->assertSee('placeholder="Describe the auction and its terms"', false)
@@ -65,6 +71,45 @@ class CreateAuctionTest extends TestCase
         ]);
         $this->assertDatabaseHas('item', ['name' => 'Camera', 'condition' => 'used', 'id_category' => 1]);
         $response->assertRedirect()->assertSessionHas('success');
+    }
+
+    public function test_user_creates_auction_with_photos_in_upload_order(): void
+    {
+        $disk = Storage::fake('public');
+        $cover = file_get_contents(public_path('uploads/items/seiko_1.jpg'));
+        $second = file_get_contents(public_path('uploads/items/pc_1.jpg'));
+
+        $response = $this->actingAs(User::findOrFail(3))->post(route('auctions.store'), $this->validData([
+            'images' => [
+                UploadedFile::fake()->createWithContent('cover.jpg', $cover),
+                UploadedFile::fake()->createWithContent('second.jpg', $second),
+            ],
+        ]));
+
+        $auction = Auction::with('item.images')->where('title', 'Vintage camera')->sole();
+        $response->assertRedirect(route('auctions.show', $auction))->assertSessionHas('success');
+
+        $images = $auction->item->images;
+        $this->assertCount(2, $images);
+        $this->assertSame($cover, $disk->get($images[0]->path));
+        $this->assertSame($second, $disk->get($images[1]->path));
+        $this->assertSame($disk->url($images[0]->path), $auction->coverImageUrl());
+    }
+
+    public function test_non_image_attachment_creates_no_auction_or_files(): void
+    {
+        $disk = Storage::fake('public');
+
+        $this->actingAs(User::findOrFail(3))
+            ->from(route('auctions.create'))
+            ->post(route('auctions.store'), $this->validData([
+                'images' => [UploadedFile::fake()->createWithContent('notes.txt', 'Not an image.')],
+            ]))
+            ->assertRedirect(route('auctions.create'))
+            ->assertSessionHasErrors('images.0');
+
+        $this->assertDatabaseMissing('auction', ['title' => 'Vintage camera']);
+        $this->assertSame([], $disk->allFiles('auction'));
     }
 
     public function test_invalid_data_creates_nothing(): void
@@ -130,5 +175,34 @@ class CreateAuctionTest extends TestCase
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    public function test_a_database_failure_after_the_upload_deletes_the_saved_photos(): void
+    {
+        $disk = Storage::fake('public');
+        $photo = file_get_contents(public_path('uploads/items/seiko_1.jpg'));
+        $saved = 0;
+        Image::creating(function () use (&$saved): void {
+            if (++$saved === 2) {
+                throw new \RuntimeException('Simulated database failure.');
+            }
+        });
+
+        try {
+            $this->withoutExceptionHandling()
+                ->actingAs(User::findOrFail(3))
+                ->post(route('auctions.store'), $this->validData([
+                    'images' => [
+                        UploadedFile::fake()->createWithContent('first.jpg', $photo),
+                        UploadedFile::fake()->createWithContent('second.jpg', $photo),
+                    ],
+                ]));
+            $this->fail('The upload should have failed.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Simulated database failure.', $e->getMessage());
+        }
+
+        $this->assertSame([], $disk->allFiles('auction'));
+        $this->assertDatabaseMissing('auction', ['title' => 'Vintage camera']);
     }
 }

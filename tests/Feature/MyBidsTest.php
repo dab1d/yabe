@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class MyBidsTest extends TestCase
 {
+    use DatabaseTransactions;
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get(route('users.bids', ['user' => 4]))
@@ -57,5 +60,32 @@ class MyBidsTest extends TestCase
             ->assertOk()
             ->assertViewHas('bids', fn ($bids) => $bids->isEmpty())
             ->assertSee('You have not placed any bids yet.');
+    }
+
+    // BR.101: admins can't bid, so they have no bidding history (link and route)
+    public function test_admin_cannot_view_bidding_history(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('users.bids', $admin))
+            ->assertForbidden();
+    }
+
+    public function test_my_bids_link_is_only_shown_to_members(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $member = User::factory()->member()->create();
+
+        $this->actingAs($admin)
+            ->get(route('home'))
+            ->assertDontSee('href="'.route('users.bids', $admin).'"', false);
+
+        // AuthenticateSession would log out a second user on the same session
+        $this->flushSession();
+
+        $this->actingAs($member)
+            ->get(route('home'))
+            ->assertSee('href="'.route('users.bids', $member).'"', false);
     }
 }

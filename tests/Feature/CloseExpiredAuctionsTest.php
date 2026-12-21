@@ -46,6 +46,16 @@ class CloseExpiredAuctionsTest extends TestCase
         $winningBid = $auction->bids()->where('id_bidder', $winner->id)->sole();
         $this->assertSame('ended', $auction->status);
         $this->assertSame($winningBid->id, $auction->id_winning_bid);
+        $transaction = DB::table('transaction')->where('id_user', $winner->id)->sole();
+        $this->assertDatabaseHas('payment', [
+            'id_transaction' => $transaction->id,
+            'id_auction' => $auction->id,
+        ]);
+        $this->assertDatabaseHas('authenticated_user', [
+            'id_user' => $winner->id,
+            'credit_balance' => '890.00',
+            'reserved_balance' => '0.00',
+        ]);
 
         $ownerNotification = Notification::where('id_user', $owner->id)
             ->where('type', 'auctionEnded')

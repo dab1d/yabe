@@ -47,6 +47,7 @@ class BuyNowTest extends TestCase
         $this->assertSame('ended', $auction->status);
         $this->assertSame($winningBid->id, $auction->id_winning_bid);
         $this->assertSame('150.00', $winningBid->amount);
+        $this->assertDatabaseHas('bid', ['id' => $winningBid->id, 'is_buy_now' => true]);
         $this->assertDatabaseHas('transaction', [
             'id_user' => $buyer->id,
             'amount' => '150.00',
@@ -103,6 +104,20 @@ class BuyNowTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame('150.00', $this->auction->fresh()->bids()->orderByDesc('amount')->value('amount'));
+    }
+
+    public function test_buy_now_does_not_extend_the_auction_deadline(): void
+    {
+        DB::table('auction')->where('id', $this->auction->id)->update([
+            'end_date' => DB::raw("CURRENT_TIMESTAMP + INTERVAL '5 minutes'"),
+        ]);
+        $buyer = User::factory()->member()->create();
+
+        $this->actingAs($buyer)
+            ->post(route('auctions.buyNow', $this->auction))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, (int) $this->auction->fresh()->extension_count);
     }
 
     public function test_insufficient_credit_rolls_back_the_purchase(): void

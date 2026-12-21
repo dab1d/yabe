@@ -636,6 +636,33 @@ paths:
                   - bids
         '404':
           description: Auction not found or not publicly visible.
+  /auctions/{auction}/buy-now:
+    post:
+      operationId: R308
+      summary: Buy an auction immediately
+      description: 'Purchases an active auction at its configured Buy Now price, closes it, and charges the buyer. Permission: USR, except the auction owner. User stories: US64.'
+      tags:
+        - 'M03: Bidding History'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      responses:
+        '302':
+          description: Redirects back to the auction with a success message, or with a business-rule error; unauthenticated users are sent to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user owns the auction or is not a member.
+        '404':
+          description: Auction not found or not publicly visible.
   /admin/users/create:
     get:
       operationId: R503

@@ -71,7 +71,7 @@ class BidCreditReservationTest extends TestCase
         $this->assertBalance($bidder, 0, 0);
     }
 
-    public function test_closing_releases_bids_below_reserve_and_keeps_winning_credit_until_payment(): void
+    public function test_closing_releases_bids_below_reserve_and_charges_the_winning_bid(): void
     {
         $bidder = User::factory()->member(100)->create();
         $noWinner = Auction::factory()->create(['reserve_price' => 50]);
@@ -83,14 +83,13 @@ class BidCreditReservationTest extends TestCase
         $winner->forceFill(['status' => 'ended'])->save();
         $this->assertNull($noWinner->fresh()->id_winning_bid);
         $this->assertSame($winningBid->id, $winner->fresh()->id_winning_bid);
-        $this->assertBalance($bidder, 100, 70);
-        $this->assertFalse($bidder->anonymize());
-
-        DB::table('payment')->insert([
-            'id_transaction' => $this->transaction($bidder, 70),
+        $this->assertBalance($bidder, 30, 0);
+        $this->assertTrue($bidder->anonymize());
+        $transaction = DB::table('transaction')->where('id_user', $bidder->id)->sole();
+        $this->assertDatabaseHas('payment', [
+            'id_transaction' => $transaction->id,
             'id_auction' => $winner->id,
         ]);
-        $this->assertBalance($bidder, 30, 0);
     }
 
     private function bid(Auction $auction, User $bidder, int $amount): Bid

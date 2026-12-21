@@ -98,7 +98,11 @@
                         @if ($autoBid?->is_active)
                             <p>Your max: {{ number_format((float) $autoBid->max_amount, 2) }}€</p>
                         @elseif ($autoBid)
-                            <p>Your auto-bid of {{ number_format((float) $autoBid->max_amount, 2) }}€ was outbid. Set a higher maximum to keep bidding.</p>
+                            @if ($auction->buy_now_price !== null && $auction->minimumBid() >= (float) $auction->buy_now_price)
+                                <p>Your auto-bid stopped because the next bid would reach the Buy Now price. Use Buy Now to purchase the item.</p>
+                            @else
+                                <p>Your auto-bid of {{ number_format((float) $autoBid->max_amount, 2) }}€ was outbid. Set a higher maximum to keep bidding.</p>
+                            @endif
                         @endif
                         <button type="submit" class="btn-secondary">{{ $autoBid ? 'Update auto-bid' : 'Set auto-bid' }}</button>
                     </form>

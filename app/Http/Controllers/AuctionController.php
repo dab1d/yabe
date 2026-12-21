@@ -108,59 +108,11 @@ class AuctionController extends Controller
         $show = redirect()->route('auctions.show', $auction);
 
         try {
-            DB::transaction(function () use ($auction): void {
-                $lockedAuction = Auction::query()
-                    ->whereKey($auction->id)
-                    ->where('status', 'active')
-                    ->whereRaw('end_date > CURRENT_TIMESTAMP')
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($lockedAuction === null) {
-                    throw ValidationException::withMessages([
-                        'buy_now' => 'This auction is no longer available for Buy Now.',
-                    ]);
-                }
-
-                $price = $lockedAuction->buy_now_price;
-                if ($price === null) {
-                    throw ValidationException::withMessages([
-                        'buy_now' => 'Buy Now is not available for this auction.',
-                    ]);
-                }
-
-                if ($lockedAuction->reserve_price !== null && (float) $price < (float) $lockedAuction->reserve_price) {
-                    throw ValidationException::withMessages([
-                        'buy_now' => 'The Buy Now price must meet the reserve price.',
-                    ]);
-                }
-
-                $highestBid = $lockedAuction->bids()->orderByDesc('amount')->first();
-                if ($highestBid !== null && (float) $highestBid->amount >= (float) $price) {
-                    throw ValidationException::withMessages([
-                        'buy_now' => 'Bidding has already reached the Buy Now price.',
-                    ]);
-                }
-
-                DB::selectOne("SELECT set_config('app.buy_now_auction_id', ?, true)", [(string) $lockedAuction->id]);
-                DB::selectOne("SELECT set_config('app.buy_now_bidder_id', ?, true)", [(string) Auth::id()]);
-
-                $lockedAuction->bids()->create([
-                    'amount' => $price,
-                    'id_bidder' => Auth::id(),
-                ]);
-
-                $lockedAuction->forceFill(['status' => 'ended'])->save();
-
-                $transactionId = DB::table('transaction')->insertGetId([
-                    'id_user' => Auth::id(),
-                    'amount' => $price,
-                ]);
-                DB::table('payment')->insert([
-                    'id_transaction' => $transactionId,
-                    'id_auction' => $lockedAuction->id,
-                ]);
-            });
+            $result = DB::transaction(fn () => DB::selectOne('SELECT buy_now(CAST(? AS INTEGER), CAST(? AS INTEGER)) AS id', [
+                $auction->id,
+                Auth::id(),
+            ]));
+            $bid = Bid::findOrFail($result->id);
         } catch (QueryException $e) {
             $error = $this->ruleViolation($e);
             if ($error === null) {
@@ -170,7 +122,9 @@ class AuctionController extends Controller
             return $show->withErrors(['buy_now' => $error]);
         }
 
-        return $show->withSuccess('Purchase completed at '.number_format((float) $auction->buy_now_price, 2).'€.');
+        $bid->notifyRecipients();
+
+        return $show->withSuccess('Purchase completed at '.number_format((float) $bid->amount, 2).'€.');
     }
 
     public function store(Request $request): RedirectResponse

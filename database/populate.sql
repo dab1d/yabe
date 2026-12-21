@@ -36,6 +36,7 @@ INSERT INTO transaction (id, amount, transaction_date, id_user) OVERRIDING SYSTE
 (6,  500.00, CURRENT_DATE - 10, 8);
 
 INSERT INTO deposit (id_transaction) VALUES (1), (2), (3), (4), (5), (6);
+SELECT setval(pg_get_serial_sequence('transaction', 'id'), 6);
 
 -- token hashes: php -r 'echo hash("sha256", "reset-d"), "\n";'   (and "reset-d1")
 INSERT INTO password_reset_token (id, token_hash, expires_at, used_at, id_user) OVERRIDING SYSTEM VALUE VALUES
@@ -98,11 +99,7 @@ UPDATE auction SET status = 'ended', end_date = CURRENT_TIMESTAMP - INTERVAL '1 
 UPDATE auction SET status = 'ended', end_date = CURRENT_TIMESTAMP - INTERVAL '1 day', id_winning_bid = 10 WHERE id = 8;
 
 INSERT INTO transaction (id, amount, transaction_date, id_user) OVERRIDING SYSTEM VALUE VALUES
-(7, 160.00, CURRENT_DATE    , 7),
-(8, 290.00, CURRENT_DATE    , 5),
 (9, 100.00, CURRENT_DATE - 2, 3);
-
-INSERT INTO payment (id_transaction, id_auction) VALUES (7, 7), (8, 8);
 INSERT INTO withdrawal (id_transaction) VALUES (9);
 
 INSERT INTO auto_bid (max_amount, is_active, created_at, id_user, id_auction) VALUES

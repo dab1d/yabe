@@ -58,6 +58,26 @@ class AuctionBidRealtimeTest extends TestCase
         });
     }
 
+    public function test_buy_now_broadcasts_the_bid_and_notifies_other_recipients(): void
+    {
+        $this->auction->update(['buy_now_price' => 150]);
+        $previousBidder = User::factory()->member()->create();
+        $this->auction->bids()->create(['amount' => 100, 'id_bidder' => $previousBidder->id]);
+        $buyer = User::factory()->member()->create();
+        Event::fake([BidPlaced::class, NewBidNotification::class]);
+
+        $this->actingAs($buyer)
+            ->post(route('auctions.buyNow', $this->auction))
+            ->assertSessionHas('success');
+
+        Event::assertDispatchedTimes(BidPlaced::class, 1);
+        Event::assertDispatchedTimes(NewBidNotification::class, 2);
+        $this->assertEqualsCanonicalizing(
+            [$this->owner->id, $previousBidder->id],
+            Event::dispatched(NewBidNotification::class)->map(fn (array $dispatch) => $dispatch[0]->userId)->all()
+        );
+    }
+
     public function test_rejected_bid_does_not_broadcast_an_auction_update(): void
     {
         Event::fake([BidPlaced::class, NewBidNotification::class]);

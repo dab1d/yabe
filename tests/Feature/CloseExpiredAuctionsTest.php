@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Events\AuctionEndedNotification;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class CloseExpiredAuctionsTest extends TestCase
@@ -16,6 +18,7 @@ class CloseExpiredAuctionsTest extends TestCase
 
     public function test_expired_auction_closes_and_notifies_owner_winner_and_other_bidders_once(): void
     {
+        Event::fake([AuctionEndedNotification::class]);
         $owner = User::factory()->member()->create();
         $losingBidder = User::factory()->member()->create();
         $winner = User::factory()->member()->create();
@@ -76,9 +79,23 @@ class CloseExpiredAuctionsTest extends TestCase
             ->get(route('users.notifications', $winner))
             ->assertOk()
             ->assertSee('Auction won')
-            ->assertSee("You won the auction {$auction->title}.");
+            ->assertSee("You won the auction {$auction->title}.")
+            ->assertSee(route('auctions.show', $auction));
+
+        $this->get(route('users.bids', $winner))->assertOk()->assertSee('Won');
+        $this->flushSession()
+            ->actingAs($losingBidder)
+            ->get(route('users.bids', $losingBidder))
+            ->assertOk()
+            ->assertDontSee('Won');
 
         $this->assertSame(0, Auction::closeExpired());
+
+        // pushed once to each of them, and not again by the second run
+        $this->assertEqualsCanonicalizing(
+            [$owner->id, $winner->id, $losingBidder->id],
+            Event::dispatched(AuctionEndedNotification::class)->map(fn (array $dispatch) => $dispatch[0]->userId)->all()
+        );
 
         $this->assertSame(
             3,

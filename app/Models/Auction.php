@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\AuctionEndedNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -199,12 +200,26 @@ class Auction extends Model
         return $this->bids()->one()->ofMany('amount', 'max');
     }
 
+    // US53: the status trigger creates the auctionWon / auctionEnded notifications; these are then pushed over Reverb.
     public static function closeExpired(): int
     {
-        return static::query()
+        $expired = static::query()
             ->where('status', 'active')
             ->whereRaw('end_date <= CURRENT_TIMESTAMP')
+            ->pluck('id');
+
+        $closed = static::query()
+            ->whereKey($expired)
+            ->where('status', 'active')
             ->update(['status' => 'ended']);
+
+        Notification::query()
+            ->whereIn('type', ['auctionWon', 'auctionEnded'])
+            ->whereHas('auction', fn ($auction) => $auction->whereKey($expired))
+            ->pluck('id_user')
+            ->each(fn ($userId) => rescue(fn () => AuctionEndedNotification::dispatch((int) $userId)));
+
+        return $closed;
     }
 
     public function stop(): bool

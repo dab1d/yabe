@@ -22,6 +22,10 @@
                     <div>
                         <dt class="inline font-semibold">Auction status:</dt>
                         <dd class="inline">{{ ucfirst($bid->auction->status) }}</dd>
+                        {{-- US53: the auction this bid won, so the winner can go on to the transaction --}}
+                        @if ($bid->auction->id_winning_bid === $bid->id)
+                            <dd class="inline font-semibold">Won</dd>
+                        @endif
                     </div>
                     <div>
                         <dt class="inline font-semibold">Placed:</dt>

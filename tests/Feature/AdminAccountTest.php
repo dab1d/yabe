@@ -42,7 +42,9 @@ class AdminAccountTest extends TestCase
             ->assertViewIs('admin.users.create')
             ->assertSee('Create account')
             ->assertSee('value="member"', false)
-            ->assertSee('value="admin"', false);
+            ->assertSee('value="admin"', false)
+            ->assertSee('value="manageUsers"', false)
+            ->assertSee('value="manageAuctions"', false);
     }
 
     public function test_admin_creates_an_admin_and_stays_logged_in(): void
@@ -61,6 +63,63 @@ class AdminAccountTest extends TestCase
         $this->assertTrue($created->isAdmin());
         $this->assertFalse($created->isMember());
         $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_admin_creates_an_admin_with_selected_permissions(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), $this->payload([
+                'email' => 'new.admin@example.com',
+                'permissions' => ['manageUsers', 'manageAuctions'],
+            ]))
+            ->assertRedirect(route('admin.index'))
+            ->assertSessionHas('success');
+
+        $created = User::where('email', 'new.admin@example.com')->firstOrFail();
+        $saved = $created->adminPermissions()->pluck('permission')->sort()->values()->all();
+        $this->assertSame(['manageAuctions', 'manageUsers'], $saved);
+        $this->assertSame(2, $created->adminPermissions()->count());
+    }
+
+    public function test_admin_creation_rejects_unknown_permission_values(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->from(route('admin.users.create'))
+            ->post(route('admin.users.store'), $this->payload([
+                'email' => 'new.admin@example.com',
+                'permissions' => ['notARealPermission'],
+            ]))
+            ->assertRedirect(route('admin.users.create'))
+            ->assertSessionHasErrors('permissions.0');
+
+        $this->assertDatabaseMissing('users', ['email' => 'new.admin@example.com']);
+    }
+
+    public function test_member_creation_with_permissions_is_rejected(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->from(route('admin.users.create'))
+            ->post(route('admin.users.store'), $this->payload([
+                'account_type' => 'member',
+                'email' => 'new.member@example.com',
+                'permissions' => ['manageUsers'],
+            ]))
+            ->assertRedirect(route('admin.users.create'))
+            ->assertSessionHasErrors(['permissions' => 'Permissions can only be assigned to administrator accounts.']);
+
+        $this->followingRedirects()
+            ->actingAs($admin)
+            ->get(route('admin.users.create'))
+            ->assertOk()
+            ->assertSee('Permissions can only be assigned to administrator accounts.');
+
+        $this->assertDatabaseMissing('users', ['email' => 'new.member@example.com']);
     }
 
     public function test_admin_creates_a_member(): void

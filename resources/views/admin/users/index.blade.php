@@ -48,16 +48,21 @@
                         <dd class="inline">{{ $user->is_blocked ? 'Blocked' : 'Active' }}</dd>
                     </div>
                 </dl>
-                @if ($user->authenticated_user_exists && ! $user->isAnonymized())
-                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">
-                        @csrf
-                        @method('DELETE')
-                        @if ($q !== null)
-                            <input type="hidden" name="q" value="{{ $q }}">
-                        @endif
-                        <button class="btn-danger" type="submit">Delete account</button>
-                    </form>
-                @endif
+                <div class="flex items-center gap-2">
+                    @if ($user->admin_exists)
+                        <a class="btn-secondary" href="{{ route('admin.admins.show', $user) }}">Manage</a>
+                    @endif
+                    @if ($user->authenticated_user_exists && ! $user->isAnonymized())
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">
+                            @csrf
+                            @method('DELETE')
+                            @if ($q !== null)
+                                <input type="hidden" name="q" value="{{ $q }}">
+                            @endif
+                            <button class="btn-danger" type="submit">Delete account</button>
+                        </form>
+                    @endif
+                </div>
             </article>
         @empty
             <p>No accounts match your search.</p>

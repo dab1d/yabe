@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -14,7 +16,9 @@ class AdminAccountController extends Controller
 {
     public function create(): View
     {
-        return view('admin.users.create');
+        return view('admin.users.create', [
+            'permissions' => Admin::PERMISSIONS,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -23,9 +27,21 @@ class AdminAccountController extends Controller
             'email' => User::normalizeEmail($request->input('email')),
         ]);
 
+        $isAdmin = $request->input('account_type') === 'admin';
+
         $validated = $request->validate([
             'account_type' => ['required', Rule::in(['member', 'admin'])],
             ...User::accountRules(),
+            'permissions' => [
+                'nullable',
+                'array',
+                function (string $attribute, mixed $value, \Closure $fail) use ($isAdmin): void {
+                    if (! $isAdmin && ! empty($value)) {
+                        $fail('Permissions can only be assigned to administrator accounts.');
+                    }
+                },
+            ],
+            'permissions.*' => ['string', Rule::in(array_keys(Admin::PERMISSIONS))],
         ]);
 
         $attributes = [
@@ -33,8 +49,11 @@ class AdminAccountController extends Controller
             'email' => $validated['email'],
             'password_hash' => $validated['password'],
         ];
-        $user = $validated['account_type'] === 'admin'
-            ? User::createAdmin($attributes)
+        $permissions = $isAdmin
+            ? array_values(array_unique($validated['permissions'] ?? []))
+            : [];
+        $user = $isAdmin
+            ? User::createAdmin($attributes, $permissions)
             : User::createMember($attributes);
 
         if (! $user) {
@@ -98,4 +117,50 @@ class AdminAccountController extends Controller
             ->with('success', 'The account was unblocked.');
     }
 
+    public function indexAdmins(): View
+    {
+        $admins = User::query()
+            ->whereHas('admin')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.admins.admins', [
+            'admins' => $admins,
+        ]);
+    }
+
+    // US25 / FR.041: admins view and edit another admin's permissions (R510, R511)
+    public function editPermissions(Request $request, User $user): View
+    {
+        return view('admin.admins.permissions', [
+            'target' => $user,
+            'canEdit' => $request->user()->id !== $user->id,
+            'permissions' => Admin::PERMISSIONS,
+            'assigned' => $user->adminPermissions()->pluck('permission')->all(),
+        ]);
+    }
+
+    public function updatePermissions(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', Rule::in(array_keys(Admin::PERMISSIONS))],
+        ]);
+
+        $permissions = array_values(array_unique($validated['permissions'] ?? []));
+
+        DB::transaction(function () use ($user, $permissions): void {
+            $user->adminPermissions()->delete();
+
+            if ($permissions !== []) {
+                $user->adminPermissions()->createMany(
+                    array_map(fn (string $permission) => ['permission' => $permission], $permissions)
+                );
+            }
+        });
+
+        return redirect()->route('admin.admins.show', $user)
+            ->with('success', 'The permissions were updated.');
+    }
 }

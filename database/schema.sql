@@ -13,6 +13,7 @@ CREATE TYPE ReportStatus AS ENUM ('pending', 'resolved', 'dismissed');
 CREATE TYPE AuctionStatus AS ENUM ('active', 'ended', 'draft', 'stopped');
 CREATE TYPE ItemCondition AS ENUM ('new', 'used', 'refurbished');
 CREATE TYPE NotificationType AS ENUM ('newBid', 'auctionEnding', 'auctionEnded', 'auctionStopped', 'auctionWon', 'followedDeleted');
+CREATE TYPE AdminPermission AS ENUM ('manageUsers', 'manageAuctions', 'manageAdmins');
 
 -- Users
 CREATE TABLE users (
@@ -36,6 +37,13 @@ CREATE TABLE authenticated_user (
 
 CREATE TABLE admin (
     id_user INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE
+);
+
+-- US25 / FR.041: permissions granted to each administrator account.
+CREATE TABLE admin_permission (
+    id_admin INTEGER NOT NULL REFERENCES admin (id_user) ON DELETE CASCADE,
+    permission AdminPermission NOT NULL,
+    PRIMARY KEY (id_admin, permission)
 );
 
 CREATE TABLE password_reset_token (

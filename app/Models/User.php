@@ -170,14 +170,30 @@ class User extends Authenticatable
         return $this->admin()->exists();
     }
 
+    public function adminPermissions(): HasMany
+    {
+        return $this->hasMany(AdminPermission::class, 'id_admin', 'id');
+    }
+
+    public function hasAdminPermission(string $permission): bool
+    {
+        return $this->isAdmin() && $this->adminPermissions()->where('permission', $permission)->exists();
+    }
+
     // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
     // Returns null when the e-mail is already taken.
-    public static function createAdmin(array $attributes): ?self
+    public static function createAdmin(array $attributes, array $permissions = []): ?self
     {
         try {
-            return DB::transaction(function () use ($attributes): self {
+            return DB::transaction(function () use ($attributes, $permissions): self {
                 $user = self::create($attributes);
                 $user->admin()->create();
+
+                if ($permissions !== []) {
+                    $user->adminPermissions()->createMany(
+                        array_map(fn (string $permission) => ['permission' => $permission], $permissions)
+                    );
+                }
 
                 return $user;
             });

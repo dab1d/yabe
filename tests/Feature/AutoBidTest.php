@@ -111,6 +111,26 @@ class AutoBidTest extends TestCase
             ->assertDontSee('Your max:');
     }
 
+    public function test_auto_bid_stops_below_buy_now_and_explains_how_to_continue(): void
+    {
+        $this->auction->update(['buy_now_price' => 135]);
+        [$auto, $manual] = User::factory()->member()->count(2)->create()->all();
+        $this->setAutoBid($auto, 300)->assertSessionHas('success');
+
+        $this->bid($manual, 110)->assertSessionHas('success');
+        $this->bid($manual, 130)->assertSessionHas('success');
+
+        $this->assertSame([100.0, 120.0], $this->amountsBy($auto));
+        $this->assertDatabaseHas('auto_bid', [
+            'id_user' => $auto->id,
+            'id_auction' => $this->auction->id,
+            'is_active' => false,
+        ]);
+        $this->actingAs($auto)->get(route('auctions.show', $this->auction))
+            ->assertSee('Your auto-bid stopped because the next bid would reach the Buy Now price.')
+            ->assertSee('Use Buy Now to purchase the item.');
+    }
+
     // shape: the first user's max, the second user's max, then the bids each one ends up with
     #[DataProvider('contests')]
     public function test_two_auto_bids_settle_in_one_go(int $firstMax, int $secondMax, array $firstBids, array $secondBids): void

@@ -101,6 +101,32 @@ class AuctionController extends Controller
         return $show->withSuccess('Your bid was placed!');
     }
 
+    public function buyNow(Auction $auction): RedirectResponse
+    {
+        $this->ensurePublic($auction);
+
+        $show = redirect()->route('auctions.show', $auction);
+
+        try {
+            $result = DB::transaction(fn () => DB::selectOne('SELECT buy_now(CAST(? AS INTEGER), CAST(? AS INTEGER)) AS id', [
+                $auction->id,
+                Auth::id(),
+            ]));
+            $bid = Bid::findOrFail($result->id);
+        } catch (QueryException $e) {
+            $error = $this->ruleViolation($e);
+            if ($error === null) {
+                throw $e;
+            }
+
+            return $show->withErrors(['buy_now' => $error]);
+        }
+
+        $bid->notifyRecipients();
+
+        return $show->withSuccess('Purchase completed at '.number_format((float) $bid->amount, 2).'€.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([...$this->auctionRules(), ...$this->imageRules()]);
@@ -239,7 +265,7 @@ class AuctionController extends Controller
             'start_price'      => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'min_increment'    => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
             'reserve_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gte:start_price', 'max:9999999999.99'],
-            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'max:9999999999.99'],
+            'buy_now_price'    => ['nullable', 'numeric', 'decimal:0,2', 'gt:start_price', 'gte:reserve_price', 'max:9999999999.99'],
             'item_name'        => ['required', 'string', 'max:255'],
             'item_description' => ['required', 'string'],
             'condition'        => ['required', 'in:new,used,refurbished'],

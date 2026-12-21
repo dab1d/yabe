@@ -76,7 +76,8 @@ CREATE TABLE auction (
     id_winning_bid INTEGER UNIQUE,
     CHECK (end_date > start_date),
     CHECK (reserve_price IS NULL OR reserve_price >= start_price),
-    CHECK (buy_now_price IS NULL OR buy_now_price > start_price)
+    CHECK (buy_now_price IS NULL OR buy_now_price > start_price),
+    CHECK (buy_now_price IS NULL OR reserve_price IS NULL OR buy_now_price >= reserve_price)
 );
 
 CREATE TABLE item (
@@ -100,7 +101,8 @@ CREATE TABLE bid (
     amount MoneyValue NOT NULL CHECK (amount > 0),
     bid_date Now NOT NULL CHECK (bid_date <= CURRENT_TIMESTAMP),
     id_auction INTEGER NOT NULL REFERENCES auction (id),
-    id_bidder INTEGER REFERENCES authenticated_user (id_user)
+    id_bidder INTEGER REFERENCES authenticated_user (id_user),
+    is_buy_now BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 ALTER TABLE auction
@@ -307,11 +309,26 @@ DECLARE
     v_auction auction%ROWTYPE;
     v_highest NUMERIC(12,2);
     v_leader INTEGER;
+    v_is_buy_now BOOLEAN;
+    v_reservation NUMERIC(12,2);
 BEGIN
     SELECT * INTO v_auction FROM auction WHERE id = NEW.id_auction FOR UPDATE;
 
     IF v_auction.status <> 'active' OR CURRENT_TIMESTAMP >= v_auction.end_date THEN
         RAISE EXCEPTION 'Bids can only be placed on active auctions that have not ended.';
+    END IF;
+
+    v_is_buy_now := NEW.is_buy_now;
+
+    IF v_is_buy_now THEN
+        IF v_auction.buy_now_price IS NULL OR NEW.amount <> v_auction.buy_now_price THEN
+            RAISE EXCEPTION 'The bid must match the Buy Now price.';
+        END IF;
+        IF v_auction.reserve_price IS NOT NULL AND NEW.amount < v_auction.reserve_price THEN
+            RAISE EXCEPTION 'The Buy Now price must meet the reserve price.';
+        END IF;
+    ELSIF v_auction.buy_now_price IS NOT NULL AND NEW.amount >= v_auction.buy_now_price THEN
+        RAISE EXCEPTION 'Use Buy Now to purchase at the listed price.';
     END IF;
 
     SELECT b.amount, b.id_bidder INTO v_highest, v_leader
@@ -320,16 +337,22 @@ BEGIN
     ORDER BY b.amount DESC
     LIMIT 1;
 
-    IF v_leader = NEW.id_bidder THEN
+    IF v_leader = NEW.id_bidder AND NOT v_is_buy_now THEN
         RAISE EXCEPTION 'You are already the highest bidder.';
     END IF;
 
-    IF v_highest IS NULL THEN
-        IF NEW.amount < v_auction.start_price THEN
-            RAISE EXCEPTION 'The first bid must be at least the start price.';
+    IF v_is_buy_now THEN
+        IF v_highest IS NOT NULL AND NEW.amount <= v_highest THEN
+            RAISE EXCEPTION 'Bidding has already reached the Buy Now price.';
         END IF;
-    ELSIF NEW.amount < v_highest + v_auction.min_increment THEN
-        RAISE EXCEPTION 'A bid must exceed the highest bid by at least the minimum increment.';
+    ELSE
+        IF v_highest IS NULL THEN
+            IF NEW.amount < v_auction.start_price THEN
+                RAISE EXCEPTION 'The first bid must be at least the start price.';
+            END IF;
+        ELSIF NEW.amount < v_highest + v_auction.min_increment THEN
+            RAISE EXCEPTION 'A bid must exceed the highest bid by at least the minimum increment.';
+        END IF;
     END IF;
 
     -- Lock both accounts in ID order when the reservation moves between bidders.
@@ -342,14 +365,19 @@ BEGIN
         RAISE EXCEPTION 'A new bid must have a bidder.';
     END IF;
 
+    v_reservation := NEW.amount;
+    IF v_is_buy_now AND v_leader = NEW.id_bidder THEN
+        v_reservation := NEW.amount - v_highest;
+    END IF;
+
     UPDATE authenticated_user
-    SET reserved_balance = reserved_balance + NEW.amount
-    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= NEW.amount;
+    SET reserved_balance = reserved_balance + v_reservation
+    WHERE id_user = NEW.id_bidder AND credit_balance - reserved_balance >= v_reservation;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Insufficient available credit balance to place this bid.';
     END IF;
 
-    IF v_leader IS NOT NULL THEN
+    IF v_leader IS NOT NULL AND v_leader <> NEW.id_bidder THEN
         UPDATE authenticated_user
         SET reserved_balance = reserved_balance - v_highest
         WHERE id_user = v_leader;
@@ -430,6 +458,33 @@ CREATE TRIGGER release_closed_auction_credit
     WHEN (OLD.status = 'active' AND NEW.status IN ('ended', 'stopped') AND NEW.id_winning_bid IS NULL)
     EXECUTE FUNCTION release_closed_auction_credit();
 
+CREATE OR REPLACE FUNCTION settle_closed_auction_payment() RETURNS TRIGGER AS $$
+DECLARE
+    v_user INTEGER;
+    v_amount NUMERIC(12,2);
+    v_transaction INTEGER;
+BEGIN
+    SELECT id_bidder, amount INTO v_user, v_amount
+    FROM bid
+    WHERE id = NEW.id_winning_bid;
+
+    INSERT INTO transaction (amount, id_user)
+    VALUES (v_amount, v_user)
+    RETURNING id INTO v_transaction;
+
+    INSERT INTO payment (id_transaction, id_auction)
+    VALUES (v_transaction, NEW.id);
+
+    RETURN NULL;
+END $$
+LANGUAGE plpgsql;
+
+CREATE TRIGGER settle_closed_auction_payment
+    AFTER UPDATE ON auction
+    FOR EACH ROW
+    WHEN (OLD.status = 'active' AND NEW.status = 'ended' AND NEW.id_winning_bid IS NOT NULL)
+    EXECUTE FUNCTION settle_closed_auction_payment();
+
 -- BR06: an auction with bids cannot be deleted, edited or switched to draft.
 -- end_date, status 'ended'/'stopped' and id_winning_bid stay writable because
 -- they are changed by the system (anti-sniping, closing, moderation).
@@ -468,6 +523,10 @@ CREATE TRIGGER restrict_auction_change
 CREATE OR REPLACE FUNCTION extend_auction()
 RETURNS TRIGGER AS $$
 BEGIN
+    IF NEW.is_buy_now THEN
+        RETURN NULL;
+    END IF;
+
     UPDATE auction
     SET end_date = end_date + INTERVAL '30 minutes', extension_count = extension_count + 1
     WHERE id = NEW.id_auction
@@ -648,6 +707,54 @@ RETURNS VOID AS $$
     INSERT INTO deposit (id_transaction)
     SELECT id FROM new_transaction;
 $$ LANGUAGE sql;
+
+-- US64: the bid flag identifies Buy Now to the bid trigger; closing the auction
+-- creates its payment and debits the reserved credit.
+CREATE OR REPLACE FUNCTION buy_now(p_auction INTEGER, p_user INTEGER)
+RETURNS INTEGER AS $$
+DECLARE
+    v_auction auction%ROWTYPE;
+    v_highest NUMERIC(12,2);
+    v_bid INTEGER;
+BEGIN
+    SELECT * INTO v_auction
+    FROM auction
+    WHERE id = p_auction
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_auction.status <> 'active' OR CURRENT_TIMESTAMP >= v_auction.end_date THEN
+        RAISE EXCEPTION 'This auction is no longer available for Buy Now.';
+    END IF;
+    IF v_auction.buy_now_price IS NULL THEN
+        RAISE EXCEPTION 'Buy Now is not available for this auction.';
+    END IF;
+    IF v_auction.reserve_price IS NOT NULL AND v_auction.buy_now_price < v_auction.reserve_price THEN
+        RAISE EXCEPTION 'The Buy Now price must meet the reserve price.';
+    END IF;
+
+    SELECT amount INTO v_highest
+    FROM bid
+    WHERE id_auction = p_auction
+    ORDER BY amount DESC
+    LIMIT 1;
+    IF v_highest IS NOT NULL AND v_highest >= v_auction.buy_now_price THEN
+        RAISE EXCEPTION 'Bidding has already reached the Buy Now price.';
+    END IF;
+    IF p_user = v_auction.id_owner THEN
+        RAISE EXCEPTION 'The auction owner cannot buy their own auction.';
+    END IF;
+
+    INSERT INTO bid (amount, id_auction, id_bidder, is_buy_now)
+    VALUES (v_auction.buy_now_price, p_auction, p_user, TRUE)
+    RETURNING id INTO v_bid;
+
+    UPDATE auction
+    SET status = 'ended'
+    WHERE id = p_auction;
+
+    RETURN v_bid;
+END;
+$$ LANGUAGE plpgsql;
 
 -- NOTIFICATION TRIGGERS
 -- Notify the auction owner and the other bidders when a new bid is placed.

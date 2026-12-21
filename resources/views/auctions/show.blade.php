@@ -91,7 +91,6 @@
                         <p>Minimum bid: {{ number_format($auction->minimumBid(), 2) }}€ · Your balance: {{ number_format((float) Auth::user()->authenticatedUser->credit_balance, 2) }}€</p>
                         <button type="submit" class="btn">Place bid</button>
                     </form>
-
                     <form method="POST" action="{{ route('auctions.auto-bid.update', $auction) }}" class="form mt-6" data-disable-on-submit>
                         @csrf
                         @method('PUT')
@@ -99,7 +98,11 @@
                         @if ($autoBid?->is_active)
                             <p>Your max: {{ number_format((float) $autoBid->max_amount, 2) }}€</p>
                         @elseif ($autoBid)
-                            <p>Your auto-bid of {{ number_format((float) $autoBid->max_amount, 2) }}€ was outbid. Set a higher maximum to keep bidding.</p>
+                            @if ($auction->buy_now_price !== null && $auction->minimumBid() >= (float) $auction->buy_now_price)
+                                <p>Your auto-bid stopped because the next bid would reach the Buy Now price. Use Buy Now to purchase the item.</p>
+                            @else
+                                <p>Your auto-bid of {{ number_format((float) $autoBid->max_amount, 2) }}€ was outbid. Set a higher maximum to keep bidding.</p>
+                            @endif
                         @endif
                         <button type="submit" class="btn-secondary">{{ $autoBid ? 'Update auto-bid' : 'Set auto-bid' }}</button>
                     </form>
@@ -108,6 +111,17 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn-danger">Remove auto-bid</button>
+                        </form>
+                    @endif
+                    @if ($auction->buy_now_price !== null)
+                        <form method="POST" action="{{ route('auctions.buyNow', $auction) }}" class="mt-4" data-disable-on-submit>
+                            @csrf
+                            <button type="submit" class="btn-secondary w-full">
+                                Buy now for {{ number_format((float) $auction->buy_now_price, 2) }}€
+                            </button>
+                            @error('buy_now')
+                                <span class="error" role="alert">{{ $message }}</span>
+                            @enderror
                         </form>
                     @endif
                 @endcan

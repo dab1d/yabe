@@ -88,6 +88,19 @@ class AccountDeletionTest extends TestCase
         $this->assertAuthenticatedAs($this->user);
     }
 
+    public function test_blocked_deletion_without_referer_redirects_to_edit_profile(): void
+    {
+        Auction::factory()->withItem('Zorblax lamp')->create(['id_owner' => $this->user->id]);
+
+        $this->flushSession()
+            ->actingAs($this->user)
+            ->delete(route('users.destroy', $this->user), ['delete_password' => 'password'])
+            ->assertRedirect(route('users.edit', $this->user))
+            ->assertSessionHasErrors('delete_account');
+
+        $this->assertNotSame(User::DELETED_NAME, $this->user->fresh()->name);
+    }
+
     public function test_leading_an_active_auction_blocks_deletion(): void
     {
         $other = Auction::factory()->withItem('Zorblax lamp')->create(['id_owner' => User::factory()->member()->create()->id]);

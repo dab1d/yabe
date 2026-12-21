@@ -22,4 +22,13 @@ class LoginTest extends TestCase
 
         $this->get(route('home'))->assertSee('You have logged in successfully!');
     }
+
+    public function test_failed_login_without_referer_redirects_to_login(): void
+    {
+        $this->post(route('login'), ['email' => 'nobody@example.test', 'password' => 'wrong'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
 }

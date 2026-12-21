@@ -38,6 +38,7 @@ class NotificationController extends Controller
         $notification->is_read = true;
         $notification->save();
 
-        return back()->with('success', 'Notification marked as read.');
+        return back(fallback: route('users.notifications', $notification->id_user))
+            ->with('success', 'Notification marked as read.');
     }
 }

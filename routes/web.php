@@ -76,6 +76,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/users/{user}', [AdminUserController::class, 'show'])   // R502
                 ->whereNumber('user')
                 ->name('users.show');
+            Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])   // R505
+                ->middleware('can:updateAsAdmin,user')
+                ->whereNumber('user')
+                ->name('users.edit');
+            Route::put('/users/{user}', [AdminUserController::class, 'update'])   // R506
+                ->middleware('can:updateAsAdmin,user')
+                ->whereNumber('user')
+                ->name('users.update');
             Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
                 ->middleware('can:block,user')
                 ->whereNumber('user')

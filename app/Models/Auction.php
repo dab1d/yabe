@@ -69,6 +69,23 @@ class Auction extends Model
             ->whereRaw('auction.end_date > CURRENT_TIMESTAMP');
     }
 
+    public function timeLeftLabel(): string
+    {
+        if ($this->status === 'stopped') {
+            return 'Stopped';
+        }
+
+        if ($this->status === 'draft') {
+            return 'Draft';
+        }
+
+        if ($this->status === 'ended' || $this->end_date->isPast()) {
+            return 'Ended';
+        }
+
+        return $this->end_date->diffForHumans();
+    }
+
     // US13: "#1" or "AUC-1" is always a search by code.
     private static function isExplicitCode(string $q): bool
     {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CloseExpiredAuctions;
 use App\Http\Middleware\EnsureUserNotBlocked;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Ends every other session of a user when their password hash changes
         $middleware->authenticateSessions();
         // Enforce blocked-account logout for every web route, including routes added later.
-        $middleware->web(append: [EnsureUserNotBlocked::class]);
+        $middleware->web(append: [EnsureUserNotBlocked::class, CloseExpiredAuctions::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

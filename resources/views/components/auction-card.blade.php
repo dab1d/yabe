@@ -5,7 +5,7 @@
     <article class="flex flex-col items-center gap-2">
         <x-auction-tile :id="$auction->id" :title="$auction->title" :color="$color" :image="$auction->coverImageUrl()" class="size-40" />
         <h3 class="text-sm">{{ $auction->title }}</h3>
-        <p class="text-xs text-neutral-600">{{ number_format($auction->currentPrice(), 2) }}€ · {{ $auction->end_date->diffForHumans() }}</p>
+        <p class="text-xs text-neutral-600">{{ number_format($auction->currentPrice(), 2) }}€ · {{ $auction->timeLeftLabel() }}</p>
         {{-- US13: reference code that can be searched directly --}}
         <p class="text-xs text-neutral-500">
             #{{ $auction->id }}

@@ -18,7 +18,8 @@
         <h2 id="deposit-title" class="mb-2 text-xl">Add credit</h2>
 
         <x-input name="amount" label="Amount (€)" type="number" placeholder="e.g. 50.00"
-                 hint="Minimum 0.01€." required min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" />
+                 hint="Minimum 0.01€." required min="0.01" max="9999999999.99" step="0.01" inputmode="decimal"
+                 help="Credit guarantees your bids: when you bid, the amount is reserved from your balance. If you are outbid, the reserved amount becomes available again." />
 
         <button type="submit" class="btn mt-2">Add Credit</button>
     </form>

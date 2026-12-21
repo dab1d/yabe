@@ -7,6 +7,11 @@
     <section class="mx-auto max-w-6xl px-4 py-10 text-center">
         <h1 class="text-4xl md:text-5xl">Advanced Search</h1>
         <p class="mt-2 text-sm text-neutral-600">Combine keywords with the category, condition, price and status filters.</p>
+        <div class="mt-2 flex justify-center">
+            <x-contextual-help label="advanced search filters">
+                <p>All selected filters must match, so leaving a field empty ignores it. Price filters use the current bid, or the starting price when an auction has no bids yet. Results only show active auctions unless you choose another status.</p>
+            </x-contextual-help>
+        </div>
 
         {{-- US37 + US13: keyword search and search by exact identifier (R201, public) --}}
         <form method="GET" action="{{ route('advanced-search') }}" role="search" class="mt-8">

@@ -51,4 +51,40 @@ class ContextualHelpTest extends TestCase
             ->assertSee('Help: Reason for reporting')
             ->assertSee('Reports are reviewed by moderators.');
     }
+
+    public function test_register_form_explains_password_rules(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('Help: Password')
+            ->assertSee('at least 4 characters');
+    }
+
+    public function test_advanced_search_has_contextual_help(): void
+    {
+        $this->get(route('advanced-search'))
+            ->assertOk()
+            ->assertSee('Help: advanced search filters')
+            ->assertSee('leaving a field empty ignores it');
+    }
+
+    public function test_credit_form_has_contextual_help(): void
+    {
+        $user = User::findOrFail(5);
+
+        $this->actingAs($user)
+            ->get(route('users.credit', $user))
+            ->assertOk()
+            ->assertSee('Help: Amount (€)')
+            ->assertSee('the amount is reserved from your balance');
+    }
+
+    public function test_auction_page_has_help_for_reviewing_the_seller(): void
+    {
+        $this->actingAs(User::findOrFail(3))
+            ->get(route('auctions.show', 8))
+            ->assertOk()
+            ->assertSee('Help: Rating (1-5)')
+            ->assertSee('Help: Comment (optional)');
+    }
 }

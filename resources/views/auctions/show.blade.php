@@ -185,8 +185,10 @@
                 <summary class="cursor-pointer text-sm underline hover:text-neutral-600">Rate this seller</summary>
                 <form method="POST" action="{{ route('auctions.reviews.store', $auction) }}" class="form mt-4">
                     @csrf
-                    <x-input name="rating" label="Rating (1-5)" type="number" min="1" max="5" step="1" required />
-                    <x-textarea name="comment" label="Comment (optional)" rows="4" maxlength="2000" />
+                    <x-input name="rating" label="Rating (1-5)" type="number" min="1" max="5" step="1" required
+                        help="Choose a whole number from 1 (worst) to 5 (best) to rate this seller." />
+                    <x-textarea name="comment" label="Comment (optional)" rows="4" maxlength="2000"
+                        help="Optional feedback for the seller. It will be shown on their profile." />
                     <button type="submit" class="btn">Submit review</button>
                 </form>
             </details>

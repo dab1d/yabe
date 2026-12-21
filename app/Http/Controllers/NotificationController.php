@@ -17,31 +17,33 @@ class NotificationController extends Controller
     public function index(Request $request, User $user): View|JsonResponse
     {
         $expectsJson = $request->expectsJson();
+        $preview = $expectsJson && $request->boolean('preview');
         $notifications = $user->notifications()
             ->notSnoozed()
             ->latestFirst()
             ->withAuctionRelations()
-            ->when($expectsJson && $request->boolean('preview'), fn ($query) => $query->limit(Notification::PROFILE_PREVIEW_LIMIT))
+            ->when($preview, fn ($query) => $query->limit(Notification::PROFILE_PREVIEW_LIMIT))
             ->get();
 
-        if ($expectsJson) {
-            return response()->json([
-                'unread' => $user->notifications()->notSnoozed()->where('is_read', false)->count(),
-                'html' => view('notifications.list', ['notifications' => $notifications])->render(),
-            ]);
-        }
-
-        return view('notifications.index', [
-            'notifications' => $notifications,
-            'user' => $user,
+        $data = ['notifications' => $notifications, 'user' => $user];
+        if (! $preview) {
             // US63: one row per snoozed type, with the time it comes back
-            'snoozedTypes' => $user->notifications()
+            $data['snoozedTypes'] = $user->notifications()
                 ->snoozed()
                 ->selectRaw('type, max(snoozed_until) AS snoozed_until')
                 ->groupBy('type')
                 ->orderBy('type')
-                ->get(),
-        ]);
+                ->get();
+        }
+
+        if ($expectsJson) {
+            return response()->json([
+                'unread' => $user->notifications()->notSnoozed()->where('is_read', false)->count(),
+                'html' => view('notifications.list', $data)->render(),
+            ]);
+        }
+
+        return view('notifications.index', $data);
     }
 
     public function markAsRead(Notification $notification): RedirectResponse

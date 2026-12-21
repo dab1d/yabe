@@ -157,6 +157,48 @@ class NotificationSnoozeTest extends TestCase
         return array_map(fn ($h) => [$h], ['', '2', '-1', 'abc', '1000000']);
     }
 
+    #[DataProvider('validHours')]
+    public function test_each_duration_snoozes_for_that_many_hours(int $hours): void
+    {
+        $notification = $this->notification();
+
+        $this->snooze($notification, $hours)->assertSessionHasNoErrors();
+
+        $until = $notification->fresh()->snoozed_until;
+        $this->assertEqualsWithDelta(now()->addHours($hours)->timestamp, $until->timestamp, 60);
+    }
+
+    public static function validHours(): array
+    {
+        return array_map(fn ($h) => [$h], array_keys(Notification::SNOOZE_OPTIONS));
+    }
+
+    public function test_an_invalid_duration_from_the_profile_shows_the_error_there(): void
+    {
+        $notification = $this->notification();
+        $this->flushSession();
+
+        $this->actingAs($this->user)
+            ->from(route('users.show', $this->user))
+            ->followingRedirects()
+            ->patch(route('notifications.snooze', $notification), ['hours' => 2])
+            ->assertOk()
+            ->assertSee('role="alert"', false)
+            ->assertSee('The selected hours is invalid.');
+    }
+
+    public function test_the_realtime_refresh_includes_the_snoozed_section_but_not_the_profile_preview(): void
+    {
+        $this->snooze($this->notification());
+
+        $this->getJson(route('users.notifications', $this->user))
+            ->assertOk()
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'Snoozed'));
+        $this->getJson(route('users.notifications', ['user' => $this->user, 'preview' => 1]))
+            ->assertOk()
+            ->assertJsonPath('html', fn (string $html) => ! str_contains($html, 'Snoozed'));
+    }
+
     public function test_unknown_type_gives_not_found(): void
     {
         $this->actingAs($this->user)

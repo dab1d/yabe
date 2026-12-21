@@ -3,12 +3,13 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify",
+        "build": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify && esbuild public/js/app.js --minify --outfile=public/js/app.min.js",
         "dev": "tailwindcss -i resources/css/app.css -o public/css/app.css --watch"
     },
     "devDependencies": {
         "@tailwindcss/cli": "^4.3.5",
         "concurrently": "^9.0.1",
+        "esbuild": "^0.25.12",
         "tailwindcss": "^4.0.0"
     }
 }

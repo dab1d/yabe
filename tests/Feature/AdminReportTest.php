@@ -213,4 +213,16 @@ class AdminReportTest extends TestCase
             'id_auction' => $auction->id,
         ]);
     }
+
+    // a huge page used to overflow the pagination offset (500)
+    public function test_invalid_or_huge_page_numbers_do_not_break_the_list(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        foreach (['abc', '-1', '0', '9223372036854775807', '99999999999999999999'] as $page) {
+            $this->actingAs($admin)
+                ->get(route('admin.reports.index', ['page' => $page]))
+                ->assertOk();
+        }
+    }
 }

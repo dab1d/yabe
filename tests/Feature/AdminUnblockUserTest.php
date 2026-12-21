@@ -46,14 +46,12 @@ class AdminUnblockUserTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $target->id, 'is_blocked' => false]);
     }
 
-    public function test_unblocking_an_account_that_is_not_blocked_returns_an_error_and_changes_nothing(): void
+    public function test_unblocking_an_account_that_is_not_blocked_is_forbidden_and_changes_nothing(): void
     {
         $admin = User::factory()->admin()->create();
         $target = User::factory()->member()->create();
 
-        $this->unblock($admin, $target)
-            ->assertRedirect(route('users.show', $target))
-            ->assertSessionHasErrors('block');
+        $this->unblock($admin, $target)->assertForbidden();
 
         $this->assertFalse($target->fresh()->is_blocked);
     }
@@ -64,9 +62,7 @@ class AdminUnblockUserTest extends TestCase
         $target = User::factory()->member()->create();
         $this->assertTrue($target->anonymize());
 
-        $this->unblock($admin, $target)
-            ->assertRedirect(route('users.show', $target))
-            ->assertSessionHasErrors('block');
+        $this->unblock($admin, $target)->assertForbidden();
 
         $this->assertTrue($target->fresh()->is_blocked);
     }

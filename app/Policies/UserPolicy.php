@@ -51,10 +51,22 @@ class UserPolicy
         return $authenticatedUser->hasAdminPermission('manageAdmins');
     }
 
-    // US21 / FR.043: only admins block accounts (the target state is checked by the controller)
+    // US21 / FR.043: admins with manageUsers block active member accounts
     public function block(User $authenticatedUser, User $profile): bool
     {
-        return $authenticatedUser->hasAdminPermission('manageUsers');
+        return $authenticatedUser->hasAdminPermission('manageUsers')
+            && $profile->isMember()
+            && ! $profile->isAnonymized()
+            && ! $profile->is_blocked;
+    }
+
+    // US22 / FR.043: admins with manageUsers unblock blocked member accounts; deleted accounts stay blocked (BR09)
+    public function unblock(User $authenticatedUser, User $profile): bool
+    {
+        return $authenticatedUser->hasAdminPermission('manageUsers')
+            && $profile->isMember()
+            && ! $profile->isAnonymized()
+            && $profile->is_blocked;
     }
 
     // US24: only admins create accounts from the admin area

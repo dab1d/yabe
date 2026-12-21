@@ -49,14 +49,12 @@ class AdminBlockUserTest extends TestCase
         $this->assertAuthenticatedAs($admin);
     }
 
-    public function test_blocking_an_already_blocked_account_returns_an_error_and_changes_nothing(): void
+    public function test_blocking_an_already_blocked_account_is_forbidden_and_changes_nothing(): void
     {
         $admin = User::factory()->admin()->create();
         $target = User::factory()->member()->create(['is_blocked' => true]);
 
-        $this->block($admin, $target)
-            ->assertRedirect(route('users.show', $target))
-            ->assertSessionHasErrors('block');
+        $this->block($admin, $target)->assertForbidden();
 
         $this->assertTrue($target->fresh()->is_blocked);
     }
@@ -65,9 +63,7 @@ class AdminBlockUserTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->block($admin, $admin)
-            ->assertRedirect(route('users.show', $admin))
-            ->assertSessionHasErrors('block');
+        $this->block($admin, $admin)->assertForbidden();
 
         $this->assertFalse($admin->fresh()->is_blocked);
     }

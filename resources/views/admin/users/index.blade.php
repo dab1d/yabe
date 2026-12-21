@@ -55,14 +55,7 @@
                         <a class="btn-secondary" href="{{ route('admin.users.show', $user) }}">Manage</a>
                     @endif
                     @if ($user->authenticated_user_exists && ! $user->isAnonymized())
-                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete this account? This action cannot be undone.')">
-                            @csrf
-                            @method('DELETE')
-                            @if ($q !== null)
-                                <input type="hidden" name="q" value="{{ $q }}">
-                            @endif
-                            <button class="btn-danger" type="submit">Delete account</button>
-                        </form>
+                        <x-admin.delete-account :user="$user" :q="$q" />
                     @endif
                 </div>
             </article>

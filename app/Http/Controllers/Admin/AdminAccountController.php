@@ -90,7 +90,7 @@ class AdminAccountController extends Controller
     // US22 / FR.043: inverse of block (R508)
     public function unblock(User $user): RedirectResponse
     {
-        // deleted accounts stay blockeda (BR09)
+        // deleted accounts stay blocked (BR09)
         if ($user->isAnonymized()) {
             return back(fallback: route('users.show', $user))
                 ->withErrors(['block' => 'Deleted accounts cannot be unblocked.']);

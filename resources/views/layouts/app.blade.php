@@ -92,7 +92,7 @@
                     @endforeach
                 </div>
             </nav>
-            <section id="content">
+            <div id="content">
                 {{-- Flash message set on redirect (e.g., ->withSuccess('...')) --}}
                 @if (session('success'))
                     <p class="success" role="status">{{ session('success') }}</p>
@@ -101,7 +101,7 @@
                 <p id="ajax-error" class="error" aria-live="assertive" hidden></p>
 
                 @yield('content')
-            </section>
+            </div>
         </main>
         <footer class="px-6 py-4 text-center text-sm">
             <nav class="flex justify-center py-6 gap-6">

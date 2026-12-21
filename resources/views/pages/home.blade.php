@@ -29,11 +29,13 @@
 
         {{-- US27: invalid search terms or filters are ignored, and the user is told why --}}
         @if ($errors->any())
-            <ul class="mx-auto mt-4 max-w-md text-sm text-red-600" role="alert">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+            <div class="mx-auto mt-4 max-w-md text-sm text-red-600" role="alert">
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
         @endif
     </form>
 

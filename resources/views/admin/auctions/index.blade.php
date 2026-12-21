@@ -38,11 +38,13 @@
     </form>
 
     @if ($errors->any())
-        <ul class="mt-4 text-sm text-red-600" role="alert">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        <div class="mt-4 text-sm text-red-600" role="alert">
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     @if ($auctions->isEmpty())

@@ -43,7 +43,7 @@
         <h2 id="password-title" class="mb-2 text-xl">{{ $user->password_hash ? 'Change Password' : 'Set Password' }}</h2>
 
         @if ($user->password_hash)
-            <x-input name="current_password" label="Current Password" type="password" placeholder="Enter your current password" required autocomplete="current-password" />
+            <x-input name="current_password" id="password_current_password" label="Current Password" type="password" placeholder="Enter your current password" required autocomplete="current-password" />
         @endif
         <x-input name="password" label="New Password" type="password" placeholder="At least 8 characters" required autocomplete="new-password"
                  help="Use at least 8 characters, including letters, numbers and symbols. After changing it, sign in with the new password." />

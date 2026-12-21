@@ -3,7 +3,7 @@
 @section('title', $auction->title . ' — Auction')
 
 @section('content')
-<section class="mx-auto max-w-4xl px-4 py-10">
+<div class="mx-auto max-w-4xl px-4 py-10">
     {{-- Breadcrumb and quick actions --}}
     <nav aria-label="Auction navigation" class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p class="flex flex-wrap items-center gap-2">
@@ -227,5 +227,5 @@
             </details>
         @endcan
     @endauth
-</section>
+</div>
 @endsection

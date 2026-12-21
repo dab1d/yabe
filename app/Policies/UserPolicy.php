@@ -24,10 +24,10 @@ class UserPolicy
         return $admin->hasAdminPermission('manageUsers') && $profile->isMember() && ! $profile->isAnonymized();
     }
 
-    // US20 / FR.042: admins edit member accounts; other admins and deleted accounts stay untouched (BR.011)
+    // US20 / FR.042: admins edit active member accounts; other admins, blocked and deleted accounts stay untouched (BR09)
     public function updateAsAdmin(User $admin, User $profile): bool
     {
-        return $admin->hasAdminPermission('manageUsers') && $profile->isMember() && ! $profile->isAnonymized();
+        return $admin->hasAdminPermission('manageUsers') && $profile->isMember() && ! $profile->isAnonymized() && ! $profile->is_blocked;
     }
 
     // M05: only admins reach the admin area
@@ -51,10 +51,22 @@ class UserPolicy
         return $authenticatedUser->hasAdminPermission('manageAdmins');
     }
 
-    // US21 / FR.043: only admins block accounts (the target state is checked by the controller)
+    // US21 / FR.043: admins with manageUsers block active member accounts
     public function block(User $authenticatedUser, User $profile): bool
     {
-        return $authenticatedUser->hasAdminPermission('manageUsers');
+        return $authenticatedUser->hasAdminPermission('manageUsers')
+            && $profile->isMember()
+            && ! $profile->isAnonymized()
+            && ! $profile->is_blocked;
+    }
+
+    // US22 / FR.043: admins with manageUsers unblock blocked member accounts; deleted accounts stay blocked (BR09)
+    public function unblock(User $authenticatedUser, User $profile): bool
+    {
+        return $authenticatedUser->hasAdminPermission('manageUsers')
+            && $profile->isMember()
+            && ! $profile->isAnonymized()
+            && $profile->is_blocked;
     }
 
     // US24: only admins create accounts from the admin area

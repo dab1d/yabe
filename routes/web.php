@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('user')
                 ->name('users.block');
             Route::delete('/users/{user}/block', [AdminAccountController::class, 'unblock'])   // R508
-                ->middleware('can:block,user')
+                ->middleware('can:unblock,user')
                 ->name('users.unblock');
             Route::middleware('can:manageAdmins,App\Models\User')->group(function () {
                 Route::get('/admins', [AdminAccountController::class, 'indexAdmins'])->name('admins.index');

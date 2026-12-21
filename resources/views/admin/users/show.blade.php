@@ -19,7 +19,27 @@
         @can('updateAsAdmin', $user)
             <a href="{{ route('admin.users.edit', $user) }}" class="btn-secondary">Edit account</a>
         @endcan
+        @can('block', $user)
+            <form method="POST" action="{{ route('admin.users.block', $user) }}">
+                @csrf
+                <button type="submit" class="btn-danger">Block account</button>
+            </form>
+        @endcan
+        @can('unblock', $user)
+            <form method="POST" action="{{ route('admin.users.unblock', $user) }}">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn-secondary">Unblock account</button>
+            </form>
+        @endcan
+        @can('deleteAsAdmin', $user)
+            <x-admin.delete-account :user="$user" />
+        @endcan
     </div>
+
+    @error('block')
+        <p class="mt-4 text-sm text-red-700" role="alert">{{ $message }}</p>
+    @enderror
 
     <h2 class="mt-10 text-xl">Account</h2>
     @if ($user->profile_picture)

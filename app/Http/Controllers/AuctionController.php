@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\FollowedAuctionDeletedNotification;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Category;
@@ -171,9 +172,20 @@ class AuctionController extends Controller
     public function destroy(Auction $auction) : RedirectResponse
     {
         $paths = $auction->item?->images()->where('path', 'like', 'auction/%')->pluck('path')->all() ?? [];
-        if ($auction->delete() && $paths !== []) {
-            Storage::disk('public')->delete($paths);
-        }
+
+        // US51: the trigger notify_followed_deleted notifies the non-blocked followers; the same ones get the push.
+        // The auction row is locked, so nobody can start following it between this read and the delete.
+        $followers = DB::transaction(function () use ($auction) {
+            $auction->newQuery()->lockForUpdate()->findOrFail($auction->id);
+            $followers = $auction->followers()->where('is_blocked', false)->pluck('users.id');
+            $auction->delete();
+
+            return $followers;
+        });
+
+        // the delete is committed: a failed push or file removal is reported, never shown as an error page
+        $followers->each(fn (int $userId) => rescue(fn () => FollowedAuctionDeletedNotification::dispatch($userId)));
+        rescue(fn () => Storage::disk('public')->delete($paths));
 
         return redirect()->route('home')->withSuccess('Auction deleted.');
     }

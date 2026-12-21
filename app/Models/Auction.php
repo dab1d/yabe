@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -163,6 +164,12 @@ class Auction extends Model
     public function bids(): HasMany
     {
         return $this->hasMany(Bid::class, 'id_auction');
+    }
+
+    // US42: the members who follow this auction
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follow_auction', 'id_auction', 'id_user');
     }
 
     public function reports(): HasMany

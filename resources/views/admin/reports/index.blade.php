@@ -39,7 +39,10 @@
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <h2 class="text-lg">
-                                @if ($report->auction->isPublic())
+                                {{-- the owner may have deleted the auction; the report stays for the history (TRAN08) --}}
+                                @if (! $report->auction)
+                                    Deleted auction
+                                @elseif ($report->auction->isPublic())
                                     <a class="underline" href="{{ route('auctions.show', $report->auction) }}">
                                         {{ $report->auction->title }}
                                     </a>
@@ -52,7 +55,7 @@
                                 By {{ $report->author?->name ?? 'Unknown user' }} &middot;
                                 {{ $report->report_date->toFormattedDateString() }}
                             </p>
-                            @if ($report->auction->owner)
+                            @if ($report->auction?->owner)
                                 <p class="text-sm text-neutral-600">
                                     Seller: <a class="underline" href="{{ route('users.show', $report->auction->owner) }}">{{ $report->auction->owner->name }}</a>
                                 </p>
@@ -77,13 +80,13 @@
                                 <button type="submit" class="rounded border border-neutral-300 px-4 py-2">Dismiss report</button>
                             </form>
                             {{-- US60 / US21: act on the reported auction or its seller, then resolve the report --}}
-                            @if ($report->auction->status === 'active')
+                            @if ($report->auction?->status === 'active')
                                 <form method="POST" action="{{ route('admin.auctions.stop', $report->auction) }}" onsubmit="return confirm('Stop this auction? This action cannot be undone.')">
                                     @csrf
                                     <button type="submit" class="btn-danger">Stop auction</button>
                                 </form>
                             @endif
-                            @if ($report->auction->owner && ! $report->auction->owner->is_blocked)
+                            @if ($report->auction?->owner && ! $report->auction->owner->is_blocked)
                                 @can('block', $report->auction->owner)
                                     <form method="POST" action="{{ route('admin.users.block', $report->auction->owner) }}" onsubmit="return confirm('Block this seller?')">
                                         @csrf

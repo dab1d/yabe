@@ -13,3 +13,26 @@ pc_1.jpg         CC BY 4.0      https://commons.wikimedia.org/wiki/File:Gaming-P
 seiko_1.jpg      CC BY-SA 3.0   https://commons.wikimedia.org/wiki/File:Grand_Seiko_Automatic_Hi-Beat.jpg
 strat_1.jpg      CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:002_2014_12_17_Musikinstrumente.jpg
 table_1.jpg      CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Voltaires_Desk_at_Le_Procope.jpg
+
+Demo auctions (database/demo.sql), from Wikimedia Commons and Openverse (Flickr), cropped/resized to 600x600:
+
+wayfarer_1.jpg   CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File%3ARay-Ban%2C_New_Wayfarer_-_4.jpg
+messenger_1.jpg  CC BY 2.0      https://commons.wikimedia.org/wiki/File%3ABrown_leather_messenger_bag_filled_with_notebooks_on_a_coffee_table_with_couch_and_pillows_in_the_background_%2826212677253%29.jpg
+prx_1.jpg        CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File%3ATissot_PRX_35mm.jpg
+macbook_1.jpg    CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File%3AM2_Macbook_Air_Starlight_model.jpg
+switch_1.jpg     Public domain  https://commons.wikimedia.org/wiki/File%3ANintendo-Switch-Console-Docked-wJoyConRB.jpg
+mxmaster_1.jpg   CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File%3A2017_Mysz_komputerowa_Logitech_MX_Master.jpg
+docs_1.jpg       CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File%3APair_of_brown_Dr_Martens_1460_boots_with_the_sole_of_one_boot_showing.jpg
+dyson_1.jpg      CC BY 2.0      https://commons.wikimedia.org/wiki/File%3ADyson_Cordless_Vacuum_%2843141478761%29.jpg
+espresso_1.jpg   CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File%3AEspresso_machine_%284196276883%29_%282%29.jpg
+airfryer_1.jpg   CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File%3AAir_fryer_interior.jpg
+af1_1.jpg        CC BY-SA 4.0   https://commons.wikimedia.org/w/index.php?curid=81479805  (HI 622)
+azulejo_1.jpg    CC BY 2.0      https://www.flickr.com/photos/41980486@N07/49169082027  (Sharon Hahn Darlin)
+kettlebells_1.jpg CC BY-SA 2.0   https://www.flickr.com/photos/27504933@N00/2848737069  (WilsonB)
+rug_1.jpg        CC BY 2.0      https://www.flickr.com/photos/34621580@N00/4048780556  (Mr Thinktank)
+telescope_1.jpg  CC BY-SA 4.0   https://commons.wikimedia.org/w/index.php?curid=190707577  (Yaoshiiscool)
+gshock_1.jpg     CC BY 2.0      https://www.flickr.com/photos/72092002@N00/4872745407  (Magnus D)
+lamp_1.jpg       CC BY 2.0      https://www.flickr.com/photos/62920259@N03/5746998081  (Artdecodude)
+rockrider_1.jpg  CC BY 2.0      https://www.flickr.com/photos/99623414@N00/6125467033  (jtbradford)
+seamaster_1.jpg  CC BY 2.0      https://www.flickr.com/photos/56781442@N00/14278151448  (windyjonas)
+forerunner_1.jpg CC BY-SA 3.0   https://commons.wikimedia.org/w/index.php?curid=25509495  (Tristan Haskins)

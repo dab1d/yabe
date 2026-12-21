@@ -20,8 +20,20 @@
         <input id="q" type="search" name="q" value="{{ $q }}" placeholder="Search by keywords, exact title, or #ID…" maxlength="255"
                class="w-full max-w-md border-b border-neutral-200 px-4 py-2">
         <button class="mx-4" type="submit">Search</button> <a href="{{ route('advanced-search') }}">Advanced</a>
+        <x-contextual-help label="searching auctions" class="align-middle">
+            <p>Search by keywords such as “watch” or “vinyl”. You can also type an exact auction title, or <code>#</code> followed by an auction ID (for example <code>#1</code>) to show that auction.</p>
+        </x-contextual-help>
         @if ($q)
             <a href="{{ route('home') }}" class="text-sm text-neutral-600 underline hover:text-neutral-900">Clear search</a>
+        @endif
+
+        {{-- US27: invalid search terms or filters are ignored, and the user is told why --}}
+        @if ($errors->any())
+            <ul class="mx-auto mt-4 max-w-md text-sm text-red-600" role="alert">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         @endif
     </form>
 

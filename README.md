@@ -26,15 +26,29 @@ php artisan serve
 
 In another terminal, run `php artisan schedule:work` so expired auctions are closed every minute locally (the production image already runs `schedule:run` via cron).
 
-The `.env` file is not tracked by Git. All seeded accounts use the password `1234`.
+The `.env` file is not tracked by Git.
+
+## Accounts
+
+All seeded accounts use the password `1234`. Use any of them in the local setup or in the production image.
+
+| Role | E-mail | Notes |
+|---|---|---|
+| Administrator | `d@d.d` | David Ferreira |
+| Administrator | `pedro@d.d` | Pedro Ferreira |
+| Member | `artur@d.d` | owns auction 1 (with bids) and auction 2 |
+| Member | `adan@d.d` | owns auction 3 (with bids) and auction 4 (no bids, can be edited or deleted) |
+| Member | `catia@d.d` | owns the draft auction 9 and the stopped auction 10 |
+| Member | `sara@d.d`, `sandra@d.d`, `mariana@d.d` | bidders with credit |
+| Member | `ines@d.d` | no credit (to see the credit rules) |
 
 ## Tests
 
-Tests run against the isolated database `lbaw26162_test`, configured in `.env.testing`:
+Tests run against the isolated database `lbaw26162_test` (the suite refuses any other database and loads `schema.sql` and `populate.sql` into it once per run):
 
 ```bash
 docker exec lbaw26162-postgres-1 psql -U postgres -d postgres -c "CREATE DATABASE lbaw26162_test;"
-php artisan test
+php artisan test   # phpunit.xml points it to lbaw26162_test
 ```
 
 ## Production image

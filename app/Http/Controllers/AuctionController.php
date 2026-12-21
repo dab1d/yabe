@@ -122,8 +122,11 @@ class AuctionController extends Controller
         $data = $request->validate([
             ...$this->auctionRules(),
             ...$this->imageRules(),
-            'remove_images' => ['nullable', 'array'],
-            'remove_images.*' => ['integer', Rule::exists('image', 'id')->where('id_item', $item->id)],
+            'remove_images' => ['nullable', 'array', 'max:6'],
+            // bail: a non-integer or out-of-range id never reaches the database query
+            'remove_images.*' => ['bail', 'integer', 'min:1', 'max:2147483647', Rule::exists('image', 'id')->where('id_item', $item->id)],
+        ], [
+            'remove_images.*' => 'Only the photos of this auction can be removed. Reload the page and try again.',
         ]);
 
         $newFiles = $data['images'] ?? [];

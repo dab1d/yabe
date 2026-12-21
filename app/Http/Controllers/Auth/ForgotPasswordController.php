@@ -20,11 +20,11 @@ class ForgotPasswordController extends Controller
         return view('auth.forgot-password');
     }
 
+    // US12: only the token's hash is stored, and the answer is the same whether or not the e-mail has an account
     public function sendResetLink(Request $request): RedirectResponse
     {
-        /*sub/change Cr7@a.pt to cr7@a.pt */
+        // e-mails are stored in lower case (Cr7@a.pt -> cr7@a.pt)
         $request->merge(['email' => User::normalizeEmail($request->email)]);
-        /**  */
         $data = $request->validate(['email' => 'required|email']);
 
         $user = User::where('email', $data['email'])->first();
@@ -48,6 +48,7 @@ class ForgotPasswordController extends Controller
         return view('auth.reset-password', ['token' => $token]);
     }
 
+    // The token row is locked, so two requests with the same link cannot both reset the password
     public function reset(Request $request): RedirectResponse
     {
         $data = $request->validate([

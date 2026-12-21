@@ -86,7 +86,8 @@
                 @can('bid', $auction)
                     <form method="POST" action="{{ route('auctions.bid', $auction) }}" class="form mt-6" data-disable-on-submit>
                         @csrf
-                        <x-input name="amount" label="Your bid (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" :hint="'Enter a bid of at least €' . number_format($auction->minimumBid(), 2) . '.'" required />
+                        <x-input name="amount" label="Your bid (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" :hint="'Enter a bid of at least €' . number_format($auction->minimumBid(), 2) . '.'" required
+                            help="Your bid must be at least the minimum bid and cannot exceed your credit balance. You cannot outbid yourself." />
                         <p>Minimum bid: {{ number_format($auction->minimumBid(), 2) }}€ · Your balance: {{ number_format((float) Auth::user()->authenticatedUser->credit_balance, 2) }}€</p>
                         <button type="submit" class="btn">Place bid</button>
                     </form>
@@ -173,7 +174,8 @@
                 <summary class="cursor-pointer text-sm underline hover:text-neutral-600">Report this auction</summary>
                 <form method="POST" action="{{ route('auctions.report', $auction) }}" class="form mt-4">
                     @csrf
-                    <x-textarea name="reason" label="Reason for reporting" rows="4" maxlength="2000" required />
+                    <x-textarea name="reason" label="Reason for reporting" rows="4" maxlength="2000" required
+                        help="Explain what is wrong with this auction, for example a prohibited item or misleading description. Reports are reviewed by moderators." />
                     <button type="submit" class="btn-danger">Submit report</button>
                 </form>
             </details>
@@ -183,8 +185,10 @@
                 <summary class="cursor-pointer text-sm underline hover:text-neutral-600">Rate this seller</summary>
                 <form method="POST" action="{{ route('auctions.reviews.store', $auction) }}" class="form mt-4">
                     @csrf
-                    <x-input name="rating" label="Rating (1-5)" type="number" min="1" max="5" step="1" required />
-                    <x-textarea name="comment" label="Comment (optional)" rows="4" maxlength="2000" />
+                    <x-input name="rating" label="Rating (1-5)" type="number" min="1" max="5" step="1" required
+                        help="Choose a whole number from 1 (worst) to 5 (best) to rate this seller." />
+                    <x-textarea name="comment" label="Comment (optional)" rows="4" maxlength="2000"
+                        help="Optional feedback for the seller. It will be shown on their profile." />
                     <button type="submit" class="btn">Submit review</button>
                 </form>
             </details>

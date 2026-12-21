@@ -335,7 +335,7 @@ paths:
     put:
       operationId: R207
       summary: Update an auction
-      description: 'Updates an auction owned by the authenticated user, and its item, when it has no bids. Permission: OWN. User stories: US56.'
+      description: 'Updates an auction owned by the authenticated user, its item and its photos, when it has no bids. Permission: OWN. User stories: US56.'
       tags:
         - 'M02: Auctions'
       security:
@@ -350,12 +350,27 @@ paths:
       requestBody:
         required: true
         content:
-          application/x-www-form-urlencoded:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/AuctionForm'
+              allOf:
+                - $ref: '#/components/schemas/AuctionForm'
+                - type: object
+                  properties:
+                    images:
+                      type: array
+                      maxItems: 6
+                      description: Photos (JPG, PNG or GIF, up to 2 MB each and 6 MB per upload); the first one is the cover.
+                      items:
+                        type: string
+                        format: binary
+                    remove_images:
+                      type: array
+                      description: Identifiers of photos of this auction to remove (an auction keeps at most 6 photos).
+                      items:
+                        type: integer
       responses:
         '302':
-          description: Redirects to the auction on success or back to the edit form on validation failure; unauthenticated users are sent to the login form.
+          description: Redirects to the auction on success (or back to the edit form for a draft, which has no public page) and back to the edit form on validation failure; unauthenticated users are sent to the login form.
           headers:
             Location:
               schema:
@@ -390,6 +405,43 @@ paths:
           description: The auction is not owned by the user or has bids.
         '404':
           description: Auction not found.
+  /auctions/{auction}/status:
+    patch:
+      operationId: R212
+      summary: Change auction status
+      description: 'Switches an auction between draft and active. A draft is only visible to its owner; an auction with bids cannot become a draft (BR06), and a draft whose end date has passed cannot be published. Permission: OWN. User stories: US58.'
+      tags:
+        - 'M02: Auctions'
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: auction
+          in: path
+          required: true
+          description: Auction identifier.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [active, draft]
+              required:
+                - status
+      responses:
+        '302':
+          description: Redirects back with a success message, or with an error when the auction has bids or its end date has passed. Unauthenticated users are redirected to the login form.
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          description: The user does not own the auction, or the auction has ended or was stopped.
   /auctions/{auction}/edit:
     get:
       operationId: R206
@@ -452,9 +504,19 @@ paths:
       requestBody:
         required: true
         content:
-          application/x-www-form-urlencoded:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/AuctionForm'
+              allOf:
+                - $ref: '#/components/schemas/AuctionForm'
+                - type: object
+                  properties:
+                    images:
+                      type: array
+                      maxItems: 6
+                      description: Photos (JPG, PNG or GIF, up to 2 MB each and 6 MB per upload); the first one is the cover.
+                      items:
+                        type: string
+                        format: binary
       responses:
         '302':
           description: Redirects to the created auction on success or back to the form on validation failure; unauthenticated users are sent to the login form.

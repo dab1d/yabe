@@ -1,15 +1,16 @@
 {{-- Campo de form com label e erro: <x-input name="email" label="E-mail" type="email" required /> --}}
-@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null])
+@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null, 'help' => null])
 
 @php
     $describedBy = collect([
         $attributes->get('aria-describedby'),
         $hint ? "{$name}-hint" : null,
+        $help ? "{$name}-help" : null,
         $errors->has($name) ? "{$name}-error" : null,
     ])->filter()->unique()->implode(' ');
 @endphp
 
-<label for="{{ $name }}">{{ $label }}</label>
+<x-label :name="$name" :label="$label" :help="$help" />
 <input
     id="{{ $name }}"
     name="{{ $name }}"

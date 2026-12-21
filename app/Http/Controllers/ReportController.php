@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 
 class ReportController extends Controller
 {
+    // US46: one pending report per user and auction; a resolved or dismissed one can be followed by a new report
     public function store(Request $request, Auction $auction): RedirectResponse
     {
         $data = $request->validate([

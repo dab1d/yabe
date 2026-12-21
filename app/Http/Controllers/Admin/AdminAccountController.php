@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -162,5 +163,28 @@ class AdminAccountController extends Controller
 
         return redirect()->route('admin.admins.show', $user)
             ->with('success', 'The permissions were updated.');
+    }
+
+    public function demote(User $user): RedirectResponse
+    {
+        DB::transaction(function () use ($user): void {
+            $target = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            // race defense: the policy ran before the transaction, so a concurrent demote may have won
+            abort_unless($target->isAdmin(), 404);
+
+            // report.id_admin references admin(id_user) without ON DELETE: keep the reports, clear the reviewer
+            // (product rule: id_admin becomes NULL when the admin who resolved it is demoted)
+            Report::query()->where('id_admin', $target->id)->update(['id_admin' => null]);
+
+            Admin::query()->whereKey($target->id)->delete();
+
+            $target->authenticatedUser()->forceCreate([
+                'credit_balance' => 0,
+                'reserved_balance' => 0,
+            ]);
+        });
+
+        return back(fallback: route('admin.admins.index'))
+            ->with('success', 'The administrator was demoted to a user.');
     }
 }

@@ -20,7 +20,17 @@
                     </h2>
                     <p class="text-sm text-neutral-600">{{ $user->email }}</p>
                 </div>
-                <a class="btn-secondary" href="{{ route('admin.admins.show', $user) }}">Manage</a>
+                <div class="flex items-center gap-2">
+                    <a class="btn-secondary" href="{{ route('admin.admins.show', $user) }}">Manage</a>
+                    @if (auth()->id() !== $user->id)
+                        <form method="POST" action="{{ route('admin.admins.demote', $user) }}"
+                              onsubmit="return confirm('Demote this administrator to a regular user?')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn-danger" type="submit">Demote to user</button>
+                        </form>
+                    @endif
+                </div>
             </article>
         @empty
             <p>No administrators found.</p>

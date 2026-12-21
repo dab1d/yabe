@@ -57,6 +57,13 @@
 
             <button class="btn mt-6" type="submit">Save permissions</button>
         </form>
+
+        <form method="POST" action="{{ route('admin.admins.demote', $target) }}" class="mt-6"
+              onsubmit="return confirm('Demote this administrator to a regular user?')">
+            @csrf
+            @method('DELETE')
+            <button class="btn-danger" type="submit">Demote to user</button>
+        </form>
     @else
         <p class="mt-6 text-sm text-neutral-600" role="status">You cannot change your own permissions.</p>
 

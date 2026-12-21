@@ -105,6 +105,10 @@ Route::middleware('auth')->group(function () {
                     ->middleware('can:managePermissions,user')
                     ->whereNumber('user')
                     ->name('admins.update');  // R511
+                Route::delete('/admins/{user}', [AdminAccountController::class, 'demote'])
+                    ->middleware('can:demoteAdmin,user')
+                    ->whereNumber('user')
+                    ->name('admins.demote');  // R519
             });
             Route::middleware('can:manageAuctions,App\Models\User')->group(function () {
                 Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512

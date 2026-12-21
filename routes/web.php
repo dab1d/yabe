@@ -72,8 +72,11 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::view('/', 'admin.index')->name('index');
-            Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');   // R501
+            Route::get('/users', [AdminUserController::class, 'index'])
+                ->middleware('can:manageUsers,App\Models\User')
+                ->name('users.index');   // R501
             Route::get('/users/{user}', [AdminUserController::class, 'show'])   // R502
+                ->middleware('can:manageUsers,App\Models\User')
                 ->whereNumber('user')
                 ->name('users.show');
             Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])   // R505
@@ -91,20 +94,30 @@ Route::middleware('auth')->group(function () {
             Route::delete('/users/{user}/block', [AdminAccountController::class, 'unblock'])   // R508
                 ->middleware('can:block,user')
                 ->name('users.unblock');
-            Route::get('/admins', [AdminAccountController::class, 'indexAdmins'])->name('admins.index');
-            Route::get('/admins/{user}/permissions', [AdminAccountController::class, 'editPermissions'])->whereNumber('user')->name('admins.show');  // R510
-            Route::put('/admins/{user}/permissions', [AdminAccountController::class, 'updatePermissions'])->whereNumber('user')->name('admins.update');  // R511
-            Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
-            Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
-                ->whereNumber('auction')
-                ->name('auctions.stop'); // R513
-            Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index'); // R514
-            Route::patch('/reports/{report}/resolve', [AdminReportController::class, 'resolve'])
-                ->whereNumber('report')
-                ->name('reports.resolve'); // R515
-            Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])
-                ->whereNumber('report')
-                ->name('reports.dismiss'); // R516
+            Route::middleware('can:manageAdmins,App\Models\User')->group(function () {
+                Route::get('/admins', [AdminAccountController::class, 'indexAdmins'])->name('admins.index');
+                Route::get('/admins/{user}/permissions', [AdminAccountController::class, 'editPermissions'])
+                    ->middleware('can:viewAdminPermissions,user')
+                    ->whereNumber('user')
+                    ->name('admins.show');  // R510
+                Route::put('/admins/{user}/permissions', [AdminAccountController::class, 'updatePermissions'])
+                    ->middleware('can:managePermissions,user')
+                    ->whereNumber('user')
+                    ->name('admins.update');  // R511
+            });
+            Route::middleware('can:manageAuctions,App\Models\User')->group(function () {
+                Route::get('/auctions', [AdminAuctionController::class, 'index'])->name('auctions.index');   // R512
+                Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
+                    ->whereNumber('auction')
+                    ->name('auctions.stop'); // R513
+                Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index'); // R514
+                Route::patch('/reports/{report}/resolve', [AdminReportController::class, 'resolve'])
+                    ->whereNumber('report')
+                    ->name('reports.resolve'); // R515
+                Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])
+                    ->whereNumber('report')
+                    ->name('reports.dismiss'); // R516
+            });
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504

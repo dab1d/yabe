@@ -133,8 +133,6 @@ class AdminAccountController extends Controller
     // US25 / FR.041: admins view and edit another admin's permissions (R510, R511)
     public function editPermissions(Request $request, User $user): View
     {
-        abort_unless($user->isAdmin(), 404);
-
         return view('admin.admins.permissions', [
             'target' => $user,
             'canEdit' => $request->user()->id !== $user->id,
@@ -145,9 +143,6 @@ class AdminAccountController extends Controller
 
     public function updatePermissions(Request $request, User $user): RedirectResponse
     {
-        abort_unless($user->isAdmin(), 404);
-        abort_if($user->id === $request->user()->id, 403);
-
         $validated = $request->validate([
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(array_keys(Admin::PERMISSIONS))],

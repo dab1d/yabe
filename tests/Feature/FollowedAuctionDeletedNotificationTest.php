@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
-// US51 / TRAN08: followers are told when the owner deletes an auction they follow
+// US51 / TRAN01: followers are told when the owner deletes an auction they follow
 class FollowedAuctionDeletedNotificationTest extends TestCase
 {
     use DatabaseTransactions;

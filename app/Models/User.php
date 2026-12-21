@@ -181,7 +181,7 @@ class User extends Authenticatable
         return $this->isAdmin() && $this->adminPermissions()->where('permission', $permission)->exists();
     }
 
-    // US24 / TRAN05: users + admin rows in one transaction (the generalization trigger checks at commit).
+    // US24: users + admin rows in one transaction (the generalization trigger checks at commit).
     // Returns null when the e-mail is already taken.
     public static function createAdmin(array $attributes, array $permissions = []): ?self
     {

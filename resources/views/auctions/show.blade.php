@@ -75,7 +75,7 @@
                         ({{ $sellerRating }} ★)
                     @endif
                 </x-detail>
-                <x-detail label="Time left">{{ $auction->end_date->diffForHumans() }}</x-detail>
+                <x-detail label="Time left">{{ $auction->timeLeftLabel() }}</x-detail>
                 <x-detail label="Status">{{ ucfirst($auction->status) }}</x-detail>
             </dl>
 

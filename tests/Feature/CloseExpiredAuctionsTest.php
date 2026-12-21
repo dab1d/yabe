@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Events\AuctionEndedNotification;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class CloseExpiredAuctionsTest extends TestCase
@@ -16,6 +18,7 @@ class CloseExpiredAuctionsTest extends TestCase
 
     public function test_expired_auction_closes_and_notifies_owner_winner_and_other_bidders_once(): void
     {
+        Event::fake([AuctionEndedNotification::class]);
         $owner = User::factory()->member()->create();
         $losingBidder = User::factory()->member()->create();
         $winner = User::factory()->member()->create();
@@ -79,7 +82,20 @@ class CloseExpiredAuctionsTest extends TestCase
             ->assertSee("You won the auction {$auction->title}.")
             ->assertSee(route('auctions.show', $auction));
 
+        $this->get(route('users.bids', $winner))->assertOk()->assertSee('Won');
+        $this->flushSession()
+            ->actingAs($losingBidder)
+            ->get(route('users.bids', $losingBidder))
+            ->assertOk()
+            ->assertDontSee('Won');
+
         $this->assertSame(0, Auction::closeExpired());
+
+        // pushed once to each of them, and not again by the second run
+        $this->assertEqualsCanonicalizing(
+            [$owner->id, $winner->id, $losingBidder->id],
+            Event::dispatched(AuctionEndedNotification::class)->map(fn (array $dispatch) => $dispatch[0]->userId)->all()
+        );
 
         $this->assertSame(
             3,
@@ -169,6 +185,42 @@ class CloseExpiredAuctionsTest extends TestCase
         $this->assertSame('stopped', $auction->status);
         $this->assertNull($auction->id_winning_bid);
         $this->assertSame(0, Notification::where('id_user', $owner->id)->count());
+    }
+
+    public function test_visiting_an_expired_auction_shows_ended(): void
+    {
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create([
+            'title' => 'Expired auction',
+            'id_owner' => $owner->id,
+        ]);
+        $this->startAuctionInPast($auction);
+        $this->expire($auction);
+
+        $this->get(route('auctions.show', $auction))
+            ->assertOk()
+            ->assertSeeInOrder(['Time left:', 'Ended'])
+            ->assertDontSee('minute ago')
+            ->assertDontSee('minutes ago');
+    }
+
+    public function test_my_auctions_card_shows_ended_instead_of_counting_time(): void
+    {
+        $owner = User::factory()->member()->create();
+        $auction = Auction::factory()->create([
+            'title' => 'Expired auction card',
+            'id_owner' => $owner->id,
+        ]);
+        $this->startAuctionInPast($auction);
+        $this->expire($auction);
+
+        $this->actingAs($owner)
+            ->get(route('auctions.myAuctions', $owner))
+            ->assertOk()
+            ->assertSee('Expired auction card')
+            ->assertSee('Ended')
+            ->assertDontSee('minute ago')
+            ->assertDontSee('minutes ago');
     }
 
     private function expire(Auction $auction): void

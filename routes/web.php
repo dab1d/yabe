@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminAccountController;
 use App\Http\Controllers\Admin\AdminAuctionController;
+use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AuctionController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -15,7 +16,6 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
-use App\Http\Middleware\EnsureUserNotBlocked;
 use Illuminate\Support\Facades\Route;
 
 // Public pages
@@ -60,7 +60,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated actions
-Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::post('/logout', [LogoutController::class, 'logout'])->name('logout');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
         ->middleware('can:markAsRead,notification')
@@ -76,6 +76,14 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
             Route::get('/users/{user}', [AdminUserController::class, 'show'])   // R502
                 ->whereNumber('user')
                 ->name('users.show');
+            Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])   // R505
+                ->middleware('can:updateAsAdmin,user')
+                ->whereNumber('user')
+                ->name('users.edit');
+            Route::put('/users/{user}', [AdminUserController::class, 'update'])   // R506
+                ->middleware('can:updateAsAdmin,user')
+                ->whereNumber('user')
+                ->name('users.update');
             Route::post('/users/{user}/block', [AdminAccountController::class, 'block'])   // R507
                 ->middleware('can:block,user')
                 ->whereNumber('user')
@@ -87,6 +95,13 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
             Route::post('/auctions/{auction}/stop', [AdminAuctionController::class, 'stop'])
                 ->whereNumber('auction')
                 ->name('auctions.stop'); // R513
+            Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index'); // R514
+            Route::patch('/reports/{report}/resolve', [AdminReportController::class, 'resolve'])
+                ->whereNumber('report')
+                ->name('reports.resolve'); // R515
+            Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])
+                ->whereNumber('report')
+                ->name('reports.dismiss'); // R516
             Route::middleware('can:create,App\Models\User')->group(function () {
                 Route::get('/users/create', [AdminAccountController::class, 'create'])->name('users.create');   // R503
                 Route::post('/users', [AdminAccountController::class, 'store'])->name('users.store');           // R504
@@ -130,6 +145,10 @@ Route::middleware(['auth', EnsureUserNotBlocked::class])->group(function () {
         ->middleware('can:update,auction')
         ->whereNumber('auction')
         ->name('auctions.update');
+    Route::patch('/auctions/{auction}/status', [AuctionController::class, 'updateStatus'])   // R212
+        ->middleware('can:changeStatus,auction')
+        ->whereNumber('auction')
+        ->name('auctions.status');
     Route::delete('/auctions/{auction}', [AuctionController::class, 'destroy'])
         ->middleware('can:delete,auction')
         ->whereNumber('auction')

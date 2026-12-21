@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Auction;
+use App\Models\Image;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -174,5 +175,34 @@ class CreateAuctionTest extends TestCase
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    public function test_a_database_failure_after_the_upload_deletes_the_saved_photos(): void
+    {
+        $disk = Storage::fake('public');
+        $photo = file_get_contents(public_path('uploads/items/seiko_1.jpg'));
+        $saved = 0;
+        Image::creating(function () use (&$saved): void {
+            if (++$saved === 2) {
+                throw new \RuntimeException('Simulated database failure.');
+            }
+        });
+
+        try {
+            $this->withoutExceptionHandling()
+                ->actingAs(User::findOrFail(3))
+                ->post(route('auctions.store'), $this->validData([
+                    'images' => [
+                        UploadedFile::fake()->createWithContent('first.jpg', $photo),
+                        UploadedFile::fake()->createWithContent('second.jpg', $photo),
+                    ],
+                ]));
+            $this->fail('The upload should have failed.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Simulated database failure.', $e->getMessage());
+        }
+
+        $this->assertSame([], $disk->allFiles('auction'));
+        $this->assertDatabaseMissing('auction', ['title' => 'Vintage camera']);
     }
 }

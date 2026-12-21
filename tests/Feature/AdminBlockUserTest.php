@@ -102,6 +102,17 @@ class AdminBlockUserTest extends TestCase
         $this->assertSame(0, $blocked->auctions()->count());
     }
 
+    public function test_blocked_user_is_logged_out_on_any_web_route(): void
+    {
+        $blocked = User::factory()->member()->create(['is_blocked' => true]);
+
+        $this->actingAs($blocked)
+            ->get(route('about'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
     public function test_blocking_ends_an_open_session_on_the_next_request(): void
     {
         $member = User::factory()->member()->create();

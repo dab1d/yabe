@@ -5,7 +5,8 @@
 <a href="{{ route($auction->status === 'draft' ? 'auctions.edit' : 'auctions.show', $auction) }}">
     <article class="flex flex-col items-center gap-2">
         <x-auction-tile :id="$auction->id" :title="$auction->title" :color="$color" :image="$auction->coverImageUrl()" class="size-40" />
-        <h3 class="text-sm">{{ $auction->title }}</h3>
+        {{-- h2: every list of cards sits right under the page h1 --}}
+        <h2 class="text-sm">{{ $auction->title }}</h2>
         @if ($auction->status !== 'active')
             <span @class(['rounded-md px-2 py-1 text-xs font-medium uppercase tracking-wide', match ($auction->status) {
                 'ended' => 'bg-accent-3/40',

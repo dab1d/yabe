@@ -148,6 +148,10 @@ class AutoBidTest extends TestCase
 
         $this->assertSame([110.0, 130.0], $this->amountsBy($auto));
         $this->assertSame([], $this->amountsBy($blocked));
+
+        // the max (250) still covers the next bid (150) but the free credit (130) doesn't, so it stops too
+        $this->assertDatabaseHas('auto_bid', ['id_user' => $auto->id, 'id_auction' => $this->auction->id, 'is_active' => false]);
+        $this->actingAs($auto)->get(route('auctions.show', $this->auction))->assertDontSee('Your max:');
     }
 
     public function test_owner_admin_closed_auctions_and_missing_credit_are_refused(): void

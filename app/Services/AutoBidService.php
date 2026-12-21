@@ -22,14 +22,18 @@ class AutoBidService
     {
         $this->contest($auction);
 
-        // An auto-bid whose max is below the next valid bid can never bid again, so it stops and the page says it was outbid.
+        // An auto-bid whose max or free credit (BR07) is below the next valid bid can't bid, so it stops and the page says it was outbid.
         $leader = $auction->highestBid()->first();
         if ($leader !== null) {
-            $auction->autoBids()
+            $next = round($leader->amount + $auction->min_increment, 2);
+            $stuck = $auction->autoBids()
                 ->where('is_active', true)
                 ->where('id_user', '!=', $leader->id_bidder)
-                ->where('max_amount', '<', round($leader->amount + $auction->min_increment, 2))
-                ->update(['is_active' => false]);
+                ->with('user.authenticatedUser')
+                ->get()
+                ->filter(fn (AutoBid $autoBid) => min((float) $autoBid->max_amount, $autoBid->user->authenticatedUser->availableBalance()) < $next)
+                ->modelKeys();
+            AutoBid::whereKey($stuck)->update(['is_active' => false]);
         }
     }
 

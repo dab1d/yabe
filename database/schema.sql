@@ -131,7 +131,7 @@ CREATE TABLE report (
     report_date Today NOT NULL CHECK (report_date <= CURRENT_DATE),
     status ReportStatus NOT NULL DEFAULT 'pending',
     id_author INTEGER REFERENCES authenticated_user (id_user),
-    -- TRAN08: deleting a reported auction keeps its reports for the admins (NULL = auction deleted)
+    -- TRAN01: deleting a reported auction keeps its reports for the admins (NULL = auction deleted)
     id_auction INTEGER REFERENCES auction (id) ON DELETE SET NULL,
     id_admin INTEGER REFERENCES admin (id_user)
 );
@@ -870,7 +870,7 @@ CREATE TRIGGER trigger_notify_auction_status_change
     WHEN (OLD.status = 'active' AND NEW.status IN ('ended', 'stopped'))
     EXECUTE FUNCTION notify_auction_status_change();
 
--- US51 / TRAN08: tell the followers of an auction that its owner deleted it.
+-- US51 / TRAN01: tell the followers of an auction that its owner deleted it.
 -- Runs before the delete so it can read follow_auction; the FK then sets auction_notification.id_auction to NULL.
 CREATE OR REPLACE FUNCTION notify_followed_deleted() RETURNS TRIGGER AS $$
 BEGIN

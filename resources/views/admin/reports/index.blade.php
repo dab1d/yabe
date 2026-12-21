@@ -41,7 +41,7 @@
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <h2 class="text-lg">
-                                {{-- the owner may have deleted the auction; the report stays for the history (TRAN08) --}}
+                                {{-- the owner may have deleted the auction; the report stays for the history (TRAN01) --}}
                                 @if (! $report->auction)
                                     Deleted auction
                                 @elseif ($report->auction->isPublic())

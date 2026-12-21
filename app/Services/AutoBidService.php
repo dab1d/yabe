@@ -9,7 +9,7 @@ use Illuminate\Database\QueryException;
 
 class AutoBidService
 {
-    // US41 / TRAN01: the bid triggers check the rules, lock the auction and move the reserved credit, then the auto-bids (US47) answer
+    // US41: the bid triggers check the rules, lock the auction and move the reserved credit, then the auto-bids (US47) answer
     public function bid(Auction $auction, int $bidderId, float|string $amount): Bid
     {
         $bid = $this->place($auction, $bidderId, $amount);

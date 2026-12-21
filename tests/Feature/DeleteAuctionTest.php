@@ -50,7 +50,7 @@ class DeleteAuctionTest extends TestCase
         $this->assertDatabaseHas('bid', ['id_auction' => 1]);
     }
 
-    // TRAN08: reports used to block the delete with a foreign key error (500); now they stay for the admins
+    // TRAN01: reports used to block the delete with a foreign key error (500); now they stay for the admins
     public function test_reported_auction_without_bids_can_be_deleted_and_keeps_its_reports(): void
     {
         $owner = User::factory()->member()->create();

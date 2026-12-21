@@ -34,6 +34,9 @@ class AuctionBidTest extends TestCase
 
     private function bid(User $user, mixed $amount, ?Auction $auction = null)
     {
+        // AuthenticateSession logs out a session that still holds the previous user's password hash
+        $this->flushSession();
+
         return $this->actingAs($user)
             ->post(route('auctions.bid', $auction ?? $this->auction), ['amount' => $amount]);
     }
@@ -118,9 +121,10 @@ class AuctionBidTest extends TestCase
         $this->assertDatabaseHas('bid_notification', ['id_bid' => $bid->id]);
     }
 
-    public function test_bid_at_the_five_percent_boundary_extends_and_displays_the_new_deadline(): void
+    // BR.104: a bid in the last 15 minutes extends the deadline by 30 minutes
+    public function test_bid_at_the_fifteen_minute_boundary_extends_and_displays_the_new_deadline(): void
     {
-        $this->setAuctionWindow(95, 5);
+        $this->setAuctionWindow(95, 15);
         $previousEnd = $this->auction->refresh()->end_date;
 
         $this->bid(User::factory()->member()->create(), 100)
@@ -128,35 +132,41 @@ class AuctionBidTest extends TestCase
             ->assertSessionHas('success');
 
         $this->auction->refresh();
-        $this->assertSame($previousEnd->addMinutes(5)->getTimestamp(), $this->auction->end_date->getTimestamp());
+        $this->assertSame($previousEnd->addMinutes(30)->getTimestamp(), $this->auction->end_date->getTimestamp());
         $this->assertSame(1, (int) $this->auction->extension_count);
 
-        $this->get(route('auctions.show', $this->auction))
+        $page = $this->get(route('auctions.show', $this->auction))
             ->assertOk()
-            ->assertSee($this->auction->end_date->toDayDateTimeString())
-            ->assertSee('Time extensions: 1');
+            ->assertSee($this->auction->end_date->toDayDateTimeString());
+        // text only, so the check doesn't depend on the <dt>/<dd> markup
+        $this->assertMatchesRegularExpression('/Time extensions:\s*1\b/', strip_tags($page->getContent()));
     }
 
-    public function test_successive_last_window_bids_use_the_expected_extension_durations(): void
+    public function test_every_last_window_bid_extends_by_thirty_minutes_and_the_extended_auction_leaves_the_window(): void
     {
-        $this->setAuctionWindow(1000, 1);
-        $previousEnd = $this->auction->refresh()->end_date;
+        foreach ([1, 2] as $count) {
+            $this->setAuctionWindow(1000, 1);
+            $previousEnd = $this->auction->refresh()->end_date;
 
-        foreach ([5, 4, 3, 2, 2] as $index => $minutes) {
-            $this->bid(User::factory()->member()->create(), 100 + (10 * $index))
-                ->assertRedirect(route('auctions.show', $this->auction))
-                ->assertSessionHas('success');
+            $this->bid(User::factory()->member()->create(), 100 + (10 * $count))->assertSessionHas('success');
 
             $this->auction->refresh();
-            $this->assertSame($previousEnd->addMinutes($minutes)->getTimestamp(), $this->auction->end_date->getTimestamp());
-            $this->assertSame($index + 1, (int) $this->auction->extension_count);
-            $previousEnd = $this->auction->end_date;
+            $this->assertSame($previousEnd->addMinutes(30)->getTimestamp(), $this->auction->end_date->getTimestamp());
+            $this->assertSame($count, (int) $this->auction->extension_count);
         }
+
+        // 31 minutes left now: the next bid is outside the window
+        $previousEnd = $this->auction->end_date;
+        $this->bid(User::factory()->member()->create(), 200)->assertSessionHas('success');
+
+        $this->auction->refresh();
+        $this->assertSame($previousEnd->getTimestamp(), $this->auction->end_date->getTimestamp());
+        $this->assertSame(2, (int) $this->auction->extension_count);
     }
 
-    public function test_bid_outside_the_final_five_percent_does_not_extend_the_auction(): void
+    public function test_bid_outside_the_last_fifteen_minutes_does_not_extend_the_auction(): void
     {
-        $this->setAuctionWindow(95, 6);
+        $this->setAuctionWindow(95, 16);
         $previousEnd = $this->auction->refresh()->end_date;
 
         $this->bid(User::factory()->member()->create(), 100)

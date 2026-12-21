@@ -30,7 +30,7 @@ The `.env` file is not tracked by Git.
 
 ## Accounts
 
-All seeded accounts use the password `1234`. Use any of them in the local setup or in the production image.
+All seeded accounts use the password `1234`. Use any of them in the local setup or in the production image. New, changed and reset passwords must have at least 8 characters, including letters, numbers and symbols; the seeded `1234` still works for login.
 
 | Role | E-mail | Notes |
 |---|---|---|

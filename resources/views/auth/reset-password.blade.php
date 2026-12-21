@@ -8,7 +8,7 @@
     <h1 class="flex justify-center">Choose a new password</h1>
     <input type="hidden" name="token" value="{{ $token }}">
 
-    <x-input name="password" label="New Password" type="password" placeholder="At least 4 characters" required autofocus autocomplete="new-password" />
+    <x-input name="password" label="New Password" type="password" placeholder="At least 8 characters" required autofocus autocomplete="new-password" />
     <x-input name="password_confirmation" label="Confirm New Password" type="password" placeholder="Enter your password again" required autocomplete="new-password" />
 
     @error('token')

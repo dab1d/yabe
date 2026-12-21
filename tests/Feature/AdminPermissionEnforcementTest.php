@@ -30,8 +30,8 @@ class AdminPermissionEnforcementTest extends TestCase
             'account_type' => 'member',
             'name' => 'Should Not Exist',
             'email' => 'should.not.exist@example.com',
-            'password' => 'secret123',
-            'password_confirmation' => 'secret123',
+            'password' => 'secret123!',
+            'password_confirmation' => 'secret123!',
         ])->assertForbidden();
         $this->actingAs($admin)->get(route('admin.users.edit', $member))->assertForbidden();
         $this->actingAs($admin)->put(route('admin.users.update', $member), [

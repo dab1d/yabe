@@ -18,8 +18,8 @@ class ContextualErrorMessagesTest extends TestCase
             ->post(route('register'), [
                 'name' => 'New member',
                 'email' => 'not-an-email',
-                'password' => '1234',
-                'password_confirmation' => '1234',
+                'password' => 'strong-pass1!',
+                'password_confirmation' => 'strong-pass1!',
             ])
             ->assertOk()
             ->assertSee('id="email-error"', false)

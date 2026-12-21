@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RegisterTest extends TestCase
@@ -23,7 +24,7 @@ class RegisterTest extends TestCase
             ->assertSee('name="password_confirmation"', false)
             ->assertSee('placeholder="Your full name"', false)
             ->assertSee('placeholder="you@example.com"', false)
-            ->assertSee('placeholder="At least 4 characters"', false)
+            ->assertSee('placeholder="At least 8 characters"', false)
             ->assertSee('placeholder="Enter your password again"', false);
     }
 
@@ -32,7 +33,7 @@ class RegisterTest extends TestCase
         $this->assertGuest();
 
         $email = Str::uuid().'@example.test';
-        $password = 'strong-password';
+        $password = 'strong-pass1!';
 
         $response = $this->post(route('register'), [
             'name' => 'Dario Amaral',
@@ -59,7 +60,7 @@ class RegisterTest extends TestCase
     public function test_registration_rejects_an_existing_email_case_insensitively(): void
     {
         $email = Str::uuid().'@example.test';
-        $password = 'strong-password';
+        $password = 'strong-pass1!';
 
         $this->post(route('register'), [
             'name' => 'Existing User',
@@ -78,8 +79,8 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Another User',
             'email' => strtoupper($email),
-            'password' => 'strong-password',
-            'password_confirmation' => 'strong-password',
+            'password' => 'strong-pass1!',
+            'password_confirmation' => 'strong-pass1!',
         ])
             ->assertSessionHasErrors('email');
 
@@ -106,6 +107,26 @@ class RegisterTest extends TestCase
         $this->assertSame($authenticatedUserCount, DB::table('authenticated_user')->count());
     }
 
+    // Passwords need at least 8 characters with letters, numbers and symbols
+    #[DataProvider('weakPasswords')]
+    public function test_registration_rejects_weak_passwords(string $password): void
+    {
+        $this->post(route('register'), [
+            'name' => 'Weak Password',
+            'email' => 'weak-password@example.com',
+            'password' => $password,
+            'password_confirmation' => $password,
+        ])->assertSessionHasErrors('password');
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'weak-password@example.com']);
+    }
+
+    public static function weakPasswords(): array
+    {
+        return array_map(fn ($p) => [$p], ['abc1!', 'password1', 'password!', '12345678!']);
+    }
+
     public function test_registration_rejects_an_array_email_without_creating_records(): void
     {
         $userCount = DB::table('users')->count();
@@ -114,8 +135,8 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Dario Amaral',
             'email' => ['x'],
-            'password' => 'strong-password',
-            'password_confirmation' => 'strong-password',
+            'password' => 'strong-pass1!',
+            'password_confirmation' => 'strong-pass1!',
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -131,7 +152,7 @@ class RegisterTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Dario Amaral',
             'email' => Str::uuid().'@example.test',
-            'password' => 'strong-password',
+            'password' => 'strong-pass1!',
             'password_confirmation' => 'different-password',
         ])
             ->assertSessionHasErrors('password');

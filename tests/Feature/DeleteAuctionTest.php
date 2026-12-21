@@ -50,8 +50,8 @@ class DeleteAuctionTest extends TestCase
         $this->assertDatabaseHas('bid', ['id_auction' => 1]);
     }
 
-    // TRAN08: reports used to block the delete with a foreign key error (500)
-    public function test_reported_auction_without_bids_can_be_deleted(): void
+    // TRAN08: reports used to block the delete with a foreign key error (500); now they stay for the admins
+    public function test_reported_auction_without_bids_can_be_deleted_and_keeps_its_reports(): void
     {
         $owner = User::factory()->member()->create();
         $auction = Auction::factory()->create(['id_owner' => $owner->id]);
@@ -62,6 +62,13 @@ class DeleteAuctionTest extends TestCase
             ->assertRedirect(route('home'));
 
         $this->assertDatabaseMissing('auction', ['id' => $auction->id]);
-        $this->assertDatabaseMissing('report', ['id' => $report->id]);
+        $this->assertDatabaseHas('report', ['id' => $report->id, 'id_auction' => null, 'status' => 'pending']);
+
+        $this->flushSession()
+            ->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertSee('Deleted auction')
+            ->assertSee('Looks fake.');
     }
 }

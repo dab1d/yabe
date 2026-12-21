@@ -121,8 +121,8 @@ CREATE TABLE report (
     report_date Today NOT NULL CHECK (report_date <= CURRENT_DATE),
     status ReportStatus NOT NULL DEFAULT 'pending',
     id_author INTEGER REFERENCES authenticated_user (id_user),
-    -- TRAN08: an auction without bids can be deleted even when it was reported
-    id_auction INTEGER NOT NULL REFERENCES auction (id) ON DELETE CASCADE,
+    -- TRAN08: deleting a reported auction keeps its reports for the admins (NULL = auction deleted)
+    id_auction INTEGER REFERENCES auction (id) ON DELETE SET NULL,
     id_admin INTEGER REFERENCES admin (id_user)
 );
 

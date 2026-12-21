@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Closure;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\Category;
@@ -18,7 +19,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Throwable;
 
 class AuctionController extends Controller
 {
@@ -104,20 +104,12 @@ class AuctionController extends Controller
     {
         $data = $request->validate([...$this->auctionRules(), ...$this->imageRules()]);
 
-        $paths = $this->storeImages($data['images'] ?? []);
-        try {
-            $auction = DB::transaction(function () use ($data, $paths) {
-                $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
-                $item = $auction->item()->create($this->itemFields($data));
-                $item->images()->createMany(array_map(fn (string $path) => ['path' => $path], $paths));
+        $auction = DB::transaction(function () use ($data) {
+            $auction = Auction::create($this->auctionFields($data) + ['id_owner' => Auth::id()]);
+            $auction->item()->create($this->itemFields($data))->updateImages($data['images'] ?? []);
 
-                return $auction;
-            });
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($paths);
-
-            throw $exception;
-        }
+            return $auction;
+        });
 
         return redirect()->route('auctions.show', $auction)->withSuccess('Auction created!');
     }
@@ -139,22 +131,11 @@ class AuctionController extends Controller
             throw ValidationException::withMessages(['images' => 'An auction can have at most 6 photos.']);
         }
 
-        $paths = $this->storeImages($newFiles);
-        try {
-            DB::transaction(function () use ($auction, $item, $data, $removed, $paths) {
-                $auction->update($this->auctionFields($data));
-                $item->update($this->itemFields($data));
-                $item->images()->whereKey($removed->modelKeys())->delete();
-                $item->images()->createMany(array_map(fn (string $path) => ['path' => $path], $paths));
-            });
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($paths);
-
-            throw $exception;
-        }
-
-        // only uploaded photos live on the disk; seeded ones are in public/
-        Storage::disk('public')->delete($removed->pluck('path')->filter(fn (string $path) => str_starts_with($path, 'auction/'))->all());
+        DB::transaction(function () use ($auction, $item, $data, $removed, $newFiles) {
+            $auction->update($this->auctionFields($data));
+            $item->update($this->itemFields($data));
+            $item->updateImages($newFiles, $removed);
+        });
 
         // drafts have no public page yet, so the owner stays on the edit page
         return redirect()->route($auction->isPublic() ? 'auctions.show' : 'auctions.edit', $auction)->withSuccess('Auction updated!');
@@ -212,38 +193,14 @@ class AuctionController extends Controller
     private function imageRules(): array
     {
         return [
-            'images' => ['nullable', 'array', 'max:6'],
+            'images' => ['nullable', 'array', 'max:6', function (string $attribute, mixed $files, Closure $fail): void {
+                // the 'array' rule above reports anything else
+                if (is_array($files) && array_sum(array_map(fn (mixed $file) => $file instanceof UploadedFile ? $file->getSize() : 0, $files)) > 6 * 1024 * 1024) {
+                    $fail('The images must be no larger than 6 MB in total.');
+                }
+            }],
             'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
         ];
-    }
-
-    // Saves the uploaded photos and returns their paths; on failure it removes the ones already saved
-    private function storeImages(array $files): array
-    {
-        $totalSize = array_sum(array_map(fn (UploadedFile $file) => $file->getSize(), $files));
-        if ($totalSize > 6 * 1024 * 1024) {
-            throw ValidationException::withMessages([
-                'images' => 'The images must be no larger than 6 MB in total.',
-            ]);
-        }
-
-        $paths = [];
-        try {
-            foreach ($files as $file) {
-                $path = $file->store('auction', 'public');
-                if ($path === false) {
-                    throw ValidationException::withMessages(['images' => 'The images could not be saved.']);
-                }
-
-                $paths[] = $path;
-            }
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($paths);
-
-            throw $exception;
-        }
-
-        return $paths;
     }
 
     // Same rules for creating (store) and editing (update) an auction

@@ -17,6 +17,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UserController;
+use App\Models\Notification;
 use Illuminate\Support\Facades\Route;
 
 // Public pages
@@ -67,6 +68,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:markAsRead,notification')
         ->whereNumber('notification')
         ->name('notifications.read');
+    Route::patch('/notifications/{notification}/snooze', [NotificationController::class, 'snooze'])   // R403
+        ->middleware('can:snooze,notification')
+        ->whereNumber('notification')
+        ->name('notifications.snooze');
 
     Route::middleware('can:admin,App\Models\User')
         ->prefix('admin')
@@ -197,6 +202,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/users/{user}/notifications', [NotificationController::class, 'index'])   // US32
             ->whereNumber('user')
             ->name('users.notifications');
+        Route::delete('/users/{user}/notifications/snoozes/{type}', [NotificationController::class, 'unsnooze'])   // R404
+            ->whereNumber('user')
+            ->whereIn('type', array_keys(Notification::LABELS))
+            ->name('users.notifications.unsnooze');
         Route::get('/users/{user}/followed-auctions', [UserController::class, 'followedAuctions'])
             ->whereNumber('user')
             ->name('users.followedAuctions');

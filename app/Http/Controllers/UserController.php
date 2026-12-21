@@ -21,6 +21,7 @@ class UserController extends Controller
         $stats = $user->reviewStats();
         $notifications = Auth::user()?->can('update', $user) && ! $user->is_blocked
             ? $user->notifications()
+                ->notSnoozed()
                 ->latestFirst()
                 ->withAuctionRelations()
                 ->limit(Notification::PROFILE_PREVIEW_LIMIT)

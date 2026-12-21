@@ -757,6 +757,27 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- NOTIFICATION TRIGGERS
+-- BR13 (US63): a new notification inherits the snooze its user set on that notification type,
+-- so a snoozed type stays hidden until snoozed_until passes, including the notifications that arrive meanwhile.
+CREATE OR REPLACE FUNCTION inherit_notification_snooze()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.snoozed_until IS NULL THEN
+        SELECT max(snoozed_until) INTO NEW.snoozed_until
+        FROM notification
+        WHERE id_user = NEW.id_user
+            AND type = NEW.type
+            AND snoozed_until > CURRENT_TIMESTAMP;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER inherit_notification_snooze
+    BEFORE INSERT ON notification
+    FOR EACH ROW
+    EXECUTE FUNCTION inherit_notification_snooze();
+
 -- Notify the auction owner and the other bidders when a new bid is placed.
 CREATE OR REPLACE FUNCTION notification_recipients(p_auction INTEGER, p_exclude_user INTEGER DEFAULT NULL)
 RETURNS TABLE (id_user INTEGER) AS $$

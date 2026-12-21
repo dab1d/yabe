@@ -25,6 +25,13 @@ class Notification extends Model
         'followedDeleted' => 'Followed auction removed',
     ];
 
+    // US63: how long a notification type can be snoozed, in hours.
+    public const SNOOZE_OPTIONS = [
+        1 => '1 hour',
+        24 => '1 day',
+        168 => '1 week',
+    ];
+
     protected $table = 'notification';
 
     // creation_date is set by the database
@@ -60,6 +67,17 @@ class Notification extends Model
     public function scopeLatestFirst(Builder $query): void
     {
         $query->orderByDesc('creation_date')->orderByDesc('id');
+    }
+
+    // US63: a snoozed notification stays hidden (list, badge, profile) until snoozed_until passes.
+    public function scopeNotSnoozed(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('snoozed_until')->orWhereRaw('snoozed_until <= CURRENT_TIMESTAMP'));
+    }
+
+    public function scopeSnoozed(Builder $query): void
+    {
+        $query->whereRaw('snoozed_until > CURRENT_TIMESTAMP');
     }
 
     public function scopeWithAuctionRelations(Builder $query): void

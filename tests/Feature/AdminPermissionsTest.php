@@ -25,7 +25,7 @@ class AdminPermissionsTest extends TestCase
     public function test_non_admin_user_is_forbidden(): void
     {
         $member = User::factory()->member()->create();
-        $target = User::factory()->admin()->create();
+        $target = User::factory()->admin([])->create();
 
         $this->actingAs($member)
             ->get(route('admin.admins.show', $target))
@@ -72,7 +72,7 @@ class AdminPermissionsTest extends TestCase
     public function test_permissions_page_shows_the_account_and_current_permissions(): void
     {
         $admin = User::factory()->admin()->create();
-        $target = User::factory()->admin()->create(['name' => 'Zqx Permissions Target']);
+        $target = User::factory()->admin([])->create(['name' => 'Zqx Permissions Target']);
         DB::table('admin_permission')->insert([
             'id_admin' => $target->id,
             'permission' => 'manageUsers',
@@ -122,11 +122,7 @@ class AdminPermissionsTest extends TestCase
 
     public function test_admin_cannot_change_their_own_permissions(): void
     {
-        $admin = User::factory()->admin()->create();
-        DB::table('admin_permission')->insert([
-            'id_admin' => $admin->id,
-            'permission' => 'manageUsers',
-        ]);
+        $admin = User::factory()->admin(['manageAdmins'])->create();
 
         $this->actingAs($admin)
             ->get(route('admin.admins.show', $admin))
@@ -139,13 +135,13 @@ class AdminPermissionsTest extends TestCase
             ->assertForbidden();
 
         $saved = $admin->adminPermissions()->pluck('permission')->all();
-        $this->assertSame(['manageUsers'], $saved);
+        $this->assertSame(['manageAdmins'], $saved);
     }
 
     public function test_valid_data_saves_permissions_and_replaces_previous_ones(): void
     {
         $admin = User::factory()->admin()->create();
-        $target = User::factory()->admin()->create();
+        $target = User::factory()->admin([])->create();
         DB::table('admin_permission')->insert([
             'id_admin' => $target->id,
             'permission' => 'manageAdmins',
@@ -171,7 +167,7 @@ class AdminPermissionsTest extends TestCase
     public function test_empty_permissions_clears_them(): void
     {
         $admin = User::factory()->admin()->create();
-        $target = User::factory()->admin()->create();
+        $target = User::factory()->admin([])->create();
         DB::table('admin_permission')->insert([
             'id_admin' => $target->id,
             'permission' => 'manageUsers',
@@ -188,7 +184,7 @@ class AdminPermissionsTest extends TestCase
     public function test_invalid_data_returns_validation_errors_and_changes_nothing(): void
     {
         $admin = User::factory()->admin()->create();
-        $target = User::factory()->admin()->create();
+        $target = User::factory()->admin([])->create();
         DB::table('admin_permission')->insert([
             'id_admin' => $target->id,
             'permission' => 'manageAdmins',
@@ -208,7 +204,7 @@ class AdminPermissionsTest extends TestCase
 
     public function test_database_rejects_unknown_permission_values(): void
     {
-        $target = User::factory()->admin()->create();
+        $target = User::factory()->admin([])->create();
 
         $this->expectException(QueryException::class);
 

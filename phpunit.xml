@@ -29,8 +29,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <!-- DB_* settings are loaded from .env.testing -->
-        <!-- Add schema if you want to enforce it here -->
-        <!-- <env name="DB_SCHEMA" value="thingy_test"/> -->
+        <!-- Tests only run against the isolated database (tests/TestCase.php refuses any other one) -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_DATABASE" value="lbaw26162_test"/>
     </php>
 </phpunit>

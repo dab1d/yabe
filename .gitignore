@@ -19,7 +19,5 @@
 /storage/*.key
 /storage/pail
 /vendor
-Homestead.json
-Homestead.yaml
 Thumbs.db
 docker-desktop-x86_64.rpm

@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Auction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 // US56: seed auction 4 belongs to user 4 and has no bids; auction 1 belongs to user 3 and has bids
@@ -108,5 +111,84 @@ class EditAuctionTest extends TestCase
         $this->actingAs(User::findOrFail(4))->get(route('auctions.show', 4))->assertSee(route('auctions.edit', 4));
         $this->actingAs(User::findOrFail(3))->get(route('auctions.show', 4))->assertDontSee(route('auctions.edit', 4));
         $this->actingAs(User::findOrFail(3))->get(route('auctions.show', 1))->assertDontSee(route('auctions.edit', 1));
+    }
+
+    public function test_owner_adds_and_removes_photos(): void
+    {
+        $disk = Storage::fake('public');
+        $seeded = Auction::findOrFail(4)->item->images->sole();
+        $photo = file_get_contents(public_path('uploads/items/seiko_1.jpg'));
+
+        $this->actingAs(User::findOrFail(4))
+            ->put(route('auctions.update', 4), $this->validData([
+                'remove_images' => [$seeded->id],
+                'images' => [
+                    UploadedFile::fake()->createWithContent('first.jpg', $photo),
+                    UploadedFile::fake()->createWithContent('second.jpg', $photo),
+                ],
+            ]))
+            ->assertRedirect(route('auctions.show', 4))
+            ->assertSessionHas('success');
+
+        $images = Auction::findOrFail(4)->item->images;
+        $this->assertCount(2, $images);
+        $this->assertDatabaseMissing('image', ['id' => $seeded->id]);
+        $this->assertSame($photo, $disk->get($images[0]->path));
+        // the seeded photo lives in public/, so it stays on disk
+        $this->assertFileExists(public_path($seeded->path));
+    }
+
+    public function test_more_than_six_photos_in_total_are_rejected(): void
+    {
+        Storage::fake('public');
+        $photo = file_get_contents(public_path('uploads/items/seiko_1.jpg'));
+        $files = array_map(fn (int $i) => UploadedFile::fake()->createWithContent("photo{$i}.jpg", $photo), range(1, 6));
+
+        $this->actingAs(User::findOrFail(4))
+            ->put(route('auctions.update', 4), $this->validData(['images' => $files]))
+            ->assertSessionHasErrors('images');
+
+        $this->assertCount(1, Auction::findOrFail(4)->item->images);
+        $this->assertDatabaseMissing('auction', ['id' => 4, 'title' => 'Edited bike']);
+    }
+
+    public function test_photos_of_another_auction_cannot_be_removed(): void
+    {
+        $other = Auction::findOrFail(1)->item->images->first();
+
+        $this->actingAs(User::findOrFail(4))
+            ->put(route('auctions.update', 4), $this->validData(['remove_images' => [$other->id]]))
+            ->assertSessionHasErrors('remove_images.0');
+
+        $this->assertDatabaseHas('image', ['id' => $other->id]);
+    }
+
+    public function test_edit_page_lists_current_photos_and_saving_a_draft_stays_on_it(): void
+    {
+        $owner = User::findOrFail(7);
+
+        $this->actingAs($owner)
+            ->get(route('auctions.edit', 9))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="images[]"', false);
+
+        $this->actingAs($owner)
+            ->put(route('auctions.update', 9), $this->validData())
+            ->assertRedirect(route('auctions.edit', 9));
+    }
+
+    public function test_removed_uploaded_photos_are_deleted_from_disk_after_commit(): void
+    {
+        $disk = Storage::fake('public');
+        $disk->put('auction/old.jpg', 'old photo');
+        $old = Auction::findOrFail(4)->item->images()->create(['path' => 'auction/old.jpg']);
+
+        $this->actingAs(User::findOrFail(4))
+            ->put(route('auctions.update', 4), $this->validData(['remove_images' => [$old->id]]))
+            ->assertRedirect(route('auctions.show', 4));
+
+        $this->assertDatabaseMissing('image', ['id' => $old->id]);
+        $disk->assertMissing('auction/old.jpg');
     }
 }

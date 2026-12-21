@@ -121,7 +121,8 @@ CREATE TABLE report (
     report_date Today NOT NULL CHECK (report_date <= CURRENT_DATE),
     status ReportStatus NOT NULL DEFAULT 'pending',
     id_author INTEGER REFERENCES authenticated_user (id_user),
-    id_auction INTEGER NOT NULL REFERENCES auction (id),
+    -- TRAN08: deleting a reported auction keeps its reports for the admins (NULL = auction deleted)
+    id_auction INTEGER REFERENCES auction (id) ON DELETE SET NULL,
     id_admin INTEGER REFERENCES admin (id_user)
 );
 
@@ -734,3 +735,61 @@ CREATE TRIGGER trigger_notify_auction_status_change
     FOR EACH ROW
     WHEN (OLD.status = 'active' AND NEW.status IN ('ended', 'stopped'))
     EXECUTE FUNCTION notify_auction_status_change();
+
+-- US51 / TRAN08: tell the followers of an auction that its owner deleted it.
+-- Runs before the delete so it can read follow_auction; the FK then sets auction_notification.id_auction to NULL.
+CREATE OR REPLACE FUNCTION notify_followed_deleted() RETURNS TRIGGER AS $$
+BEGIN
+    WITH created_notifications AS (
+        INSERT INTO notification (message, creation_date, is_read, type, id_user)
+        SELECT format('The auction %s you follow was deleted.', OLD.title), CURRENT_TIMESTAMP, FALSE,
+               'followedDeleted'::NotificationType, follow_auction.id_user
+        FROM follow_auction
+        JOIN users ON users.id = follow_auction.id_user
+        WHERE follow_auction.id_auction = OLD.id
+          AND users.is_blocked = FALSE
+        RETURNING id
+    )
+    INSERT INTO auction_notification (id_notification, id_auction)
+    SELECT id, OLD.id
+    FROM created_notifications;
+
+    RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Named after restrict_auction_change so that one refuses auctions with bids first (BR06).
+CREATE TRIGGER trigger_notify_followed_deleted
+    BEFORE DELETE ON auction
+    FOR EACH ROW EXECUTE FUNCTION notify_followed_deleted();
+
+-- US49: notify the owner and bidders of an auction that ends soon, once each.
+-- Nothing changes in the database as the end gets close, so the scheduler calls this instead of a trigger.
+CREATE OR REPLACE FUNCTION notify_auction_ending(p_auction INTEGER)
+RETURNS TABLE (id_user INTEGER) AS $$
+    WITH created_notifications AS (
+        INSERT INTO notification (message, creation_date, is_read, type, id_user)
+        SELECT format(CASE WHEN recipients.id_user = auction.id_owner
+                           THEN 'Your auction %s is ending soon.'
+                           ELSE 'The auction %s is ending soon.' END, auction.title),
+               CURRENT_TIMESTAMP, FALSE, 'auctionEnding'::NotificationType, recipients.id_user
+        FROM notification_recipients(p_auction) AS recipients
+        JOIN auction ON auction.id = p_auction
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM notification
+            JOIN auction_notification ON auction_notification.id_notification = notification.id
+            WHERE notification.id_user = recipients.id_user
+              AND notification.type = 'auctionEnding'
+              AND auction_notification.id_auction = p_auction
+        )
+        RETURNING notification.id, notification.id_user
+    ),
+    linked_notifications AS (
+        INSERT INTO auction_notification (id_notification, id_auction)
+        SELECT id, p_auction
+        FROM created_notifications
+    )
+    SELECT created_notifications.id_user
+    FROM created_notifications;
+$$ LANGUAGE sql;

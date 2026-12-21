@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\AuctionEndingNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class Auction extends Model
 {
@@ -26,6 +28,9 @@ class Auction extends Model
 
     // Draft and stopped auctions are never shown to the public.
     public const PUBLIC_STATUSES = ['active', 'ended'];
+
+    // US49: how many hours before its end an auction counts as ending soon.
+    public const ENDING_NOTICE_HOURS = 2;
 
     // Same price the auction page shows: the highest bid, or the start price when there are no bids yet.
     private const CURRENT_PRICE = 'COALESCE((SELECT MAX(bid.amount) FROM bid WHERE bid.id_auction = auction.id), auction.start_price)';
@@ -68,6 +73,19 @@ class Auction extends Model
     {
         $query->where('auction.status', 'active')
             ->whereRaw('auction.end_date > CURRENT_TIMESTAMP');
+    }
+
+    public function timeLeftLabel(): ?string
+    {
+        if (in_array($this->status, ['stopped', 'draft'], true)) {
+            return null;
+        }
+
+        if ($this->status === 'ended' || $this->end_date->isPast()) {
+            return 'Ended';
+        }
+
+        return $this->end_date->diffForHumans();
     }
 
     // US13: "#1" or "AUC-1" is always a search by code.
@@ -153,10 +171,10 @@ class Auction extends Model
         return $this->hasMany(Bid::class, 'id_auction');
     }
 
-    // Each user once, no matter how many bids they placed.
-    public function bidders(): BelongsToMany
+    // US42: the members who follow this auction
+    public function followers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'bid', 'id_auction', 'id_bidder')->distinct();
+        return $this->belongsToMany(User::class, 'follow_auction', 'id_auction', 'id_user');
     }
 
     public function reports(): HasMany
@@ -194,46 +212,30 @@ class Auction extends Model
             ->update(['status' => 'ended']);
     }
 
-    // US49: getting close to the end changes no row, so no trigger can create these; the scheduler does.
+    // US49: getting close to the end changes no row, so no trigger can create these;
+    // the scheduler calls notify_auction_ending() in schema.sql and pushes them like Bid::notifyRecipients().
     public static function notifyEnding(): int
     {
         $created = 0;
 
         static::active()
-            ->where('end_date', '<=', now()->addHours(config('auctions.ending_notice_hours')))
-            ->with([
-                'owner',
-                'bidders',
-                'notifications' => fn ($query) => $query->where('notification.type', 'auctionEnding'),
-            ])
+            ->where('end_date', '<=', now()->addHours(self::ENDING_NOTICE_HOURS))
             ->eachById(function (self $auction) use (&$created): void {
-                $created += $auction->notifyEndingRecipients();
+                $recipients = $auction->getConnection()
+                    ->select('SELECT id_user FROM notify_auction_ending(CAST(? AS INTEGER))', [$auction->id]);
+
+                foreach ($recipients as $recipient) {
+                    try {
+                        AuctionEndingNotification::dispatch((int) $recipient->id_user);
+                    } catch (Throwable $e) {
+                        report($e);
+                    }
+                }
+
+                $created += count($recipients);
             });
 
         return $created;
-    }
-
-    // Same recipients as notification_recipients() in schema.sql, minus the ones already notified.
-    private function notifyEndingRecipients(): int
-    {
-        $recipients = $this->bidders->merge([$this->owner])
-            ->where('is_blocked', false)
-            ->whereNotIn('id', $this->notifications->pluck('id_user'));
-
-        // both rows in one transaction: the generalization trigger checks at commit
-        $recipients->each(fn (User $user) => $this->getConnection()->transaction(function () use ($user): void {
-            $notification = Notification::create([
-                'message' => ($user->id === $this->id_owner ? 'Your' : 'The')." auction {$this->title} is ending soon.",
-                'type' => 'auctionEnding',
-                'id_user' => $user->id,
-            ]);
-            AuctionNotification::create([
-                'id_notification' => $notification->id,
-                'id_auction' => $this->id,
-            ]);
-        }));
-
-        return $recipients->count();
     }
 
     public function stop(): bool

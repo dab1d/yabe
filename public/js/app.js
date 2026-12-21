@@ -75,6 +75,8 @@ function subscribeToNotifications(pusher, userId) {
   const channel = pusher.subscribe(`private-App.Models.User.${userId}`);
   channel.bind('notification.newBid', handleNewNotification);
   channel.bind('notification.auctionStopped', handleNewNotification);
+  channel.bind('notification.followedDeleted', handleNewNotification);
+  channel.bind('notification.auctionEnding', handleNewNotification);
   channel.bind('pusher:subscription_error', (error) => {
     console.error('Could not subscribe to real-time notifications:', error);
   });

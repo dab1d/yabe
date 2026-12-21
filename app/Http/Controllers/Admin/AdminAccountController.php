@@ -53,18 +53,18 @@ class AdminAccountController extends Controller
     public function block(Request $request, User $user): RedirectResponse
     {
         if ($user->id === $request->user()->id) {
-            return redirect()->route('users.show', $user)
+            return back(fallback: route('users.show', $user))
                 ->withErrors(['block' => 'You cannot block your own account.']);
         }
 
         if ($user->is_blocked) {
-            return redirect()->route('users.show', $user)
+            return back(fallback: route('users.show', $user))
                 ->withErrors(['block' => 'This account is already blocked.']);
         }
 
         $user->update(['is_blocked' => true]);
 
-        return redirect()->route('users.show', $user)
+        return back(fallback: route('users.show', $user))
             ->with('success', 'The account was blocked.');
     }
 

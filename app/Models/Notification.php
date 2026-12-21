@@ -30,8 +30,6 @@ class Notification extends Model
     // creation_date is set by the database
     public $timestamps = false;
 
-    protected $fillable = ['message', 'type', 'id_user'];
-
     protected function casts(): array
     {
         return [

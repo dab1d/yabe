@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Events\AuctionEndingNotification;
 use App\Models\Auction;
 use App\Models\Bid;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 // US49; guest and other-user access to the notifications page is covered by NotificationListTest.
@@ -15,6 +17,7 @@ class AuctionEndingNotificationTest extends TestCase
 
     public function test_owner_and_bidders_are_notified_once_when_the_end_is_near(): void
     {
+        Event::fake([AuctionEndingNotification::class]);
         $owner = User::factory()->member()->create();
         $bidder = User::factory()->member()->create();
         $other = User::factory()->member()->create();
@@ -39,6 +42,10 @@ class AuctionEndingNotificationTest extends TestCase
                 'id_auction' => $auction->id,
             ]);
         }
+
+        // seeded auctions also end around the travelled time, so count only this auction's users
+        $users = [$owner->id, $bidder->id, $other->id];
+        $this->assertCount(3, Event::dispatched(AuctionEndingNotification::class, fn ($event) => in_array($event->userId, $users, true)));
 
         $this->actingAs($owner)
             ->get(route('users.notifications', $owner))

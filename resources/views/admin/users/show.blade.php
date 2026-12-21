@@ -16,6 +16,9 @@
             $user->is_blocked => 'bg-red-100 text-red-800',
             default => 'bg-accent-1/40',
         }])>{{ $user->isAnonymized() ? 'Deleted' : ($user->is_blocked ? 'Blocked' : 'Active') }}</span>
+        @can('updateAsAdmin', $user)
+            <a href="{{ route('admin.users.edit', $user) }}" class="btn-secondary">Edit account</a>
+        @endcan
     </div>
 
     <h2 class="mt-10 text-xl">Account</h2>

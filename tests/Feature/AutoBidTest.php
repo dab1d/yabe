@@ -103,6 +103,12 @@ class AutoBidTest extends TestCase
 
         $this->assertSame([100.0, 120.0, 140.0], $this->amountsBy($auto));
         $this->assertSame($manual->id, $this->auction->highestBid()->first()->id_bidder);
+
+        // 160 is above its max, so it stops and its owner sees why
+        $this->assertDatabaseHas('auto_bid', ['id_user' => $auto->id, 'id_auction' => $this->auction->id, 'is_active' => false]);
+        $this->actingAs($auto)->get(route('auctions.show', $this->auction))
+            ->assertSee('Your auto-bid of 150.00€ was outbid.')
+            ->assertDontSee('Your max:');
     }
 
     // shape: the first user's max, the second user's max, then the bids each one ends up with

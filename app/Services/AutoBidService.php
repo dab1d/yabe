@@ -18,9 +18,24 @@ class AutoBidService
         return $bid;
     }
 
+    public function resolve(Auction $auction): void
+    {
+        $this->contest($auction);
+
+        // An auto-bid whose max is below the next valid bid can never bid again, so it stops and the page says it was outbid.
+        $leader = $auction->highestBid()->first();
+        if ($leader !== null) {
+            $auction->autoBids()
+                ->where('is_active', true)
+                ->where('id_user', '!=', $leader->id_bidder)
+                ->where('max_amount', '<', round($leader->amount + $auction->min_increment, 2))
+                ->update(['is_active' => false]);
+        }
+    }
+
     // US47: works out the end of the auto-bid contest in one go and places at most two bids, so it never loops.
     // The strongest auto-bid wins (highest max, the oldest on a tie) and pays the runner-up's max plus the increment.
-    public function resolve(Auction $auction): void
+    private function contest(Auction $auction): void
     {
         $leader = $auction->highestBid()->first();
         $leaderId = $leader?->id_bidder;

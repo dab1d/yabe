@@ -61,12 +61,28 @@ function setupReverb() {
   }
 }
 
+// A failed background update is shown to the user (not only logged), and cleared by the next successful one
+function showAjaxError(message) {
+  const box = document.getElementById('ajax-error');
+  if (!box) return;
+  box.textContent = message;
+  box.hidden = false;
+}
+
+function clearAjaxError() {
+  const box = document.getElementById('ajax-error');
+  if (box) box.hidden = true;
+}
+
+const LIVE_UPDATES_OFF = 'Live updates are unavailable. Reload the page to see the latest changes.';
+
 function subscribeToAuction(pusher, auctionId) {
   const channel = pusher.subscribe(`auction.${auctionId}`);
   channel.bind('auction.bidPlaced', refreshBidHistory);
   channel.bind('pusher:subscription_succeeded', refreshBidHistory);
   channel.bind('pusher:subscription_error', (error) => {
     console.error('Could not subscribe to real-time auction updates:', error);
+    showAjaxError(LIVE_UPDATES_OFF);
   });
   pusher.connection.bind('connected', refreshBidHistory);
 }
@@ -75,8 +91,10 @@ function subscribeToNotifications(pusher, userId) {
   const channel = pusher.subscribe(`private-App.Models.User.${userId}`);
   channel.bind('notification.newBid', handleNewNotification);
   channel.bind('notification.auctionStopped', handleNewNotification);
+  channel.bind('notification.followedDeleted', handleNewNotification);
   channel.bind('pusher:subscription_error', (error) => {
     console.error('Could not subscribe to real-time notifications:', error);
+    showAjaxError(LIVE_UPDATES_OFF);
   });
 }
 
@@ -93,6 +111,8 @@ function setNotificationBadge(count) {
   badge.hidden = count === 0;
 }
 
+const NOTIFICATIONS_FAILED = 'Your notifications could not be updated. Reload the page to see the latest ones.';
+
 async function refreshNotifications() {
   const content = document.getElementById('notifications-content');
   const url = content?.dataset.notificationsUrl
@@ -108,6 +128,7 @@ async function refreshNotifications() {
     });
     if (!response.ok) {
       console.error(`Notification refresh failed with status ${response.status}`);
+      showAjaxError(NOTIFICATIONS_FAILED);
       return;
     }
 
@@ -115,8 +136,10 @@ async function refreshNotifications() {
     setNotificationBadge(unread);
 
     if (content) content.innerHTML = html;
+    clearAjaxError();
   } catch (err) {
     console.error('Failed to refresh notifications:', err);
+    showAjaxError(NOTIFICATIONS_FAILED);
   }
 }
 
@@ -131,7 +154,8 @@ function refreshBidHistory() {
     list.replaceChildren(...bids.map(createBidItem));
     list.hidden = bids.length === 0;
     empty.hidden = bids.length > 0;
-  });
+    clearAjaxError();
+  }, () => showAjaxError('The bid history could not be updated. Reload the page to see the latest bids.'));
 }
 
 function createBidItem(bid) {
@@ -170,7 +194,7 @@ function encodeForAjax(data) {
  * Send an AJAX request using the Fetch API.
  * Handles CSRF tokens and common headers.
  */
-async function sendAjaxRequest(method, url, data, handler) {
+async function sendAjaxRequest(method, url, data, handler, onError = () => {}) {
   try {
     const response = await fetch(url, {
       method,
@@ -182,9 +206,10 @@ async function sendAjaxRequest(method, url, data, handler) {
       body: data ? encodeForAjax(data) : null,
     });
 
-    // Log only: a failed refresh must not leave the page
+    // A failed refresh must not leave the page: log it and let the caller tell the user
     if (!response.ok) {
       console.error(`Request failed: ${method} ${url} returned ${response.status}`);
+      onError();
       return;
     }
 
@@ -193,6 +218,7 @@ async function sendAjaxRequest(method, url, data, handler) {
     handler(json);
   } catch (err) {
     console.error('Request failed:', err);
+    onError();
   }
 }
 

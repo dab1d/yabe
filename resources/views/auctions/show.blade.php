@@ -75,7 +75,7 @@
                         ({{ $sellerRating }} ★)
                     @endif
                 </x-detail>
-                <x-detail label="Time left">{{ $auction->end_date->diffForHumans() }}</x-detail>
+                <x-detail label="Time left">{{ $auction->timeLeftLabel() }}</x-detail>
                 <x-detail label="Status">{{ ucfirst($auction->status) }}</x-detail>
             </dl>
 
@@ -95,8 +95,10 @@
                         @csrf
                         @method('PUT')
                         <x-input name="max_amount" label="Auto-bid maximum (€)" type="number" step="0.01" min="{{ $auction->minimumBid() }}" :value="$autoBid?->max_amount" hint="We bid for you, only what is needed to lead, and never above this amount." required />
-                        @if ($autoBid)
+                        @if ($autoBid?->is_active)
                             <p>Your max: {{ number_format((float) $autoBid->max_amount, 2) }}€</p>
+                        @elseif ($autoBid)
+                            <p>Your auto-bid of {{ number_format((float) $autoBid->max_amount, 2) }}€ was outbid. Set a higher maximum to keep bidding.</p>
                         @endif
                         <button type="submit" class="btn-secondary">{{ $autoBid ? 'Update auto-bid' : 'Set auto-bid' }}</button>
                     </form>

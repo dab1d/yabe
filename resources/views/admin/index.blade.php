@@ -27,5 +27,12 @@
             Review auctions and stop the ones that break the rules.
         </x-admin-card>
     </div>
+
+    <h2 class="mt-10 text-xl">Reports</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <x-admin-card route="admin.reports.index" title="Review reports">
+            Review user reports and resolve or dismiss them.
+        </x-admin-card>
+    </div>
 </section>
 @endsection

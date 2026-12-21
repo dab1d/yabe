@@ -1,8 +1,11 @@
 @extends('layouts.app')
 
+@section('title', 'Sign up')
+
 @section('content')
 <form method="POST" action="{{ route('register') }}" class="form">
     @csrf
+    <h1 class="flex justify-center">Create an account</h1>
 
     <x-input name="name" label="Name" placeholder="Your full name" required autofocus autocomplete="name" />
     <x-input name="email" label="E-mail" type="email" placeholder="you@example.com" required maxlength="250" inputmode="email" autocomplete="email" />

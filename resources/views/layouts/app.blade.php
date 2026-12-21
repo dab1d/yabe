@@ -83,7 +83,7 @@
         <main class="flex-1">
             {{-- Categories stay still until the user scrolls the list. --}}
             <nav aria-label="Categories" class="overflow-x-auto overscroll-x-contain py-4">
-                <div class="flex w-max min-w-full gap-7 px-6">
+                <div class="flex w-max min-w-full justify-center gap-7 px-6">
                     @foreach($categories as $category)
                         <a href="{{ route('home', ['category' => $category->id]) }}#auctions"
                            @class(['shrink-0 rounded-md px-4 py-2 text-neutral-900 hover:underline', ['bg-accent-1/40', 'bg-accent-2/40', 'bg-accent-3/40'][$loop->index % 3]])>
@@ -97,6 +97,8 @@
                 @if (session('success'))
                     <p class="success" role="status">{{ session('success') }}</p>
                 @endif
+                {{-- Filled by app.js when a background update (bids, notifications) fails --}}
+                <p id="ajax-error" class="error" aria-live="assertive" hidden></p>
 
                 @yield('content')
             </section>
